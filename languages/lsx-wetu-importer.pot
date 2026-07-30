@@ -1,120 +1,208 @@
-# Copyright (C) 2019 lsx-wetu-importer
-# This file is distributed under the same license as the lsx-wetu-importer package.
+# Copyright (C) 2026 lightspeedwp
+# This file is distributed under the GPLv3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: lsx-wetu-importer\n"
+"Project-Id-Version: Wetu Content Importer 1.5.2\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wetu-importer\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Language-Team: LightSpeed <webmaster@lightspeedwp.agency>\n"
-"X-Poedit-Basepath: ..\n"
-"X-Poedit-KeywordsList: __;_e;_ex:1,2c;_n:1,2;_n_noop:1,2;_nx:1,2,4c;_nx_noop:1,2,3c;_x:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
-"X-Poedit-SearchPath-0: .\n"
-"X-Poedit-SearchPathExcluded-0: *.js\n"
-"X-Poedit-SourceCharset: UTF-8\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"POT-Creation-Date: 2026-07-30T07:32:25+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: lsx-wetu-importer\n"
 
-#: classes/class-lsx-wetu-importer-accommodation.php:119, classes/class-lsx-wetu-importer-destination.php:110, classes/class-lsx-wetu-importer-tours.php:137
+#. Plugin Name of the plugin
+#: lsx-importer-for-wetu.php
+msgid "Wetu Content Importer"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: lsx-importer-for-wetu.php
+msgid "https://touroperator.solutions/plugins/wetu-content-importer/"
+msgstr ""
+
+#. Description of the plugin
+#: lsx-importer-for-wetu.php
+msgid "Integrate with the Wetu Tour Operator system to import destination, accommodation, and tour content into the Tour Operator plugin format."
+msgstr ""
+
+#. Author of the plugin
+#: lsx-importer-for-wetu.php
+msgid "lightspeedwp"
+msgstr ""
+
+#. Author URI of the plugin
+#: lsx-importer-for-wetu.php
+msgid "https://lightspeedwp.agency/"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-accommodation.php:118
+#: classes/class-lsx-wetu-importer-destination.php:110
 msgid "Enter a title to search for and press enter"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:123, classes/class-lsx-wetu-importer-destination.php:114
+#: classes/class-lsx-wetu-importer-accommodation.php:122
+#: classes/class-lsx-wetu-importer-destination.php:114
 msgid "Enter a title to search for"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:137, classes/class-lsx-wetu-importer-destination.php:129, classes/class-lsx-wetu-importer-tours.php:151
+#: classes/class-lsx-wetu-importer-accommodation.php:136
+#: classes/class-lsx-wetu-importer-destination.php:129
+#: classes/class-lsx-wetu-importer-tours.php:148
 msgid "Add to List"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:138, classes/class-lsx-wetu-importer-destination.php:131, classes/class-lsx-wetu-importer-tours.php:152
+#: classes/class-lsx-wetu-importer-accommodation.php:137
+#: classes/class-lsx-wetu-importer-destination.php:131
+#: classes/class-lsx-wetu-importer-tours.php:149
 msgid "Clear"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:150, classes/class-lsx-wetu-importer-destination.php:146, classes/class-lsx-wetu-importer-tours.php:164, classes/class-lsx-wetu-importer-tours.php:1272, classes/class-lsx-wetu-importer-tours.php:1292
-msgid "Select All"
+#: classes/class-lsx-wetu-importer-accommodation.php:147
+#: classes/class-lsx-wetu-importer-destination.php:141
+#: classes/class-lsx-wetu-importer-tours.php:159
+msgid "What content to Sync from WETU"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:152, classes/class-lsx-wetu-importer-destination.php:151, classes/class-lsx-wetu-importer-tours.php:167, classes/class-lsx-wetu-importer-tours.php:182
+#: classes/class-lsx-wetu-importer-accommodation.php:150
+#: classes/class-lsx-wetu-importer-destination.php:147
+#: classes/class-lsx-wetu-importer-tours.php:162
+#: classes/class-lsx-wetu-importer-tours.php:1306
+#: classes/class-lsx-wetu-importer-tours.php:1327
+#: classes/class-lsx-wetu-importer.php:575
+#: classes/class-lsx-wetu-importer.php:595
+msgid "Title"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-accommodation.php:153
+#: classes/class-lsx-wetu-importer-destination.php:153
+#: classes/class-lsx-wetu-importer-tours.php:165
+#: classes/class-lsx-wetu-importer-tours.php:181
 msgid "Description"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:155
+#: classes/class-lsx-wetu-importer-accommodation.php:156
 msgid "Excerpt"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:159, classes/class-lsx-wetu-importer-destination.php:157
+#: classes/class-lsx-wetu-importer-accommodation.php:159
+#: classes/class-lsx-wetu-importer-destination.php:159
 msgid "Main Gallery"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:161, classes/class-lsx-wetu-importer-tours.php:173
+#: classes/class-lsx-wetu-importer-accommodation.php:160
+#: classes/class-lsx-wetu-importer-tours.php:172
 msgid "Category"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:163, classes/class-lsx-wetu-importer-destination.php:162
+#: classes/class-lsx-wetu-importer-accommodation.php:161
+#: classes/class-lsx-wetu-importer-destination.php:164
 msgid "Location"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:165
+#: classes/class-lsx-wetu-importer-accommodation.php:163
 msgid "Connect Destinations"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:166
+#: classes/class-lsx-wetu-importer-accommodation.php:164
 msgid "Rating"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:167
+#: classes/class-lsx-wetu-importer-accommodation.php:165
 msgid "Rooms"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:170
+#: classes/class-lsx-wetu-importer-accommodation.php:167
 msgid "Check In / Check Out"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:171
+#: classes/class-lsx-wetu-importer-accommodation.php:168
 msgid "Facilities"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:172
+#: classes/class-lsx-wetu-importer-accommodation.php:169
 msgid "Friendly"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:175
+#: classes/class-lsx-wetu-importer-accommodation.php:172
 msgid "Special Interests"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:176
+#: classes/class-lsx-wetu-importer-accommodation.php:173
 msgid "Spoken Languages"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:179, classes/class-lsx-wetu-importer-destination.php:170
+#: classes/class-lsx-wetu-importer-accommodation.php:175
+#: classes/class-lsx-wetu-importer-destination.php:170
 msgid "Videos"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:184, classes/class-lsx-wetu-importer-destination.php:188
+#: classes/class-lsx-wetu-importer-accommodation.php:177
+#: classes/class-lsx-wetu-importer-destination.php:173
+#: classes/class-lsx-wetu-importer-tours.php:189
+msgid "Additional Content"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-accommodation.php:179
+#: classes/class-lsx-wetu-importer-destination.php:188
 msgid "Set Featured Image"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:186, classes/class-lsx-wetu-importer-destination.php:194
+#: classes/class-lsx-wetu-importer-accommodation.php:180
+#: classes/class-lsx-wetu-importer-destination.php:196
 msgid "Set Banner Image"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:206, classes/class-lsx-wetu-importer-accommodation.php:218, classes/class-lsx-wetu-importer-destination.php:263, classes/class-lsx-wetu-importer-destination.php:276, classes/class-lsx-wetu-importer-tours.php:206, classes/class-lsx-wetu-importer-tours.php:218
+#: classes/class-lsx-wetu-importer-accommodation.php:184
+#: classes/class-lsx-wetu-importer-destination.php:258
+#: classes/class-lsx-wetu-importer-tours.php:199
+msgid "Assign a Team Member"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-accommodation.php:189
+msgid "Assign a Safari Brand"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-accommodation.php:198
+#: classes/class-lsx-wetu-importer-destination.php:267
+#: classes/class-lsx-wetu-importer-tours.php:207
+msgid "Your List"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-accommodation.php:199
+#: classes/class-lsx-wetu-importer-accommodation.php:211
+#: classes/class-lsx-wetu-importer-destination.php:269
+#: classes/class-lsx-wetu-importer-destination.php:282
+#: classes/class-lsx-wetu-importer-settings.php:470
+#: classes/class-lsx-wetu-importer-tours.php:208
+#: classes/class-lsx-wetu-importer-tours.php:220
 msgid "Sync"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:223, classes/class-lsx-wetu-importer-tours.php:223
+#: classes/class-lsx-wetu-importer-accommodation.php:216
+#: classes/class-lsx-wetu-importer-destination.php:287
+#: classes/class-lsx-wetu-importer-tours.php:225
+msgid "Completed"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-accommodation.php:216
+#: classes/class-lsx-wetu-importer-tours.php:225
 msgid "Import your"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:223, classes/class-lsx-wetu-importer-tours.php:223
+#: classes/class-lsx-wetu-importer-accommodation.php:216
+msgid "destinations"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-accommodation.php:216
+#: classes/class-lsx-wetu-importer-tours.php:225
 msgid "next"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-accommodation.php:235, classes/class-lsx-wetu-importer-destination.php:745, classes/class-lsx-wetu-importer.php:584
-msgid "Wetu Status"
-msgstr ""
-
-#: classes/class-lsx-wetu-importer-accommodation.php:474
+#: classes/class-lsx-wetu-importer-accommodation.php:444
 msgid "There was a problem importing your accommodation, please try refreshing the page."
 msgstr ""
 
@@ -122,275 +210,410 @@ msgstr ""
 msgid "Download new banners straight from WETU"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-banner-integration.php:159
+#: classes/class-lsx-wetu-importer-banner-integration.php:164
 msgid "Download new Banners"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-connect-accommodation.php:58
-msgid "Connect your Accommodation"
-msgstr ""
-
-#: classes/class-lsx-wetu-importer-connect-accommodation.php:63
-msgid "Below is a list of your accommodation that does not contain a WETU ID, but its Title matches a name in the WETU DB. Connecting it will all you to pull through information from WETU."
-msgstr ""
-
-#: classes/class-lsx-wetu-importer-connect-accommodation.php:72, classes/class-lsx-wetu-importer-connect-accommodation.php:124
-msgid "Connect"
-msgstr ""
-
-#: classes/class-lsx-wetu-importer-destination.php:179
+#: classes/class-lsx-wetu-importer-destination.php:178
 msgid "Set Country"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-destination.php:183
+#: classes/class-lsx-wetu-importer-destination.php:182
 msgid "Set Continent"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-destination.php:199
-msgid "Use the WETU banner field"
+#: classes/class-lsx-wetu-importer-destination.php:216
+msgid "Travel Information"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-destination.php:206
-msgid "Strip HTML from the description"
-msgstr ""
-
-#: classes/class-lsx-wetu-importer-destination.php:215
+#: classes/class-lsx-wetu-importer-destination.php:221
 msgid "Electricity"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-destination.php:219
+#: classes/class-lsx-wetu-importer-destination.php:225
 msgid "Banking"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-destination.php:223
+#: classes/class-lsx-wetu-importer-destination.php:229
 msgid "Cuisine"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-destination.php:227
+#: classes/class-lsx-wetu-importer-destination.php:233
 msgid "Climate"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-destination.php:231
+#: classes/class-lsx-wetu-importer-destination.php:237
 msgid "Transport"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-destination.php:234
+#: classes/class-lsx-wetu-importer-destination.php:240
 msgid "Dress"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-destination.php:237
+#: classes/class-lsx-wetu-importer-destination.php:243
 msgid "Health"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-destination.php:240
+#: classes/class-lsx-wetu-importer-destination.php:246
 msgid "Safety"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-destination.php:243
+#: classes/class-lsx-wetu-importer-destination.php:249
 msgid "Visa"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-destination.php:246, classes/class-lsx-wetu-importer-settings.php:90
+#: classes/class-lsx-wetu-importer-destination.php:252
+#: classes/class-lsx-wetu-importer-settings.php:102
 msgid "General"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-destination.php:515
+#: classes/class-lsx-wetu-importer-destination.php:287
+msgid "Please check the \"draft\" list for any countries that may have been created."
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-destination.php:496
 msgid "There was a problem importing your destination, please try refreshing the page."
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-post-columns.php:70, classes/class-lsx-wetu-importer-tours.php:1276, classes/class-lsx-wetu-importer-tours.php:1296
+#: classes/class-lsx-wetu-importer-post-columns.php:68
+#: classes/class-lsx-wetu-importer-tours.php:1307
+#: classes/class-lsx-wetu-importer-tours.php:1328
 msgid "Ref"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:95
+#: classes/class-lsx-wetu-importer-settings.php:107
 msgid "API Key"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:107
-msgid "Disable Tour Descriptions"
+#: classes/class-lsx-wetu-importer-settings.php:120
+msgid "Tours"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:118
+#: classes/class-lsx-wetu-importer-settings.php:125
+#: classes/class-lsx-wetu-importer-settings.php:212
+#: classes/class-lsx-wetu-importer-settings.php:281
+msgid "Enable Custom Titles"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:136
+#: classes/class-lsx-wetu-importer-settings.php:152
+#: classes/class-lsx-wetu-importer-settings.php:223
+#: classes/class-lsx-wetu-importer-settings.php:292
 msgid "If you are going to manage your tour descriptions on this site and not on WETU then enable this setting."
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:123
-msgid "Disable Accommodation Descriptions"
+#: classes/class-lsx-wetu-importer-settings.php:141
+#: classes/class-lsx-wetu-importer-settings.php:228
+#: classes/class-lsx-wetu-importer-settings.php:297
+msgid "Disable Descriptions"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:133
-msgid "If you are going to edit the accommodation descriptions imported then enable this setting."
-msgstr ""
-
-#: classes/class-lsx-wetu-importer-settings.php:138
-msgid "Disable Accommodation Excerpts"
-msgstr ""
-
-#: classes/class-lsx-wetu-importer-settings.php:148
-msgid "If you are going to edit the accommodation excerpts then enable this setting."
-msgstr ""
-
-#: classes/class-lsx-wetu-importer-settings.php:153
-msgid "Disable Destinations Descriptions"
-msgstr ""
-
-#: classes/class-lsx-wetu-importer-settings.php:163
-msgid "If you are going to edit the destination descriptions on this site then enable this setting."
+#: classes/class-lsx-wetu-importer-settings.php:157
+msgid "Disable Tags / Travel Styles"
 msgstr ""
 
 #: classes/class-lsx-wetu-importer-settings.php:168
+msgid "Disable this is you dont want the option available on the import screen."
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:174
 msgid "Enable Reference Column"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:178
+#: classes/class-lsx-wetu-importer-settings.php:184
 msgid "Enables the use of the WETU Reference Column for better tours management."
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:184
-msgid "Images"
-msgstr ""
-
 #: classes/class-lsx-wetu-importer-settings.php:190
-msgid "Replace Images"
+msgid "Randomize Featured Image"
 msgstr ""
 
 #: classes/class-lsx-wetu-importer-settings.php:200
-msgid "Do you want your images to be replaced on each import."
+msgid "This will randomize the featured image from the destination gallery."
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:205
-msgid "Limit the amount of images imported to the gallery"
+#: classes/class-lsx-wetu-importer-settings.php:206
+msgid "Accommodation"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:219
-msgid "Enable Image Scaling"
+#: classes/class-lsx-wetu-importer-settings.php:238
+msgid "If you are going to edit the accommodation descriptions imported then enable this setting."
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:233
-msgid "Width (px)"
+#: classes/class-lsx-wetu-importer-settings.php:243
+msgid "Disable Description Filtering"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:246
-msgid "Height (px)"
+#: classes/class-lsx-wetu-importer-settings.php:253
+msgid "This will stop the HTML from being stripped out of the description."
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:260
-msgid "Scaling"
+#: classes/class-lsx-wetu-importer-settings.php:259
+msgid "Disable Excerpts"
 msgstr ""
 
 #: classes/class-lsx-wetu-importer-settings.php:269
+msgid "If you are going to edit the accommodation excerpts then enable this setting."
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:275
+msgid "Destinations"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:307
+msgid "If you are going to edit the destination descriptions on this site then enable this setting."
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:312
+msgid "Disable Featured Image"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:322
+msgid "If you are going to manage the featured images manually."
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:327
+msgid "Disable Banner Image"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:337
+msgid "If you are going to manage the banner images manually."
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:343
+msgid "Images"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:349
+msgid "Replace Images"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:356
+msgid "Do you want your images to be replaced on each import."
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:361
+msgid "Limit the amount of images imported to the gallery"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:374
+msgid "Enable Image Scaling"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:388
+msgid "Width (px)"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:400
+msgid "Height (px)"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:413
+msgid "Scaling"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:422
 msgid "Get the Full size image, no cropping takes place."
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:276
+#: classes/class-lsx-wetu-importer-settings.php:429
 msgid "Crop image to fit fully into the frame, Crop is taken from middle, preserving as much of the image as possible."
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:283
+#: classes/class-lsx-wetu-importer-settings.php:436
 msgid "Crop image to fit fully into the frame, but resize to height first, then crop on width if needed"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:290
+#: classes/class-lsx-wetu-importer-settings.php:443
 msgid "Crop image to fit fully into the frame, but resize to width first, then crop on height if needed"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:297
+#: classes/class-lsx-wetu-importer-settings.php:450
 msgid "Resize the image to fit within the frame. but pad the image with white to ensure the resolution matches the frame"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:304
+#: classes/class-lsx-wetu-importer-settings.php:457
 msgid "Resize the image to fit within the frame. but do not upscale the image."
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:311
+#: classes/class-lsx-wetu-importer-settings.php:464
 msgid "Resize the image to fit within the frame. Image will not exceed specified dimensions"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-settings.php:316
+#: classes/class-lsx-wetu-importer-settings.php:476
+msgid "Schedule"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:487
+msgid "Daily"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:488
+msgid "Weekly (Monday)"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:489
+msgid "Weekly (Tuesday)"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:490
+msgid "Weekly (Wednesday)"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:491
+msgid "Weekly (Thursday)"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:492
+msgid "Weekly (Friday)"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:493
+msgid "Weekly (Saturday)"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:494
+msgid "Weekly (Sunday)"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:508
+msgid "Accommodation Images"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:518
+msgid "Update the accommodation images accodring to the schedule above."
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:523
+msgid "Featured Images"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:533
+msgid "Set the featured image when the gallery is created."
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-settings.php:539
 msgid "Save Changes"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:141
+#: classes/class-lsx-wetu-importer-tours.php:138
 msgid "Search for tours using the search form above"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:170
+#: classes/class-lsx-wetu-importer-tours.php:168
 msgid "Price"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:171
+#: classes/class-lsx-wetu-importer-tours.php:169
 msgid "Duration"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:172
+#: classes/class-lsx-wetu-importer-tours.php:170
 msgid "Group Size"
 msgstr ""
 
 #: classes/class-lsx-wetu-importer-tours.php:174
-msgid "Tags"
-msgstr ""
-
-#: classes/class-lsx-wetu-importer-tours.php:176
 msgid "Itinerary Days"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:183
+#: classes/class-lsx-wetu-importer-tours.php:175
+msgid "Departs from / Ends in"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-tours.php:179
+msgid "Itinerary Info"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-tours.php:182
 msgid "Included"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:184
+#: classes/class-lsx-wetu-importer-tours.php:183
 msgid "Excluded"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:189
-msgid "Sync Accommodation"
+#: classes/class-lsx-wetu-importer-tours.php:184
+msgid "Room Basis"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:190
-msgid "Sync Destinations"
+#: classes/class-lsx-wetu-importer-tours.php:185
+msgid "Drink Bases"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-tours.php:186
+msgid "Replace Custom Images"
 msgstr ""
 
 #: classes/class-lsx-wetu-importer-tours.php:191
-msgid "Featured Image"
+msgid "Sync Accommodation"
 msgstr ""
 
 #: classes/class-lsx-wetu-importer-tours.php:192
+msgid "Sync Destinations"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-tours.php:193
+msgid "Featured Image"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-tours.php:194
 msgid "Banner Image"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:223
-msgid "Completed"
+#: classes/class-lsx-wetu-importer-tours.php:225
+msgid "accommodation"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:249
-msgid "All Itineraries"
-msgstr ""
-
-#: classes/class-lsx-wetu-importer-tours.php:250
-msgid "Sample"
-msgstr ""
-
-#: classes/class-lsx-wetu-importer-tours.php:251
+#: classes/class-lsx-wetu-importer-tours.php:256
 msgid "Personal"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:253
+#: classes/class-lsx-wetu-importer-tours.php:262
+msgid "Sample"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-tours.php:264
 msgid "Refresh"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:467
-msgid "There was a problem importing your tour, please contact support."
+#: classes/class-lsx-wetu-importer-tours.php:517
+msgid "There was a problem importing "
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:1275, classes/class-lsx-wetu-importer-tours.php:1295
-msgid "Title"
+#: classes/class-lsx-wetu-importer-tours.php:517
+msgid ", please try again."
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:1277, classes/class-lsx-wetu-importer-tours.php:1297
+#: classes/class-lsx-wetu-importer-tours.php:693
+#: classes/class-lsx-wetu-importer-tours.php:766
+msgid "Day "
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-tours.php:1302
+#: classes/class-lsx-wetu-importer-tours.php:1323
+#: classes/class-lsx-wetu-importer.php:571
+#: classes/class-lsx-wetu-importer.php:591
+msgid "Select All"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-tours.php:1305
+#: classes/class-lsx-wetu-importer-tours.php:1326
+#: classes/class-lsx-wetu-importer.php:574
+#: classes/class-lsx-wetu-importer.php:594
+msgid "Order"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer-tours.php:1308
+#: classes/class-lsx-wetu-importer-tours.php:1329
+#: classes/class-lsx-wetu-importer.php:576
+#: classes/class-lsx-wetu-importer.php:596
 msgid "Date"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-tours.php:1278, classes/class-lsx-wetu-importer-tours.php:1298
+#: classes/class-lsx-wetu-importer-tours.php:1309
+#: classes/class-lsx-wetu-importer-tours.php:1330
+#: classes/class-lsx-wetu-importer.php:577
+#: classes/class-lsx-wetu-importer.php:597
 msgid "WETU ID"
 msgstr ""
 
@@ -427,18 +650,27 @@ msgid "Search for tours, select the ones you want to import and choose the data 
 msgstr ""
 
 #: classes/class-lsx-wetu-importer-welcome.php:123
-msgid "Import Tours"
+msgid "Sync tours"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-welcome.php:126, classes/class-lsx-wetu-importer-welcome.php:146, classes/class-lsx-wetu-importer-welcome.php:166, classes/class-lsx-wetu-importer.php:472
+#: classes/class-lsx-wetu-importer-welcome.php:126
+#: classes/class-lsx-wetu-importer-welcome.php:146
+#: classes/class-lsx-wetu-importer-welcome.php:166
+#: classes/class-lsx-wetu-importer.php:511
 msgid "Published"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-welcome.php:127, classes/class-lsx-wetu-importer-welcome.php:147, classes/class-lsx-wetu-importer-welcome.php:167, classes/class-lsx-wetu-importer.php:473
+#: classes/class-lsx-wetu-importer-welcome.php:127
+#: classes/class-lsx-wetu-importer-welcome.php:147
+#: classes/class-lsx-wetu-importer-welcome.php:167
+#: classes/class-lsx-wetu-importer.php:512
 msgid "Pending"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-welcome.php:128, classes/class-lsx-wetu-importer-welcome.php:148, classes/class-lsx-wetu-importer-welcome.php:168, classes/class-lsx-wetu-importer.php:474
+#: classes/class-lsx-wetu-importer-welcome.php:128
+#: classes/class-lsx-wetu-importer-welcome.php:148
+#: classes/class-lsx-wetu-importer-welcome.php:168
+#: classes/class-lsx-wetu-importer.php:513
 msgid "Draft"
 msgstr ""
 
@@ -454,7 +686,8 @@ msgstr ""
 msgid "Sync accommodation"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer-welcome.php:149, classes/class-lsx-wetu-importer-welcome.php:169
+#: classes/class-lsx-wetu-importer-welcome.php:149
+#: classes/class-lsx-wetu-importer-welcome.php:169
 msgid "Wetu Queue"
 msgstr ""
 
@@ -478,34 +711,54 @@ msgstr ""
 msgid "If you’ve updated your content on Wetu then you can return to these steps at any stage to import and re-sync any updates"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer.php:364, classes/class-lsx-wetu-importer.php:377
+#: classes/class-lsx-wetu-importer.php:391
+#: classes/class-lsx-wetu-importer.php:404
 msgid "Wetu Content Importer Plugin requires PHP 5.6 or higher."
 msgstr ""
 
-#: classes/class-lsx-wetu-importer.php:471, classes/class-lsx-wetu-importer.php:496, classes/class-lsx-wetu-importer.php:501
+#: classes/class-lsx-wetu-importer.php:510
+#: classes/class-lsx-wetu-importer.php:536
+#: classes/class-lsx-wetu-importer.php:541
 msgid "Search"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer.php:477
+#: classes/class-lsx-wetu-importer.php:516
 msgid "WETU"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer.php:479
+#: classes/class-lsx-wetu-importer.php:518
 msgid "WETU Queue"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer.php:512
+#: classes/class-lsx-wetu-importer.php:521
+msgid "Documentation"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer.php:552
 msgid "Bulk Search"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer.php:569
+#: classes/class-lsx-wetu-importer.php:556
+msgid "Match Any Keywords"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer.php:557
+msgid "Match All Keywords"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer.php:617
 msgid "Home"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer.php:575
+#: classes/class-lsx-wetu-importer.php:623
 msgid "Settings"
 msgstr ""
 
-#: classes/class-lsx-wetu-importer.php:625, classes/class-lsx-wetu-importer.php:847
+#: classes/class-lsx-wetu-importer.php:632
+msgid "Wetu Status"
+msgstr ""
+
+#: classes/class-lsx-wetu-importer.php:674
+#: classes/class-lsx-wetu-importer.php:923
 msgid "None"
 msgstr ""
