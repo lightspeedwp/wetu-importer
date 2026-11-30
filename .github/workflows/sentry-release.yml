@@ -1,0 +1,60 @@
+name: Sentry release
+
+# Tour Operator reports this plugin's errors to its own Sentry projects
+# (tour-operator-server and tour-operator-frontend), on developers' local sites
+# only, which are git checkouts. Tour Operator's includes/sentry.php tags each
+# error with wetu-importer@<version>+<short commit>, so this creates the same
+# release in Sentry for every push: linked commits (for suspect commits).
+# This plugin has no JavaScript build, so there are no source maps to upload.
+on:
+  push:
+    branches: ["develop"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentry-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      # The Tour Operator extensions share one Sentry token, separate from Tour Operator's.
+      SENTRY_AUTH_TOKEN: ${{ secrets.TO_EXTENSIONS_ACTIONS }}
+    steps:
+      - name: Skip when the Sentry token is not set
+        if: env.SENTRY_AUTH_TOKEN == ''
+        run: echo "::notice::TO_EXTENSIONS_ACTIONS is not set; skipping the Sentry release."
+
+      - uses: actions/checkout@v7
+        if: env.SENTRY_AUTH_TOKEN != ''
+        with:
+          # Full history so Sentry can link every commit since the last release.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Work out the release name
+        if: env.SENTRY_AUTH_TOKEN != ''
+        id: version
+        run: |
+          version=$(sed -n "s/.*define( *'LSX_WETU_IMPORTER_VER', *'\([^']*\)'.*/\1/p" lsx-importer-for-wetu.php)
+          if [ -z "$version" ]; then
+            echo "::error::Could not read LSX_WETU_IMPORTER_VER from lsx-importer-for-wetu.php."
+            exit 1
+          fi
+          # Must match lsx_to_sentry_component_release() in Tour Operator's includes/sentry.php.
+          echo "release=wetu-importer@${version}+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Create the Sentry release
+        if: env.SENTRY_AUTH_TOKEN != ''
+        uses: getsentry/action-release@2e505a70ff06dac263413242aa3617fec90134e5 # v3.9.1
+        env:
+          SENTRY_ORG: lightspeedwp
+        with:
+          release: ${{ steps.version.outputs.release }}
+          projects: tour-operator-server tour-operator-frontend
+          set_commits: auto
+          ignore_missing: true
+          finalize: true
