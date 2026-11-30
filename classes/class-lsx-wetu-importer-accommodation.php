@@ -647,6 +647,12 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 		if ( ! empty( $data[0]['rooms'] ) && is_array( $data[0]['rooms'] ) ) {
 			$rooms = false;
 
+			// Remember the room images from the last sync, so the ones this sync replaces can be removed.
+			$previous_room_images = array();
+			if ( isset( $this->options['image_replacing'] ) && 'on' === $this->options['image_replacing'] ) {
+				$previous_room_images = $this->get_room_image_ids( get_post_meta( $id, 'units', false ) );
+			}
+
 			foreach ( $data[0]['rooms'] as $room ) {
 				$temp_room = array();
 
@@ -670,7 +676,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 							continue;
 						}
 
-						$attach_id  = $this->attach_image( $image, $id );
+						// Reuse the image from the last sync, rather than downloading another copy each time.
+						$attach_id  = $this->attach_image( $image, $id, false, false, true );
 						$temp_image = wp_get_attachment_image_src( $attach_id, 'full' );
 						if ( false !== $temp_image && is_array( $temp_image ) ) {
 							$temp_room['gallery'][ $attach_id ] = $temp_image[0];
@@ -688,6 +695,10 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 			add_post_meta( $id, 'units', $rooms, true );
 
+			if ( ! empty( $previous_room_images ) ) {
+				$this->remove_replaced_room_images( $previous_room_images, $this->get_room_image_ids( array( $rooms ) ), $id );
+			}
+
 			if ( isset( $data[0]['features'] ) && isset( $data[0]['features']['rooms'] ) ) {
 				$room_count = $data[0]['features']['rooms'];
 			} else {
@@ -701,6 +712,108 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				add_post_meta( $id, 'number_of_rooms', $room_count, true );
 			}
 		}
+	}
+
+	/**
+	 * Collects the attachment IDs held in the room galleries of the "units" meta.
+	 *
+	 * Handles both stored shapes: one meta row holding a list of rooms, or one meta row per room,
+	 * and galleries keyed by attachment ID (ID => URL) or listing the IDs as values.
+	 *
+	 * @param array $unit_rows Values of the "units" meta (get_post_meta( $id, 'units', false )).
+	 * @return int[] Unique attachment IDs.
+	 */
+	public function get_room_image_ids( $unit_rows ) {
+		$ids = array();
+
+		if ( empty( $unit_rows ) || ! is_array( $unit_rows ) ) {
+			return $ids;
+		}
+
+		foreach ( $unit_rows as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+
+			// A single room per row has its fields at the top level.
+			$units = ( isset( $row['type'] ) || isset( $row['gallery'] ) || isset( $row['title'] ) ) ? array( $row ) : $row;
+
+			foreach ( $units as $unit ) {
+				if ( ! is_array( $unit ) || empty( $unit['gallery'] ) || ! is_array( $unit['gallery'] ) ) {
+					continue;
+				}
+
+				foreach ( $unit['gallery'] as $key => $value ) {
+					if ( is_numeric( $value ) ) {
+						$ids[] = (int) $value;
+					} elseif ( is_numeric( $key ) && is_string( $value ) && '' !== $value ) {
+						$ids[] = (int) $key;
+					}
+				}
+			}
+		}
+
+		return array_values( array_unique( array_filter( $ids ) ) );
+	}
+
+	/**
+	 * Deletes the room images a sync has replaced.
+	 *
+	 * An image is only deleted when it was imported from WETU, is attached to this accommodation,
+	 * is no longer in a room gallery and is not used as a featured image, gallery image,
+	 * banner or any other meta value.
+	 *
+	 * @param int[] $previous_ids Room image IDs before the sync.
+	 * @param int[] $current_ids  Room image IDs after the sync.
+	 * @param int   $post_id      Accommodation post ID.
+	 * @return int Number of images deleted.
+	 */
+	public function remove_replaced_room_images( $previous_ids, $current_ids, $post_id ) {
+		global $wpdb;
+
+		$deleted = 0;
+		$post_id = (int) $post_id;
+
+		foreach ( array_diff( $previous_ids, $current_ids ) as $image_id ) {
+			$image_id = (int) $image_id;
+
+			if ( 'attachment' !== get_post_type( $image_id ) || $post_id !== (int) wp_get_post_parent_id( $image_id ) ) {
+				continue;
+			}
+
+			if ( '' === (string) get_post_meta( $image_id, 'lsx_wetu_id', true ) ) {
+				continue;
+			}
+
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$exact_use = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(*) FROM `{$wpdb->postmeta}` WHERE `post_id` != %d AND `meta_value` = %s",
+					$image_id,
+					(string) $image_id
+				)
+			);
+
+			$serialized_use = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(*) FROM `{$wpdb->postmeta}` WHERE `post_id` = %d AND `meta_key` != 'units' AND ( `meta_value` LIKE %s OR `meta_value` LIKE %s )",
+					$post_id,
+					'%i:' . $image_id . ';%',
+					'%"' . $image_id . '"%'
+				)
+			);
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+			if ( 0 < $exact_use || 0 < $serialized_use ) {
+				continue;
+			}
+
+			if ( wp_delete_attachment( $image_id, true ) ) {
+				$deleted++;
+			}
+		}
+
+		return $deleted;
 	}
 
 	/**

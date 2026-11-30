@@ -1168,10 +1168,54 @@ class LSX_WETU_Importer {
 	}
 
 	/**
-	 * Attaches 1 image
+	 * Finds an attachment already imported from WETU for this post.
+	 *
+	 * @param string $url_fragment The WETU image URL fragment, stored in the attachment's lsx_wetu_id meta.
+	 * @param int    $parent_id    The post the image is attached to.
+	 * @return int The newest matching attachment ID, or 0 when there is none.
 	 */
-	public function attach_image( $v = false, $parent_id = 0, $image_sizes = false, $banner = false ) {
+	public function get_existing_wetu_attachment( $url_fragment = '', $parent_id = 0 ) {
+		global $wpdb;
+
+		if ( '' === (string) $url_fragment || empty( $parent_id ) ) {
+			return 0;
+		}
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$attach_id = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT p.ID FROM `{$wpdb->posts}` p
+				INNER JOIN `{$wpdb->postmeta}` m ON m.post_id = p.ID AND m.meta_key = 'lsx_wetu_id'
+				WHERE p.post_type = 'attachment' AND p.post_parent = %d AND m.meta_value = %s
+				ORDER BY p.ID DESC LIMIT 1",
+				(int) $parent_id,
+				(string) $url_fragment
+			)
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		return (int) $attach_id;
+	}
+
+	/**
+	 * Attaches 1 image
+	 *
+	 * @param array|false $v              The WETU image data.
+	 * @param int         $parent_id      The post to attach the image to.
+	 * @param array|false $image_sizes    Scaling arguments for the WETU image URL.
+	 * @param bool        $banner         Unused, kept for compatibility.
+	 * @param bool        $reuse_existing Reuse this post's existing attachment of the same WETU image instead of downloading it again,
+	 *                                    even when "Replace Images" is on. Used for room images, which are not cleaned up on each sync.
+	 */
+	public function attach_image( $v = false, $parent_id = 0, $image_sizes = false, $banner = false, $reuse_existing = false ) {
 		if ( false !== $v ) {
+			if ( $reuse_existing && ! empty( $v['url_fragment'] ) ) {
+				$existing_id = $this->get_existing_wetu_attachment( $v['url_fragment'], $parent_id );
+				if ( 0 < $existing_id ) {
+					return $existing_id;
+				}
+			}
+
 			$temp_fragment = explode( '/', $v['url_fragment'] );
 			$url_filename  = $temp_fragment[ count( $temp_fragment ) - 1 ];
 			$url_filename  = str_replace( array( '.jpg', '.png', '.jpeg' ), '', $url_filename );
