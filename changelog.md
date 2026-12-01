@@ -28,6 +28,7 @@
 - Removed the unused `tester_init` action and its associated debug methods from `WETU_Automation`.
 - Accommodation room images are no longer downloaded again on every sync (TSP-104). With "Replace Images" on, `attach_image()` never reused an existing image, and `set_room_data()` never removed the old copies, so each sync added up to two new attachments per room (about 157,000 abandoned room images on The Safari Partners). Room images now reuse the accommodation's existing attachment for the same WETU image (`lsx_wetu_id`), via the new `get_existing_wetu_attachment()` helper and a `$reuse_existing` argument on `attach_image()`.
 - Room images that a sync drops from a room are now deleted. An image is only deleted if it was imported from WETU, is attached to the accommodation, and is not used as a featured image, gallery image, banner or any other meta value.
+- Room image cleanup is now safer. It is skipped when any room image fails to download or the new rooms fail to save, so previous images aren't deleted after a failed sync. Images used in a serialized gallery, banner or room on any other post are kept. A per-accommodation lock (`lock_room_sync()`) stops two imports of the same accommodation from saving rooms at the same time; the second import leaves the rooms for the next sync.
 
 ### Security
 - SQL injection: the "is image being used" lookup in `class-lsx-wetu-importer.php` now uses `$wpdb->prepare()` with placeholders instead of interpolating `$post_id`/`$image_id` directly into the query.
