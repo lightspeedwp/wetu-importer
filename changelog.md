@@ -26,6 +26,8 @@
 - Logic for the `departs_from` field when the tours import, it will now reconnect the destination correctly.
 - Title-update guard for accommodation, destination, and tour imports now correctly checks for the presence of the `disable_*_title` option key before reading it, preventing a PHP notice when the option is not yet saved; the existing custom-title state is also respected when the "Title" checkbox is explicitly ticked during a manual sync run.
 - Removed the unused `tester_init` action and its associated debug methods from `WETU_Automation`.
+- Accommodation room images are no longer downloaded again on every sync (TSP-104). With "Replace Images" on, `attach_image()` never reused an existing image, and `set_room_data()` never removed the old copies, so each sync added up to two new attachments per room (about 157,000 abandoned room images on The Safari Partners). Room images now reuse the accommodation's existing attachment for the same WETU image (`lsx_wetu_id`), via the new `get_existing_wetu_attachment()` helper and a `$reuse_existing` argument on `attach_image()`.
+- Room images that a sync drops from a room are now deleted. An image is only deleted if it was imported from WETU, is attached to the accommodation, and is not used as a featured image, gallery image, banner or any other meta value.
 
 ### Security
 - SQL injection: the "is image being used" lookup in `class-lsx-wetu-importer.php` now uses `$wpdb->prepare()` with placeholders instead of interpolating `$post_id`/`$image_id` directly into the query.
