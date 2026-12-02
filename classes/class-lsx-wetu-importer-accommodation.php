@@ -10,6 +10,13 @@
 class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 	/**
+	 * Seconds after which a room sync lock is treated as abandoned.
+	 *
+	 * @var int
+	 */
+	const ROOM_SYNC_LOCK_TIMEOUT = 600;
+
+	/**
 	 * The url to list items from WETU
 	 *
 	 * @since 0.0.1
@@ -645,7 +652,16 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 */
 	public function set_room_data( $data, $id ) {
 		if ( ! empty( $data[0]['rooms'] ) && is_array( $data[0]['rooms'] ) ) {
+			// Another import of this accommodation is saving its rooms. Leave them for the next sync, so
+			// neither import deletes a room image the other has selected but not yet saved.
+			if ( ! $this->lock_room_sync( $id ) ) {
+				return;
+			}
+
 			$rooms = false;
+
+			// Set when a room image can't be attached, so the previous images are kept for this sync.
+			$image_failed = false;
 
 			// Remember the room images from the last sync, so the ones this sync replaces can be removed.
 			$previous_room_images = array();
@@ -679,8 +695,10 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 						// Reuse the image from the last sync, rather than downloading another copy each time.
 						$attach_id  = $this->attach_image( $image, $id, false, false, true );
 						$temp_image = wp_get_attachment_image_src( $attach_id, 'full' );
-						if ( false !== $temp_image && is_array( $temp_image ) ) {
+						if ( ! empty( $attach_id ) && ! is_wp_error( $attach_id ) && false !== $temp_image && is_array( $temp_image ) ) {
 							$temp_room['gallery'][ $attach_id ] = $temp_image[0];
+						} else {
+							$image_failed = true;
 						}
 
 						$image_limit--;
@@ -693,11 +711,15 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				delete_post_meta( $id, 'units' );
 			}
 
-			add_post_meta( $id, 'units', $rooms, true );
+			$units_meta_id = add_post_meta( $id, 'units', $rooms, true );
 
-			if ( ! empty( $previous_room_images ) ) {
+			// Only clean up when every room image was attached and the new rooms were saved.
+			// If the save failed, the old "units" row may still be there and still use the previous images.
+			if ( ! empty( $previous_room_images ) && ! $image_failed && false !== $units_meta_id ) {
 				$this->remove_replaced_room_images( $previous_room_images, $this->get_room_image_ids( array( $rooms ) ), $id );
 			}
+
+			$this->unlock_room_sync( $id );
 
 			if ( isset( $data[0]['features'] ) && isset( $data[0]['features']['rooms'] ) ) {
 				$room_count = $data[0]['features']['rooms'];
@@ -712,6 +734,41 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				add_post_meta( $id, 'number_of_rooms', $room_count, true );
 			}
 		}
+	}
+
+	/**
+	 * Claims the room sync for one accommodation, so two imports don't save its rooms at the same time.
+	 *
+	 * Uses add_option(), which fails when the option already exists, so only one import gets the lock.
+	 * A lock older than ROOM_SYNC_LOCK_TIMEOUT seconds is treated as abandoned and taken over.
+	 *
+	 * @param int $post_id Accommodation post ID.
+	 * @return bool True when this import holds the lock.
+	 */
+	public function lock_room_sync( $post_id ) {
+		$option = 'lsx_wetu_room_sync_lock_' . (int) $post_id;
+
+		if ( add_option( $option, time(), '', false ) ) {
+			return true;
+		}
+
+		$locked_at = (int) get_option( $option, 0 );
+		if ( 0 < $locked_at && ( time() - $locked_at ) < self::ROOM_SYNC_LOCK_TIMEOUT ) {
+			return false;
+		}
+
+		// The lock is stale. Remove it and try once more, so only one import can take it over.
+		delete_option( $option );
+		return add_option( $option, time(), '', false );
+	}
+
+	/**
+	 * Releases the room sync lock for one accommodation.
+	 *
+	 * @param int $post_id Accommodation post ID.
+	 */
+	public function unlock_room_sync( $post_id ) {
+		delete_option( 'lsx_wetu_room_sync_lock_' . (int) $post_id );
 	}
 
 	/**
@@ -761,7 +818,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 *
 	 * An image is only deleted when it was imported from WETU, is attached to this accommodation,
 	 * is no longer in a room gallery and is not used as a featured image, gallery image,
-	 * banner or any other meta value.
+	 * banner or any other meta value on any post. Only this accommodation's own "units" meta,
+	 * which the sync has just replaced, is ignored.
 	 *
 	 * @param int[] $previous_ids Room image IDs before the sync.
 	 * @param int[] $current_ids  Room image IDs after the sync.
@@ -794,9 +852,11 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				)
 			);
 
+			// Serialized arrays (galleries, banners, other posts' rooms) on any post. A false match only keeps the image.
 			$serialized_use = (int) $wpdb->get_var(
 				$wpdb->prepare(
-					"SELECT COUNT(*) FROM `{$wpdb->postmeta}` WHERE `post_id` = %d AND `meta_key` != 'units' AND ( `meta_value` LIKE %s OR `meta_value` LIKE %s )",
+					"SELECT COUNT(*) FROM `{$wpdb->postmeta}` WHERE `post_id` != %d AND NOT ( `post_id` = %d AND `meta_key` = 'units' ) AND ( `meta_value` LIKE %s OR `meta_value` LIKE %s )",
+					$image_id,
 					$post_id,
 					'%i:' . $image_id . ';%',
 					'%"' . $image_id . '"%'
