@@ -27,6 +27,17 @@ define( 'LSX_WETU_IMPORTER_URL', plugin_dir_url( __FILE__ ) );
 define( 'LSX_WETU_IMPORTER_VER', '1.5.2' );
 
 register_activation_hook( LSX_WETU_IMPORTER_CORE, array( 'LSX_WETU_Importer', 'register_activation_hook' ) );
+register_deactivation_hook( LSX_WETU_IMPORTER_CORE, 'lsx_wetu_importer_deactivate' );
+
+/**
+ * Stop the automatic WETU sync when the plugin is deactivated.
+ *
+ * @return void
+ */
+function lsx_wetu_importer_deactivate() {
+	wp_clear_scheduled_hook( 'lsx_wetu_master_sync' );
+	delete_option( 'lsx_wetu_sync_schedule' );
+}
 
 /* ======================= Below is the Plugin Class init ========================= */
 

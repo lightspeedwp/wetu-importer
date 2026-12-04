@@ -3,6 +3,12 @@
 ## [[1.5.2]](https://github.com/lightspeeddevelopment/wetu-importer/releases/tag/1.5.2) - [WIP]
 
 ### Added
+- Automatic tour sync settings (TSP-33), under **Sync** on the importer settings. **Sync Hour** sets the hour of the day the sync starts, in the site's timezone (default 01:00), alongside the existing **Schedule** (daily or a day of the week). **Sync Tags** takes the WETU tags to sync, separated by commas; itineraries with any of them are synced, and with no tags the automatic sync is off. **Tours No Longer in WETU** moves a published tour that has left the tagged list to draft (the default) or leaves it alone.
+- The automatic sync now schedules itself from those settings, re-schedules when they change, and is removed when the plugin is deactivated. Before, nothing scheduled it, so it only ran if an old cron entry happened to exist.
+- New tagged itineraries in WETU are imported and published by the sync, as a manual import does.
+- A **WETU Sync** column on the Tours list (OK, Failed, Queued or Not in WETU, the last sync time and the error) and a **Sync Status** panel on the importer settings (next and last sync, failed tours, accommodation and destinations, with **Retry** and **Retry All**).
+- A separate background job fills in a missing featured image, banner image or gallery after a sync. Images a post already has are not downloaded again.
+- Filters `lsx_wetu_sync_plan` and `lsx_wetu_sync_missing_images`.
 - Checkbox/radio button option for "AND" search logic in Tour search (Match All Keywords).
 - UI and backend support for searching by full keyphrase or any keywords.
 - Allowing the tours to be searched by the WETU "Identifier".
@@ -21,6 +27,12 @@
 - `.distignore` updated to exclude development-only files from the release package.
 
 ### Fixed
+- The automatic tour sync recorded a tour as synced before the sync ran, and stored the date in two formats, so changed tours could be skipped. A tour is now marked synced only after it saves, with WETU's modified date as a timestamp; both old formats are still read.
+- The tour list request sent no tag to WETU, so the sync worked from every itinerary the account owns. It now sends each sync tag.
+- A failed WETU request during a tour sync caused an undefined-variable warning and left no record. A failed sync is now marked **Failed** with the error and is not retried automatically. If WETU's tour list fails or comes back empty, the sync changes nothing, so an outage can't draft every tour.
+- The automatic accommodation and destination sync read `last_modified` from the wrong level of WETU's response, so after the first sync it skipped every item.
+- Importing a new tour with descriptions selected no longer reads a property of a missing post.
+- PHPUnit 13 found no tests, because test file names didn't match their class names. The test files are renamed so `vendor/bin/phpunit` runs them.
 - Itinerary `featured_image` values are now normalized to a real attachment URL and ID on every sync, self-healing entries corrupted by WordPress core's URL sanitizer and populating the `featured_image_id` field the itinerary renderer actually reads.
 - Minor docblock and formatting fixes in related classes.
 - Logic for the `departs_from` field when the tours import, it will now reconnect the destination correctly.

@@ -555,7 +555,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 		$content_used_general_description = false;
 
 		if ( ! empty( $importable_content ) && in_array( 'description', $importable_content ) ) {
-			$data_post_content = $current_post->post_content;
+			$data_post_content = $current_post instanceof WP_Post ? $current_post->post_content : '';
 			if ( isset( $data['summary'] ) && ! empty( $data['summary'] ) ) {
 				$data_post_content = $data['summary'];
 			}

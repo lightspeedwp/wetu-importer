@@ -65,6 +65,9 @@ class LSX_WETU_Importer_Settings {
 			'scaling'                            => 'raw',
 			'enable_tour_ref_column'             => '',
 			'cron_schedule'                      => 'daily',
+			'sync_hour'                          => '1',
+			'sync_tags'                          => '',
+			'sync_removed_tours'                 => 'draft',
 			'accommodation_images_cron'          => '',
 			'accommodation_images_cron_featured' => '',
 		);
@@ -501,6 +504,58 @@ class LSX_WETU_Importer_Settings {
 									}
 									?>
 								</select>
+								<p><?php esc_html_e( 'How often tours with a sync tag are updated from WETU.', 'lsx-wetu-importer' ); ?></p>
+							</td>
+						</tr>
+						<tr class="form-field -wrap">
+							<th scope="row">
+								<label for="sync_hour"><?php esc_html_e( 'Sync Hour', 'lsx-wetu-importer' ); ?></label>
+							</th>
+							<td>
+								<select name="sync_hour" id="sync_hour">
+									<?php
+									$sync_hour = \lsx\wetu_importer\classes\WETU_Sync_Rules::sanitize_hour( isset( $options['sync_hour'] ) ? $options['sync_hour'] : '' );
+									for ( $hour = 0; $hour <= 23; $hour++ ) {
+										printf(
+											'<option value="%1$d"%2$s>%3$s</option>',
+											(int) $hour,
+											selected( $sync_hour, $hour, false ),
+											esc_html( sprintf( '%02d:00', $hour ) )
+										);
+									}
+									?>
+								</select>
+								<p>
+									<?php
+									printf(
+										/* translators: %s: the site's timezone, such as Africa/Johannesburg. */
+										esc_html__( 'The hour the sync starts, in the site\'s timezone (%s).', 'lsx-wetu-importer' ),
+										esc_html( wp_timezone_string() )
+									);
+									?>
+								</p>
+							</td>
+						</tr>
+						<tr class="form-field -wrap">
+							<th scope="row">
+								<label for="sync_tags"><?php esc_html_e( 'Sync Tags', 'lsx-wetu-importer' ); ?></label>
+							</th>
+							<td>
+								<input type="text" id="sync_tags" name="sync_tags" placeholder="Website" value="<?php echo esc_attr( isset( $options['sync_tags'] ) ? $options['sync_tags'] : '' ); ?>" />
+								<p><?php esc_html_e( 'WETU tags to sync, separated by commas. Itineraries with any of these tags are updated, and new ones are imported and published. Leave empty to turn the automatic sync off.', 'lsx-wetu-importer' ); ?></p>
+							</td>
+						</tr>
+						<tr class="form-field -wrap">
+							<th scope="row">
+								<label for="sync_removed_tours"><?php esc_html_e( 'Tours No Longer in WETU', 'lsx-wetu-importer' ); ?></label>
+							</th>
+							<td>
+								<?php $removed_action = \lsx\wetu_importer\classes\WETU_Sync_Rules::sanitize_removed_action( isset( $options['sync_removed_tours'] ) ? $options['sync_removed_tours'] : '' ); ?>
+								<select name="sync_removed_tours" id="sync_removed_tours">
+									<option value="draft" <?php selected( $removed_action, 'draft' ); ?>><?php esc_html_e( 'Move to draft', 'lsx-wetu-importer' ); ?></option>
+									<option value="leave" <?php selected( $removed_action, 'leave' ); ?>><?php esc_html_e( 'Leave alone', 'lsx-wetu-importer' ); ?></option>
+								</select>
+								<p><?php esc_html_e( 'What happens to a published tour imported from WETU when it is no longer in WETU with a sync tag. If WETU returns no tours at all, nothing is changed.', 'lsx-wetu-importer' ); ?></p>
 							</td>
 						</tr>
 						<tr class="form-field -wrap">
