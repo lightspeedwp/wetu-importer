@@ -31,6 +31,7 @@
 - Room image cleanup is now safer. It is skipped when any room image fails to download or the new rooms fail to save, so previous images aren't deleted after a failed sync. Images used in a serialized gallery, banner or room on any other post are kept. A per-accommodation lock (`lock_room_sync()`) stops two imports of the same accommodation from saving rooms at the same time; the second import leaves the rooms for the next sync.
 
 ### Security
+- The automated accommodation and destination sync (`pins_sync_action()`) used a WETU API key written into the code. It now uses the key from the importer settings or the `WETU_API_KEY` constant, through `get_api_key()`, like the other WETU requests.
 - SQL injection: the "is image being used" lookup in `class-lsx-wetu-importer.php` now uses `$wpdb->prepare()` with placeholders instead of interpolating `$post_id`/`$image_id` directly into the query.
 - Added `ABSPATH` direct-access guard to `class-lsx-wetu-importer.php`.
 - Replaced direct `file_put_contents()`/`chmod( $tmp, '777' )` calls with `$wp_filesystem->put_contents()`/`chmod( $tmp, FS_CHMOD_FILE )` when downloading images.
