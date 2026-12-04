@@ -122,6 +122,63 @@ class WETU_Sync_Rules {
 	}
 
 	/**
+	 * Remove the fields the importer settings keep from the sync.
+	 *
+	 * - "Disable Descriptions" keeps the description of tours, accommodation
+	 *   and destinations; "Disable Excerpts" keeps accommodation excerpts. A new
+	 *   post still gets them, so it is not created empty.
+	 * - "Enable Custom Titles" keeps titles: "title" is removed here, and the
+	 *   importer itself leaves the title alone unless "title" is asked for.
+	 * - "Disable Featured Image" and "Disable Banner Image" keep destination
+	 *   images, even when missing.
+	 *
+	 * @param string[]             $flags     The fields to sync.
+	 * @param string               $post_type tour, accommodation or destination.
+	 * @param array<string, mixed> $options   The importer settings.
+	 * @param bool                 $is_new    Whether the post is being created.
+	 * @return string[]
+	 */
+	public static function apply_content_settings( array $flags, $post_type, array $options, $is_new = false ) {
+		$keep = array(
+			'tour'          => array(
+				'disable_tour_title'        => array( 'title' ),
+				'disable_tour_descriptions' => array( 'description' ),
+			),
+			'accommodation' => array(
+				'disable_accommodation_title'        => array( 'title' ),
+				'disable_accommodation_descriptions' => array( 'description' ),
+				'disable_accommodation_excerpts'     => array( 'excerpt' ),
+			),
+			'destination'   => array(
+				'disable_destination_title'          => array( 'title' ),
+				'disable_destination_descriptions'   => array( 'description' ),
+				'disable_destination_image_featured' => array( 'featured_image' ),
+				'disable_destination_image_banner'   => array( 'banner_image' ),
+			),
+		);
+
+		if ( ! isset( $keep[ $post_type ] ) ) {
+			return array_values( $flags );
+		}
+
+		$remove = array();
+		foreach ( $keep[ $post_type ] as $setting => $fields ) {
+			if ( empty( $options[ $setting ] ) ) {
+				continue;
+			}
+			foreach ( $fields as $field ) {
+				// A new post still gets its description and excerpt.
+				if ( $is_new && in_array( $field, array( 'description', 'excerpt' ), true ) ) {
+					continue;
+				}
+				$remove[] = $field;
+			}
+		}
+
+		return array_values( array_diff( $flags, $remove ) );
+	}
+
+	/**
 	 * When the sync next runs, and how often after that.
 	 *
 	 * "daily" runs every day at the hour. "weekly-mon" to "weekly-sun" run

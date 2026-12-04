@@ -496,7 +496,10 @@ class WETU_Automation {
 	}
 
 	/**
-	 * The fields the tour sync overwrites. Images are left to the image job.
+	 * The fields the tour sync overwrites. Images are left to the image job,
+	 * which only sets a featured or banner image when the tour has none, so a
+	 * tour's images are set once, when it is new. Fields the importer
+	 * settings keep are removed by WETU_Sync_Rules::apply_content_settings().
 	 *
 	 * @return string[]
 	 */
@@ -538,6 +541,7 @@ class WETU_Automation {
 		}
 
 		$importable = ! empty( $overrides ) ? (array) $overrides : $this->get_tour_flags();
+		$importable = WETU_Sync_Rules::apply_content_settings( $importable, 'tour', $this->get_options() );
 
 		return 0 !== $this->import_tour( $wetu_id, $tour_id, $importable );
 	}
@@ -563,7 +567,9 @@ class WETU_Automation {
 			}
 		}
 
-		return 0 !== $this->import_tour( $wetu_id, 0, $this->get_tour_flags() );
+		$importable = WETU_Sync_Rules::apply_content_settings( $this->get_tour_flags(), 'tour', $this->get_options(), true );
+
+		return 0 !== $this->import_tour( $wetu_id, 0, $importable );
 	}
 
 	/**
@@ -738,7 +744,8 @@ class WETU_Automation {
 				$importer   = new \LSX_WETU_Importer_Destination();
 			}
 
-			$response = $importer->import_row( $data, $wetu_id, $item_id, array(), $importable, array() );
+			$importable = WETU_Sync_Rules::apply_content_settings( $importable, $post_type, $this->get_options() );
+			$response   = $importer->import_row( $data, $wetu_id, $item_id, array(), $importable, array() );
 			$importer->remove_from_queue( $response );
 			$importer->cleanup_posts();
 
@@ -809,6 +816,10 @@ class WETU_Automation {
 				$missing[] = 'gallery';
 			}
 		}
+
+		// Images an editor manages by hand, such as destination featured images
+		// with "Disable Featured Image" on, are never filled in.
+		$missing = WETU_Sync_Rules::apply_content_settings( $missing, (string) get_post_type( $item_id ), $this->get_options() );
 
 		/**
 		 * Filter the images the image job fills in for a post.

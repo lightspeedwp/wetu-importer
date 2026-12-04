@@ -9,6 +9,7 @@
 - A **WETU Sync** column on the Tours list (OK, Failed, Queued or Not in WETU, the last sync time and the error) and a **Sync Status** panel on the importer settings (next and last sync, failed tours, accommodation and destinations, with **Retry** and **Retry All**).
 - A separate background job fills in a missing featured image, banner image or gallery after a sync. Images a post already has are not downloaded again.
 - Filters `lsx_wetu_sync_plan` and `lsx_wetu_sync_missing_images`.
+- The automatic sync now respects the importer's content settings, as a manual import does. **Disable Descriptions** keeps tour, accommodation and destination descriptions, and **Disable Excerpts** keeps accommodation excerpts; a new post still gets them. **Enable Custom Titles** keeps titles. **Disable Featured Image** and **Disable Banner Image** stop the image job filling in destination images. A tour's featured and banner images are only set when it has none, which in practice means when it is new.
 - Checkbox/radio button option for "AND" search logic in Tour search (Match All Keywords).
 - UI and backend support for searching by full keyphrase or any keywords.
 - Allowing the tours to be searched by the WETU "Identifier".

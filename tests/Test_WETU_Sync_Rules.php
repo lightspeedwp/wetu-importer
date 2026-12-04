@@ -192,4 +192,37 @@ class Test_WETU_Sync_Rules extends PHPUnit\Framework\TestCase {
 		$this->assertSame( array(), $plan['create'], 'A draft tour with the WETU ID is not created again.' );
 		$this->assertSame( array(), $plan['draft'] );
 	}
+
+	public function test_content_settings_keep_tour_titles_and_descriptions() {
+		$flags   = array( 'title', 'price', 'description', 'itineraries' );
+		$options = array(
+			'disable_tour_title'        => 'on',
+			'disable_tour_descriptions' => 'on',
+		);
+
+		$this->assertSame( array( 'price', 'itineraries' ), WETU_Sync_Rules::apply_content_settings( $flags, 'tour', $options ) );
+		$this->assertSame( $flags, WETU_Sync_Rules::apply_content_settings( $flags, 'tour', array( 'disable_tour_descriptions' => '' ) ), 'Settings off: everything syncs.' );
+	}
+
+	public function test_new_posts_still_get_descriptions_and_excerpts() {
+		$options = array(
+			'disable_accommodation_descriptions' => 'on',
+			'disable_accommodation_excerpts'     => 'on',
+		);
+
+		$this->assertSame( array( 'rooms' ), WETU_Sync_Rules::apply_content_settings( array( 'description', 'excerpt', 'rooms' ), 'accommodation', $options ) );
+		$this->assertSame( array( 'description', 'excerpt', 'rooms' ), WETU_Sync_Rules::apply_content_settings( array( 'description', 'excerpt', 'rooms' ), 'accommodation', $options, true ) );
+		$this->assertSame( array( 'price' ), WETU_Sync_Rules::apply_content_settings( array( 'description', 'price' ), 'tour', array( 'disable_tour_descriptions' => 'on' ) ) );
+		$this->assertSame( array( 'description', 'price' ), WETU_Sync_Rules::apply_content_settings( array( 'description', 'price' ), 'tour', array( 'disable_tour_descriptions' => 'on' ), true ) );
+	}
+
+	public function test_destination_image_settings_stop_the_image_job() {
+		$options = array(
+			'disable_destination_image_featured' => 'on',
+			'disable_destination_descriptions'   => 'on',
+		);
+
+		$this->assertSame( array( 'banner_image', 'gallery' ), WETU_Sync_Rules::apply_content_settings( array( 'featured_image', 'banner_image', 'gallery' ), 'destination', $options ) );
+		$this->assertSame( array( 'featured_image' ), WETU_Sync_Rules::apply_content_settings( array( 'featured_image' ), 'tour', $options ), 'Destination settings do not affect tours.' );
+	}
 }
