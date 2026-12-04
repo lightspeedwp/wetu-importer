@@ -96,6 +96,19 @@ class WETU_Sync_Rules {
 	}
 
 	/**
+	 * Whether the automatic sync is on.
+	 *
+	 * It is off unless "Enable Sync" is ticked and at least one sync tag is set.
+	 *
+	 * @param array<string, mixed> $options The importer settings.
+	 * @return bool
+	 */
+	public static function is_enabled( array $options ) {
+		return ! empty( $options['sync_enabled'] )
+			&& array() !== self::parse_tags( isset( $options['sync_tags'] ) ? $options['sync_tags'] : '' );
+	}
+
+	/**
 	 * The "Sync hour" setting as an hour from 0 to 23.
 	 *
 	 * @param mixed $value The setting value.

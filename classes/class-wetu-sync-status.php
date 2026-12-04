@@ -158,7 +158,7 @@ class WETU_Sync_Status {
 						if ( false !== $next_run ) {
 							echo esc_html( wp_date( $format, $next_run ) );
 						} else {
-							esc_html_e( 'Not scheduled. Add at least one sync tag below to turn the automatic sync on.', 'lsx-wetu-importer' );
+							esc_html_e( 'Not scheduled. Tick Enable Sync and add at least one sync tag below to turn the automatic sync on.', 'lsx-wetu-importer' );
 						}
 						?>
 					</td>

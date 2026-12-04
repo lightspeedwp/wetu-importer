@@ -64,6 +64,7 @@ class LSX_WETU_Importer_Settings {
 			'height'                             => '800',
 			'scaling'                            => 'raw',
 			'enable_tour_ref_column'             => '',
+			'sync_enabled'                       => '',
 			'cron_schedule'                      => 'daily',
 			'sync_hour'                          => '1',
 			'sync_tags'                          => '',
@@ -476,6 +477,15 @@ class LSX_WETU_Importer_Settings {
 					<tbody>
 						<tr class="form-field -wrap">
 							<th scope="row">
+								<label for="sync_enabled"><?php esc_html_e( 'Enable Sync', 'lsx-wetu-importer' ); ?></label>
+							</th>
+							<td>
+								<input type="checkbox" id="sync_enabled" name="sync_enabled" <?php checked( ! empty( $options['sync_enabled'] ) ); ?> />
+								<small><?php esc_html_e( 'Update tours with a sync tag from WETU automatically, on the schedule below. Off by default.', 'lsx-wetu-importer' ); ?></small>
+							</td>
+						</tr>
+						<tr class="form-field -wrap">
+							<th scope="row">
 								<label for="cron_schedule"><?php esc_html_e( 'Schedule', 'lsx-wetu-importer' ); ?></label>
 							</th>
 							<td>
@@ -542,7 +552,7 @@ class LSX_WETU_Importer_Settings {
 							</th>
 							<td>
 								<input type="text" id="sync_tags" name="sync_tags" placeholder="Website" value="<?php echo esc_attr( isset( $options['sync_tags'] ) ? $options['sync_tags'] : '' ); ?>" />
-								<p><?php esc_html_e( 'WETU tags to sync, separated by commas. Itineraries with any of these tags are updated, and new ones are imported and published. Leave empty to turn the automatic sync off.', 'lsx-wetu-importer' ); ?></p>
+								<p><?php esc_html_e( 'WETU tags to sync, separated by commas. Itineraries with any of these tags are updated, and new ones are imported and published. The sync needs at least one tag.', 'lsx-wetu-importer' ); ?></p>
 							</td>
 						</tr>
 						<tr class="form-field -wrap">

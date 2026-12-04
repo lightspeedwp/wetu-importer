@@ -153,17 +153,17 @@ class WETU_Automation {
 	 * Schedule the main sync from the "Schedule", "Sync Hour" and "Sync Tags"
 	 * settings, and schedule it again when they change.
 	 *
-	 * With no sync tags the automatic sync is off and nothing is scheduled.
+	 * Unless "Enable Sync" is ticked and a sync tag is set, the automatic sync
+	 * is off and nothing is scheduled.
 	 *
 	 * @return void
 	 */
 	public function schedule_main_action() {
 		$options  = $this->get_options();
-		$tags     = WETU_Sync_Rules::parse_tags( isset( $options['sync_tags'] ) ? $options['sync_tags'] : '' );
 		$schedule = ! empty( $options['cron_schedule'] ) ? $options['cron_schedule'] : 'daily';
 		$hour     = WETU_Sync_Rules::sanitize_hour( isset( $options['sync_hour'] ) ? $options['sync_hour'] : '' );
 
-		$signature = empty( $tags ) ? 'off' : $schedule . '|' . $hour . '|' . wp_timezone_string();
+		$signature = ! WETU_Sync_Rules::is_enabled( $options ) ? 'off' : $schedule . '|' . $hour . '|' . wp_timezone_string();
 		$next      = wp_next_scheduled( self::MASTER_HOOK );
 
 		if ( get_option( self::SCHEDULE_OPTION ) === $signature && ( 'off' === $signature ) === ( false === $next ) ) {
@@ -171,6 +171,12 @@ class WETU_Automation {
 		}
 
 		wp_clear_scheduled_hook( self::MASTER_HOOK );
+
+		// Turning the sync off also cancels the tour, pin and image jobs still
+		// waiting. Tours left "queued" are synced again when it is turned on.
+		if ( 'off' === $signature && function_exists( 'as_unschedule_all_actions' ) ) {
+			as_unschedule_all_actions( '', array(), self::GROUP );
+		}
 
 		if ( 'off' !== $signature ) {
 			$run = WETU_Sync_Rules::next_run( $schedule, $hour, new \DateTimeImmutable( 'now', wp_timezone() ) );
@@ -204,8 +210,8 @@ class WETU_Automation {
 		$options = $this->get_options();
 		$tags    = WETU_Sync_Rules::parse_tags( isset( $options['sync_tags'] ) ? $options['sync_tags'] : '' );
 
-		if ( empty( $tags ) ) {
-			$this->record_run( 'off', __( 'No sync tags are set, so the automatic sync is off.', 'lsx-wetu-importer' ) );
+		if ( ! WETU_Sync_Rules::is_enabled( $options ) ) {
+			$this->record_run( 'off', __( 'The automatic sync is off: tick Enable Sync and add at least one sync tag to turn it on.', 'lsx-wetu-importer' ) );
 			return false;
 		}
 

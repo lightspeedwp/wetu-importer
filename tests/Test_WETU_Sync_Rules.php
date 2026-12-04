@@ -225,4 +225,17 @@ class Test_WETU_Sync_Rules extends PHPUnit\Framework\TestCase {
 		$this->assertSame( array( 'banner_image', 'gallery' ), WETU_Sync_Rules::apply_content_settings( array( 'featured_image', 'banner_image', 'gallery' ), 'destination', $options ) );
 		$this->assertSame( array( 'featured_image' ), WETU_Sync_Rules::apply_content_settings( array( 'featured_image' ), 'tour', $options ), 'Destination settings do not affect tours.' );
 	}
+
+	/**
+	 * The sync is off by default, and needs both Enable Sync and a tag.
+	 *
+	 * @return void
+	 */
+	public function test_sync_is_off_unless_enabled_with_a_tag() {
+		$this->assertFalse( WETU_Sync_Rules::is_enabled( array() ) );
+		$this->assertFalse( WETU_Sync_Rules::is_enabled( array( 'sync_tags' => 'Website' ) ), 'Tags alone do not turn it on.' );
+		$enabled = array( 'sync_enabled' => 'on' );
+		$this->assertFalse( WETU_Sync_Rules::is_enabled( $enabled + array( 'sync_tags' => ' , ' ) ), 'Enabled with no tags stays off.' );
+		$this->assertTrue( WETU_Sync_Rules::is_enabled( $enabled + array( 'sync_tags' => 'Website' ) ) );
+	}
 }
