@@ -17,7 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WETU_CLI {
 
 	/**
-	 * Import or update tours from WETU now, by WETU itinerary ID or link.
+	 * Import or update tours from WETU now, by tour post ID, WETU itinerary ID
+	 * or itinerary link.
 	 *
 	 * A tour that is new on the site is imported and published. A tour already
 	 * on the site is updated with the same fields and settings as the
@@ -32,9 +33,11 @@ class WETU_CLI {
 	 *
 	 * ## OPTIONS
 	 *
-	 * <wetu-id>...
-	 * : One or more WETU itinerary IDs, or itinerary links such as
-	 * https://wetu.com/Itinerary/Landing/<ID>.
+	 * <tour>...
+	 * : One or more tours: a tour's post ID, a WETU itinerary ID, or an
+	 * itinerary link such as https://wetu.com/Itinerary/Landing/<ID>. A post ID
+	 * must be a tour imported from WETU. A WETU ID with no tour on the site is
+	 * imported as a new tour.
 	 *
 	 * [--force]
 	 * : Sync even when the itinerary has no sync tag in WETU, or the tagged
@@ -45,16 +48,19 @@ class WETU_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     # Import or update one tour now.
+	 *     # Update a tour now, by its post ID.
+	 *     $ wp wetu sync 1234
+	 *     Success: Updated tour 1234 "Garden Route Splendour" from WETU (publish).
+	 *
+	 *     # Import or update a tour by its WETU itinerary ID.
 	 *     $ wp wetu sync 0d114845-02a3-4d91-a8f3-f9ce6a5dd1e4
-	 *     Success: Updated tour 1234 "Garden Route Splendour" from WETU.
 	 *
 	 *     # Use the itinerary link, and queue it instead.
 	 *     $ wp wetu sync https://wetu.com/Itinerary/Landing/0d114845-02a3-4d91-a8f3-f9ce6a5dd1e4 --queue
 	 *
 	 * @when after_wp_load
 	 *
-	 * @param string[]             $args       The WETU IDs or links.
+	 * @param string[]             $args       Tour post IDs, WETU IDs or links.
 	 * @param array<string, mixed> $assoc_args The flags.
 	 * @return void
 	 */
@@ -68,19 +74,12 @@ class WETU_CLI {
 			\WP_CLI::error( 'Action Scheduler is not available, so the sync cannot be queued. Run it without --queue.' );
 		}
 
-		$wetu_ids = array();
-		foreach ( $args as $arg ) {
-			$wetu_id = WETU_Sync_Rules::parse_wetu_id( $arg );
-			if ( '' === $wetu_id ) {
-				\WP_CLI::error( sprintf( '"%s" is not a WETU itinerary ID or link.', $arg ) );
-			}
-			$wetu_ids[] = $wetu_id;
-		}
+		$items = $this->resolve_targets( $args, $automation );
 
 		$tagged = $this->get_tagged_tours( $automation, $options, $force );
 
 		$failed = 0;
-		foreach ( array_unique( $wetu_ids ) as $wetu_id ) {
+		foreach ( $items as $wetu_id => $tour_id ) {
 			if ( null !== $tagged && ! WETU_Sync_Rules::in_wetu_list( $tagged, $wetu_id ) ) {
 				if ( ! $force ) {
 					\WP_CLI::warning(
@@ -96,7 +95,7 @@ class WETU_CLI {
 				\WP_CLI::warning( sprintf( '%s has no sync tag in WETU. It is synced once; the next automatic sync treats it as no longer in WETU.', $wetu_id ) );
 			}
 
-			if ( ! $this->sync_one( $automation, $wetu_id, $queue ) ) {
+			if ( ! $this->sync_one( $automation, $wetu_id, $tour_id, $queue ) ) {
 				++$failed;
 			}
 		}
@@ -106,8 +105,61 @@ class WETU_CLI {
 		}
 
 		if ( $failed > 0 ) {
-			\WP_CLI::error( sprintf( '%d of %d tours were not synced.', $failed, count( array_unique( $wetu_ids ) ) ) );
+			\WP_CLI::error( sprintf( '%d of %d tours were not synced.', $failed, count( $items ) ) );
 		}
+	}
+
+	/**
+	 * Turn the arguments into the tours to sync, stopping on a bad one.
+	 *
+	 * @param string[]        $args       Tour post IDs, WETU IDs or links.
+	 * @param WETU_Automation $automation The sync.
+	 * @return array<string, int> Tour post IDs keyed by WETU ID; 0 for a tour that is not on the site yet.
+	 */
+	protected function resolve_targets( $args, $automation ) {
+		$items      = array();
+		$site_tours = null;
+
+		foreach ( $args as $arg ) {
+			$target = WETU_Sync_Rules::parse_sync_target( $arg );
+
+			if ( null === $target ) {
+				\WP_CLI::error( sprintf( '"%s" is not a tour post ID, WETU itinerary ID or link.', $arg ) );
+			}
+
+			if ( 'post' === $target['type'] ) {
+				$tour_id = (int) $target['id'];
+				$post    = get_post( $tour_id );
+
+				if ( ! $post || 'tour' !== $post->post_type ) {
+					\WP_CLI::error( sprintf( 'Post %d is not a tour.', $tour_id ) );
+				}
+				if ( 'trash' === $post->post_status ) {
+					\WP_CLI::error( sprintf( 'Tour %d is in the trash.', $tour_id ) );
+				}
+
+				$wetu_id = (string) get_post_meta( $tour_id, 'lsx_wetu_id', true );
+				if ( '' === $wetu_id ) {
+					\WP_CLI::error( sprintf( 'Tour %d "%s" was not imported from WETU: it has no WETU ID.', $tour_id, get_the_title( $tour_id ) ) );
+				}
+
+				$items[ $wetu_id ] = $tour_id;
+				continue;
+			}
+
+			$wetu_id = (string) $target['id'];
+			if ( isset( $items[ $wetu_id ] ) ) {
+				continue;
+			}
+
+			if ( null === $site_tours ) {
+				$site_tours = $automation->get_site_tours();
+			}
+			$tour              = WETU_Sync_Rules::find_site_tour( $site_tours, $wetu_id );
+			$items[ $wetu_id ] = null === $tour ? 0 : (int) $tour['id'];
+		}
+
+		return $items;
 	}
 
 	/**
@@ -146,24 +198,23 @@ class WETU_CLI {
 	 *
 	 * @param WETU_Automation $automation The sync.
 	 * @param string          $wetu_id    The WETU itinerary ID.
+	 * @param int             $tour_id    The tour post ID, or 0 to import a new tour.
 	 * @param bool            $queue      Whether to queue it.
 	 * @return bool Whether it worked.
 	 */
-	protected function sync_one( $automation, $wetu_id, $queue ) {
-		$tour = WETU_Sync_Rules::find_site_tour( $automation->get_site_tours(), $wetu_id );
-
+	protected function sync_one( $automation, $wetu_id, $tour_id, $queue ) {
 		if ( $queue ) {
-			if ( null === $tour ) {
+			if ( 0 === $tour_id ) {
 				$automation->enqueue_new_tour( $wetu_id );
 				\WP_CLI::success( sprintf( 'Queued the import of %s.', $wetu_id ) );
 			} else {
-				$automation->enqueue_tour_sync( (int) $tour['id'] );
-				\WP_CLI::success( sprintf( 'Queued the sync of tour %d "%s".', (int) $tour['id'], get_the_title( (int) $tour['id'] ) ) );
+				$automation->enqueue_tour_sync( $tour_id );
+				\WP_CLI::success( sprintf( 'Queued the sync of tour %d "%s".', $tour_id, get_the_title( $tour_id ) ) );
 			}
 			return true;
 		}
 
-		if ( null === $tour ) {
+		if ( 0 === $tour_id ) {
 			$automation->new_tour_sync_action( $wetu_id );
 			$tour = WETU_Sync_Rules::find_site_tour( $automation->get_site_tours(), $wetu_id );
 
@@ -178,8 +229,6 @@ class WETU_CLI {
 			\WP_CLI::success( sprintf( 'Imported tour %d "%s" from WETU (%s).', (int) $tour['id'], get_the_title( (int) $tour['id'] ), get_post_status( (int) $tour['id'] ) ) );
 			return true;
 		}
-
-		$tour_id = (int) $tour['id'];
 
 		if ( ! $automation->tour_sync_action( $tour_id ) ) {
 			\WP_CLI::warning( sprintf( 'Could not update tour %d from %s: %s', $tour_id, $wetu_id, (string) get_post_meta( $tour_id, WETU_Automation::META_ERROR, true ) ) );

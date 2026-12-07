@@ -287,4 +287,20 @@ class Test_WETU_Sync_Rules extends PHPUnit\Framework\TestCase {
 		$this->assertFalse( WETU_Sync_Rules::in_wetu_list( $list, 'abc-2' ) );
 		$this->assertFalse( WETU_Sync_Rules::in_wetu_list( array(), 'abc-1' ) );
 	}
+
+	/**
+	 * A whole number is a tour post ID; anything else is a WETU ID or link.
+	 *
+	 * @return void
+	 */
+	public function test_parse_sync_target() {
+		$id = '0d114845-02a3-4d91-a8f3-f9ce6a5dd1e4';
+
+		$this->assertSame( array( 'type' => 'post', 'id' => 143095 ), WETU_Sync_Rules::parse_sync_target( '143095' ) );
+		$this->assertSame( array( 'type' => 'post', 'id' => 12 ), WETU_Sync_Rules::parse_sync_target( 12 ) );
+		$this->assertSame( array( 'type' => 'wetu', 'id' => $id ), WETU_Sync_Rules::parse_sync_target( $id ) );
+		$this->assertSame( array( 'type' => 'wetu', 'id' => $id ), WETU_Sync_Rules::parse_sync_target( 'https://wetu.com/Itinerary/Landing/' . $id ) );
+		$this->assertNull( WETU_Sync_Rules::parse_sync_target( '0' ) );
+		$this->assertNull( WETU_Sync_Rules::parse_sync_target( 'not an id!' ) );
+	}
 }

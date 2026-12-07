@@ -33,9 +33,10 @@ The Wetu Content Importer plugin integrates the [Wetu Tour Operator](https://wet
 
 ## WP-CLI
 
-Import or update one or more tours from WETU now, by itinerary ID or link:
+Import or update one or more tours from WETU now, by tour post ID, WETU itinerary ID or itinerary link:
 
 ```bash
+wp wetu sync 1234
 wp wetu sync 0d114845-02a3-4d91-a8f3-f9ce6a5dd1e4
 wp wetu sync https://wetu.com/Itinerary/Landing/0d114845-02a3-4d91-a8f3-f9ce6a5dd1e4 --queue
 ```

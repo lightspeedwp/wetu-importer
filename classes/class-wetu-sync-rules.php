@@ -312,6 +312,33 @@ class WETU_Sync_Rules {
 	}
 
 	/**
+	 * What a "wp wetu sync" argument names: a tour post ID or a WETU itinerary.
+	 *
+	 * A whole number is a post ID, since WETU itinerary IDs are GUIDs.
+	 * Anything else is read as a WETU itinerary ID or link.
+	 *
+	 * @param mixed $value The argument.
+	 * @return array{type: string, id: int|string}|null type "post" with the post ID, type "wetu" with the
+	 *                                                  WETU ID, or null when it is neither.
+	 */
+	public static function parse_sync_target( $value ) {
+		if ( is_int( $value ) || ( is_string( $value ) && 1 === preg_match( '/^\d+$/', trim( $value ) ) ) ) {
+			$id = (int) $value;
+			return $id > 0 ? array(
+				'type' => 'post',
+				'id'   => $id,
+			) : null;
+		}
+
+		$wetu_id = self::parse_wetu_id( $value );
+
+		return '' === $wetu_id ? null : array(
+			'type' => 'wetu',
+			'id'   => $wetu_id,
+		);
+	}
+
+	/**
 	 * The site tour imported from a WETU itinerary.
 	 *
 	 * When more than one tour has the ID, a published one wins, then the
