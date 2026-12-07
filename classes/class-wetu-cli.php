@@ -155,7 +155,7 @@ class WETU_CLI {
 
 				$wetu_id = (string) get_post_meta( $tour_id, 'lsx_wetu_id', true );
 				if ( '' === $wetu_id ) {
-					\WP_CLI::error( sprintf( 'Tour %d "%s" was not imported from WETU: it has no WETU ID.', $tour_id, get_the_title( $tour_id ) ) );
+					\WP_CLI::error( sprintf( 'Tour %d "%s" was not imported from WETU: it has no WETU ID.', $tour_id, $this->plain_title( $tour_id ) ) );
 				}
 
 				$add( $wetu_id, $tour_id );
@@ -219,7 +219,7 @@ class WETU_CLI {
 				\WP_CLI::success( sprintf( 'Queued the import of %s.', $wetu_id ) );
 			} else {
 				$automation->enqueue_tour_sync( $tour_id );
-				\WP_CLI::success( sprintf( 'Queued the sync of tour %d "%s".', $tour_id, get_the_title( $tour_id ) ) );
+				\WP_CLI::success( sprintf( 'Queued the sync of tour %d "%s".', $tour_id, $this->plain_title( $tour_id ) ) );
 			}
 			return true;
 		}
@@ -247,7 +247,7 @@ class WETU_CLI {
 			}
 
 			$this->queue_linked_items();
-			\WP_CLI::success( sprintf( 'Imported tour %d "%s" from WETU (%s).', (int) $tour['id'], get_the_title( (int) $tour['id'] ), get_post_status( (int) $tour['id'] ) ) );
+			\WP_CLI::success( sprintf( 'Imported tour %d "%s" from WETU (%s).', (int) $tour['id'], $this->plain_title( (int) $tour['id'] ), get_post_status( (int) $tour['id'] ) ) );
 			return true;
 		}
 
@@ -257,7 +257,7 @@ class WETU_CLI {
 		}
 
 		$this->queue_linked_items();
-		\WP_CLI::success( sprintf( 'Updated tour %d "%s" from WETU (%s).', $tour_id, get_the_title( $tour_id ), get_post_status( $tour_id ) ) );
+		\WP_CLI::success( sprintf( 'Updated tour %d "%s" from WETU (%s).', $tour_id, $this->plain_title( $tour_id ), get_post_status( $tour_id ) ) );
 		return true;
 	}
 
@@ -274,5 +274,16 @@ class WETU_CLI {
 
 		// Queue them now, rather than waiting for the scheduled job.
 		WETU_Automation::get_instance()->que_sync_action();
+	}
+
+	/**
+	 * A post title as plain text for the terminal, without HTML entities
+	 * such as &#8211; or &amp;.
+	 *
+	 * @param int $post_id The post ID.
+	 * @return string
+	 */
+	protected function plain_title( $post_id ) {
+		return html_entity_decode( wp_strip_all_tags( get_the_title( $post_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	}
 }
