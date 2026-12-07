@@ -25,6 +25,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 $GLOBALS['test_fake_attachments'] = array();
 
+if ( ! function_exists( 'wp_parse_url' ) ) {
+	function wp_parse_url( $url, $component = -1 ) {
+		return parse_url( $url, $component ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Test stub.
+	}
+}
+
 if ( ! function_exists( 'wp_get_attachment_url' ) ) {
 	function wp_get_attachment_url( $attachment_id ) {
 		return $GLOBALS['test_fake_attachments'][ $attachment_id ] ?? false;

@@ -231,6 +231,11 @@ class LSX_WETU_Importer {
 		require_once LSX_WETU_IMPORTER_PATH . 'classes/class-lsx-wetu-importer-settings.php';
 		require_once LSX_WETU_IMPORTER_PATH . 'classes/class-wetu-automation.php';
 
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			require_once LSX_WETU_IMPORTER_PATH . 'classes/class-wetu-cli.php';
+			\WP_CLI::add_command( 'wetu', '\lsx\wetu_importer\classes\WETU_CLI' );
+		}
+
 		if ( is_admin() ) {
 			require_once LSX_WETU_IMPORTER_PATH . 'classes/class-wetu-sync-status.php';
 			\lsx\wetu_importer\classes\WETU_Sync_Status::get_instance();

@@ -31,6 +31,17 @@ The Wetu Content Importer plugin integrates the [Wetu Tour Operator](https://wet
 - Customizable settings
 - Developer-friendly hooks and filters
 
+## WP-CLI
+
+Import or update one or more tours from WETU now, by itinerary ID or link:
+
+```bash
+wp wetu sync 0d114845-02a3-4d91-a8f3-f9ce6a5dd1e4
+wp wetu sync https://wetu.com/Itinerary/Landing/0d114845-02a3-4d91-a8f3-f9ce6a5dd1e4 --queue
+```
+
+The automatic sync keeps a tour up to date only while it has one of the **Sync Tags** in WETU, so the command refuses an itinerary without one. Pass `--force` to import it once anyway; the next automatic sync then treats it as no longer in WETU. `--queue` queues the sync with Action Scheduler instead of running it now. Run `wp help wetu sync` for details.
+
 ## Requirements
 
 - WordPress 5.0 or higher

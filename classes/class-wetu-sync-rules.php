@@ -287,6 +287,77 @@ class WETU_Sync_Rules {
 	}
 
 	/**
+	 * A WETU itinerary ID from an ID or a WETU itinerary link.
+	 *
+	 * Links such as https://wetu.com/Itinerary/Landing/<ID> or an itinerary
+	 * on a custom WETU domain give the ID in their last path segment.
+	 *
+	 * @param mixed $value An ID or a link.
+	 * @return string The ID, or "" when there is none.
+	 */
+	public static function parse_wetu_id( $value ) {
+		if ( ! is_string( $value ) ) {
+			return '';
+		}
+
+		$value = trim( $value );
+
+		if ( 1 === preg_match( '#^https?://#i', $value ) ) {
+			$path  = (string) wp_parse_url( $value, PHP_URL_PATH );
+			$parts = array_values( array_filter( explode( '/', $path ), 'strlen' ) );
+			$value = empty( $parts ) ? '' : (string) end( $parts );
+		}
+
+		return 1 === preg_match( '/^[A-Za-z0-9-]{1,64}$/', $value ) ? $value : '';
+	}
+
+	/**
+	 * The site tour imported from a WETU itinerary.
+	 *
+	 * When more than one tour has the ID, a published one wins, then the
+	 * oldest.
+	 *
+	 * @param array<int, array<string, mixed>> $site_tours Tours as WETU_Automation::get_site_tours() gives them.
+	 * @param string                           $wetu_id    The WETU itinerary ID.
+	 * @return array<string, mixed>|null The tour, or null when none has the ID.
+	 */
+	public static function find_site_tour( array $site_tours, $wetu_id ) {
+		$found = null;
+
+		foreach ( $site_tours as $tour ) {
+			if ( 0 !== strcasecmp( (string) $tour['wetu_id'], (string) $wetu_id ) ) {
+				continue;
+			}
+
+			$is_better = null === $found
+				|| ( 'publish' === $tour['post_status'] && 'publish' !== $found['post_status'] )
+				|| ( ( 'publish' === $tour['post_status'] ) === ( 'publish' === $found['post_status'] ) && (int) $tour['id'] < (int) $found['id'] );
+
+			if ( $is_better ) {
+				$found = $tour;
+			}
+		}
+
+		return $found;
+	}
+
+	/**
+	 * Whether a WETU itinerary is in the list of itineraries with a sync tag.
+	 *
+	 * @param array<string, mixed> $wetu_tours WETU's itineraries with a sync tag, keyed by WETU ID.
+	 * @param string               $wetu_id    The WETU itinerary ID.
+	 * @return bool
+	 */
+	public static function in_wetu_list( array $wetu_tours, $wetu_id ) {
+		foreach ( array_keys( $wetu_tours ) as $key ) {
+			if ( 0 === strcasecmp( (string) $key, (string) $wetu_id ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Decide what one sync run does.
 	 *
 	 * @param array<int, array<string, mixed>>    $site_tours     Every tour on the site with a WETU ID, in any
