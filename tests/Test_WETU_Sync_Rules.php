@@ -238,4 +238,69 @@ class Test_WETU_Sync_Rules extends PHPUnit\Framework\TestCase {
 		$this->assertFalse( WETU_Sync_Rules::is_enabled( $enabled + array( 'sync_tags' => ' , ' ) ), 'Enabled with no tags stays off.' );
 		$this->assertTrue( WETU_Sync_Rules::is_enabled( $enabled + array( 'sync_tags' => 'Website' ) ) );
 	}
+
+	/**
+	 * IDs and itinerary links give the WETU ID; anything else gives "".
+	 *
+	 * @return void
+	 */
+	public function test_parse_wetu_id() {
+		$id = '0d114845-02a3-4d91-a8f3-f9ce6a5dd1e4';
+
+		$this->assertSame( $id, WETU_Sync_Rules::parse_wetu_id( $id ) );
+		$this->assertSame( $id, WETU_Sync_Rules::parse_wetu_id( ' ' . $id . ' ' ) );
+		$this->assertSame( $id, WETU_Sync_Rules::parse_wetu_id( 'https://wetu.com/Itinerary/Landing/' . $id ) );
+		$this->assertSame( $id, WETU_Sync_Rules::parse_wetu_id( 'https://itinerary.thesafaripartners.com/Itinerary/Landing/' . $id . '/?ref=x' ) );
+		$this->assertSame( '', WETU_Sync_Rules::parse_wetu_id( '' ) );
+		$this->assertSame( '', WETU_Sync_Rules::parse_wetu_id( "1' OR '1'='1" ) );
+		$this->assertSame( '', WETU_Sync_Rules::parse_wetu_id( 'https://wetu.com/' ) );
+		$this->assertSame( '', WETU_Sync_Rules::parse_wetu_id( array( $id ) ) );
+	}
+
+	/**
+	 * The tour with a WETU ID is found case-insensitively, published first.
+	 *
+	 * @return void
+	 */
+	public function test_find_site_tour() {
+		$tours = array(
+			$this->tour( 5, 'ABC', 'draft' ),
+			$this->tour( 9, 'abc', 'publish' ),
+			$this->tour( 7, 'abc', 'publish' ),
+			$this->tour( 3, 'other', 'publish' ),
+		);
+
+		$this->assertSame( 7, WETU_Sync_Rules::find_site_tour( $tours, 'aBc' )['id'] );
+		$this->assertSame( 5, WETU_Sync_Rules::find_site_tour( array( $tours[0] ), 'abc' )['id'], 'A draft is found when it is the only one.' );
+		$this->assertNull( WETU_Sync_Rules::find_site_tour( $tours, 'missing' ) );
+	}
+
+	/**
+	 * A WETU ID is matched in the tagged list case-insensitively.
+	 *
+	 * @return void
+	 */
+	public function test_in_wetu_list() {
+		$list = array( 'ABC-1' => array() );
+
+		$this->assertTrue( WETU_Sync_Rules::in_wetu_list( $list, 'abc-1' ) );
+		$this->assertFalse( WETU_Sync_Rules::in_wetu_list( $list, 'abc-2' ) );
+		$this->assertFalse( WETU_Sync_Rules::in_wetu_list( array(), 'abc-1' ) );
+	}
+
+	/**
+	 * A whole number is a tour post ID; anything else is a WETU ID or link.
+	 *
+	 * @return void
+	 */
+	public function test_parse_sync_target() {
+		$id = '0d114845-02a3-4d91-a8f3-f9ce6a5dd1e4';
+
+		$this->assertSame( array( 'type' => 'post', 'id' => 143095 ), WETU_Sync_Rules::parse_sync_target( '143095' ) );
+		$this->assertSame( array( 'type' => 'post', 'id' => 12 ), WETU_Sync_Rules::parse_sync_target( 12 ) );
+		$this->assertSame( array( 'type' => 'wetu', 'id' => $id ), WETU_Sync_Rules::parse_sync_target( $id ) );
+		$this->assertSame( array( 'type' => 'wetu', 'id' => $id ), WETU_Sync_Rules::parse_sync_target( 'https://wetu.com/Itinerary/Landing/' . $id ) );
+		$this->assertNull( WETU_Sync_Rules::parse_sync_target( '0' ) );
+		$this->assertNull( WETU_Sync_Rules::parse_sync_target( 'not an id!' ) );
+	}
 }

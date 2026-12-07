@@ -9,6 +9,7 @@
 - A **WETU Sync** column on the Tours list (OK, Failed, Queued or Not in WETU, the last sync time and the error) and a **Sync Status** panel on the importer settings (next and last sync, failed tours, accommodation and destinations, with **Retry** and **Retry All**).
 - A separate background job fills in a missing featured image, banner image or gallery after a sync. Images a post already has are not downloaded again.
 - Filters `lsx_wetu_sync_plan` and `lsx_wetu_sync_missing_images`.
+- WP-CLI command `wp wetu sync <tour>...` imports or updates tours from WETU now, by tour post ID, WETU itinerary ID or itinerary link, with the same fields and settings as the automatic sync. It refuses an itinerary with no sync tag in WETU, because the automatic sync would not keep it up to date, unless `--force` is passed. `--queue` queues the sync with Action Scheduler instead.
 - The automatic sync now respects the importer's content settings, as a manual import does. **Disable Descriptions** keeps tour, accommodation and destination descriptions, and **Disable Excerpts** keeps accommodation excerpts; a new post still gets them. **Enable Custom Titles** keeps titles. **Disable Featured Image** and **Disable Banner Image** stop the image job filling in destination images. A tour's featured and banner images are only set when it has none, which in practice means when it is new.
 - Checkbox/radio button option for "AND" search logic in Tour search (Match All Keywords).
 - UI and backend support for searching by full keyphrase or any keywords.
@@ -28,6 +29,10 @@
 - `.distignore` updated to exclude development-only files from the release package.
 
 ### Fixed
+- A tour sync started on its own, from **Retry** or `wp wetu sync --queue`, saved the tour's accommodation and destinations for an update that only the main sync scheduled, so with **Enable Sync** off they were never updated. The tour sync now schedules that update itself.
+- When importing a new tour failed after the tour was created, the failure was recorded against the WETU ID only, so the tour showed no error. It is now recorded on the tour, and the next sync retries it.
+- Without Action Scheduler, a tour with missing images was saved and then marked failed, because the image job could not be queued. The image job is now skipped.
+- Syncing a tour outside wp-admin (from WP-Cron, Action Scheduler or WP-CLI) failed with `in_array(): Argument #2 ($haystack) must be of type array, null given` when it saved the price. The importer read Tour Operator's post connections from its admin class, which only fills them in wp-admin; it now reads the list Tour Operator always fills.
 - The automatic tour sync recorded a tour as synced before the sync ran, and stored the date in two formats, so changed tours could be skipped. A tour is now marked synced only after it saves, with WETU's modified date as a timestamp; both old formats are still read.
 - The tour list request sent no tag to WETU, so the sync worked from every itinerary the account owns. It now sends each sync tag.
 - A failed WETU request during a tour sync caused an undefined-variable warning and left no record. A failed sync is now marked **Failed** with the error and is not retried automatically. If WETU's tour list fails or comes back empty, the sync changes nothing, so an outage can't draft every tour.
