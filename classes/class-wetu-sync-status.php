@@ -98,10 +98,11 @@ class WETU_Sync_Status {
 		$synced = (int) get_post_meta( $post_id, WETU_Automation::META_SYNCED, true );
 
 		$labels = array(
-			WETU_Sync_Rules::STATUS_OK      => array( __( 'OK', 'lsx-wetu-importer' ), '#00a32a' ),
-			WETU_Sync_Rules::STATUS_FAILED  => array( __( 'Failed', 'lsx-wetu-importer' ), '#d63638' ),
-			WETU_Sync_Rules::STATUS_QUEUED  => array( __( 'Queued', 'lsx-wetu-importer' ), '#646970' ),
-			WETU_Sync_Rules::STATUS_REMOVED => array( __( 'Not in WETU', 'lsx-wetu-importer' ), '#dba617' ),
+			WETU_Sync_Rules::STATUS_OK       => array( __( 'OK', 'lsx-wetu-importer' ), '#00a32a' ),
+			WETU_Sync_Rules::STATUS_FAILED   => array( __( 'Failed', 'lsx-wetu-importer' ), '#d63638' ),
+			WETU_Sync_Rules::STATUS_QUEUED   => array( __( 'Queued', 'lsx-wetu-importer' ), '#646970' ),
+			WETU_Sync_Rules::STATUS_REMOVED  => array( __( 'Not in WETU', 'lsx-wetu-importer' ), '#dba617' ),
+			WETU_Sync_Rules::STATUS_UNTAGGED => array( __( 'Not tagged', 'lsx-wetu-importer' ), '#dba617' ),
 		);
 
 		$html = '';
@@ -126,11 +127,40 @@ class WETU_Sync_Status {
 			$html .= '<br><small>' . esc_html( $error ) . '</small>';
 		}
 
+		if ( WETU_Sync_Rules::STATUS_UNTAGGED === $status ) {
+			$html .= '<br><small>' . esc_html( $this->untagged_note() ) . '</small>';
+		}
+
 		if ( WETU_Sync_Rules::STATUS_FAILED === $status && current_user_can( 'manage_options' ) ) {
 			$html .= '<br><a href="' . esc_url( $this->retry_url( (string) $post_id ) ) . '">' . esc_html__( 'Retry', 'lsx-wetu-importer' ) . '</a>';
 		}
 
 		return $html;
+	}
+
+	/**
+	 * Why a tour without a sync tag is not synced, naming the tags.
+	 *
+	 * @return string
+	 */
+	public function untagged_note() {
+		$options = function_exists( 'lsx_wetu_get_options' ) ? (array) lsx_wetu_get_options() : array();
+		$tags    = WETU_Sync_Rules::parse_tags( isset( $options['sync_tags'] ) ? $options['sync_tags'] : '' );
+
+		if ( empty( $tags ) ) {
+			return __( 'Its itinerary has no sync tag in WETU, so the automatic sync leaves this tour as it is.', 'lsx-wetu-importer' );
+		}
+
+		return sprintf(
+			/* translators: %s: the sync tags, such as "Website". */
+			_n(
+				'Its itinerary is not tagged %s in WETU, so the automatic sync leaves this tour as it is. Add the tag in WETU to sync it.',
+				'Its itinerary has none of the tags %s in WETU, so the automatic sync leaves this tour as it is. Add a tag in WETU to sync it.',
+				count( $tags ),
+				'lsx-wetu-importer'
+			),
+			'"' . implode( '", "', $tags ) . '"'
+		);
 	}
 
 	/**
