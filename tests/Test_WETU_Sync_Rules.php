@@ -162,14 +162,43 @@ class Test_WETU_Sync_Rules extends PHPUnit\Framework\TestCase {
 		$this->assertSame( array(), WETU_Sync_Rules::plan( $tours, $wetu, 'leave' )['draft'] );
 	}
 
+	public function test_plan_marks_tours_without_a_sync_tag_when_they_are_left_alone() {
+		$tours = array(
+			$this->tour( 1, 'AAA' ),
+			$this->tour( 2, 'UNTAGGED' ),
+			$this->tour( 3, 'UNTAGGED-DRAFT', 'draft' ),
+			$this->tour( 4, 'MARKED', 'publish', 0, 'untagged' ),
+			$this->tour( 5, 'DRAFTED', 'draft', 0, 'removed' ),
+		);
+		$wetu  = array( 'AAA' => array( 'last_modified' => '2020-01-01T00:00:00' ) );
+
+		$this->assertSame( array( 2, 3 ), WETU_Sync_Rules::plan( $tours, $wetu, 'leave' )['untagged'], 'Tours already marked, or drafted by the sync, are not marked again.' );
+
+		$plan = WETU_Sync_Rules::plan( $tours, $wetu, 'draft' );
+		$this->assertSame( array( 2, 4 ), $plan['draft'] );
+		$this->assertSame( array( 3 ), $plan['untagged'], 'A published tour moved to draft is not also marked.' );
+	}
+
+	public function test_plan_syncs_a_tour_once_it_is_tagged_again() {
+		$plan = WETU_Sync_Rules::plan(
+			array( $this->tour( 1, 'AAA', 'publish', 1800000000, 'untagged' ) ),
+			array( 'AAA' => array( 'last_modified' => '2020-01-01T00:00:00' ) ),
+			'leave'
+		);
+
+		$this->assertSame( array( 1 ), $plan['sync'], 'Even when WETU has not changed it since the last import.' );
+		$this->assertSame( array(), $plan['untagged'] );
+	}
+
 	public function test_plan_changes_nothing_when_wetu_returns_no_tours() {
 		$plan = WETU_Sync_Rules::plan( array( $this->tour( 1, 'AAA' ), $this->tour( 2, 'BBB' ) ), array(), 'draft' );
 
 		$this->assertSame(
 			array(
-				'sync'   => array(),
-				'create' => array(),
-				'draft'  => array(),
+				'sync'     => array(),
+				'create'   => array(),
+				'draft'    => array(),
+				'untagged' => array(),
 			),
 			$plan
 		);

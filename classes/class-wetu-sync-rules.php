@@ -71,6 +71,14 @@ class WETU_Sync_Rules {
 	const STATUS_REMOVED = 'removed';
 
 	/**
+	 * Sync status: left as it is because its itinerary is not in WETU's list
+	 * of itineraries with a sync tag.
+	 *
+	 * @var string
+	 */
+	const STATUS_UNTAGGED = 'untagged';
+
+	/**
 	 * Split the "Sync tags" setting into tags.
 	 *
 	 * Tags are separated by commas. Spaces around a tag are removed, empty
@@ -274,7 +282,7 @@ class WETU_Sync_Rules {
 	 * @return bool
 	 */
 	public static function needs_sync( $stored_modified, $wetu_modified, $sync_status = '' ) {
-		if ( in_array( $sync_status, array( self::STATUS_FAILED, self::STATUS_REMOVED, self::STATUS_QUEUED ), true ) ) {
+		if ( in_array( $sync_status, array( self::STATUS_FAILED, self::STATUS_REMOVED, self::STATUS_QUEUED, self::STATUS_UNTAGGED ), true ) ) {
 			return true;
 		}
 
@@ -392,14 +400,17 @@ class WETU_Sync_Rules {
 	 *                                                            modified and sync_status.
 	 * @param array<string, array<string, mixed>> $wetu_tours     WETU's itineraries with a sync tag, keyed by WETU ID.
 	 * @param string                              $removed_action The "Tours no longer in WETU" setting.
-	 * @return array{sync: int[], create: string[], draft: int[]} Tours to sync, WETU IDs to import as new tours,
-	 *                                                            and published tours to move to draft.
+	 * @return array{sync: int[], create: string[], draft: int[], untagged: int[]} Tours to sync, WETU IDs to import
+	 *                                                                              as new tours, published tours to
+	 *                                                                              move to draft, and tours without a
+	 *                                                                              sync tag to mark as left alone.
 	 */
 	public static function plan( array $site_tours, array $wetu_tours, $removed_action ) {
 		$plan = array(
-			'sync'   => array(),
-			'create' => array(),
-			'draft'  => array(),
+			'sync'     => array(),
+			'create'   => array(),
+			'draft'    => array(),
+			'untagged' => array(),
 		);
 
 		// Safeguard: an empty list means WETU failed or returned nothing, so
@@ -432,6 +443,13 @@ class WETU_Sync_Rules {
 
 			if ( self::REMOVED_DRAFT === $removed_action && 'publish' === $tour['post_status'] ) {
 				$plan['draft'][] = (int) $tour['id'];
+				continue;
+			}
+
+			// Not moved to draft: mark it, so the tour list says why it is not
+			// synced. Tours the sync drafted keep their "Not in WETU" status.
+			if ( ! in_array( $tour['sync_status'], array( self::STATUS_REMOVED, self::STATUS_UNTAGGED ), true ) ) {
+				$plan['untagged'][] = (int) $tour['id'];
 			}
 		}
 
