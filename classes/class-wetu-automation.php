@@ -240,7 +240,8 @@ class WETU_Automation {
 		/**
 		 * Filter what the main sync does.
 		 *
-		 * @param array $plan       Tour IDs to 'sync', WETU IDs to 'create' and tour IDs to 'draft'.
+		 * @param array $plan       Tour IDs to 'sync', WETU IDs to 'create', tour IDs to 'draft', and tour IDs
+		 *                          without a sync tag to mark 'untagged'.
 		 * @param array $wetu_tours WETU's tagged itineraries, keyed by WETU ID.
 		 */
 		$plan = apply_filters( 'lsx_wetu_sync_plan', $plan, $wetu_tours );
@@ -257,6 +258,11 @@ class WETU_Automation {
 			$this->draft_removed_tour( $tour_id );
 		}
 
+		$plan += array( 'untagged' => array() );
+		foreach ( $plan['untagged'] as $tour_id ) {
+			$this->set_status( $tour_id, WETU_Sync_Rules::STATUS_UNTAGGED );
+		}
+
 		// Sync the accommodation and destinations the tours queued, once the
 		// tour syncs have had time to run.
 		if ( false === as_has_scheduled_action( 'lsx_wetu_sync_que', array(), self::GROUP ) ) {
@@ -266,18 +272,20 @@ class WETU_Automation {
 		$this->record_run(
 			WETU_Sync_Rules::STATUS_OK,
 			sprintf(
-				/* translators: 1: tours in WETU, 2: tours queued to sync, 3: new tours queued, 4: tours moved to draft. */
-				__( '%1$d tagged itineraries in WETU: %2$d tours queued to sync, %3$d new tours queued to import, %4$d tours moved to draft.', 'lsx-wetu-importer' ),
+				/* translators: 1: tours in WETU, 2: tours queued to sync, 3: new tours queued, 4: tours moved to draft, 5: tours newly marked as not tagged. */
+				__( '%1$d tagged itineraries in WETU: %2$d tours queued to sync, %3$d new tours queued to import, %4$d tours moved to draft, %5$d tours newly marked as not tagged in WETU.', 'lsx-wetu-importer' ),
 				count( $wetu_tours ),
 				count( $plan['sync'] ),
 				count( $plan['create'] ),
-				count( $plan['draft'] )
+				count( $plan['draft'] ),
+				count( $plan['untagged'] )
 			),
 			array(
-				'wetu'   => count( $wetu_tours ),
-				'sync'   => count( $plan['sync'] ),
-				'create' => count( $plan['create'] ),
-				'draft'  => count( $plan['draft'] ),
+				'wetu'     => count( $wetu_tours ),
+				'sync'     => count( $plan['sync'] ),
+				'create'   => count( $plan['create'] ),
+				'draft'    => count( $plan['draft'] ),
+				'untagged' => count( $plan['untagged'] ),
 			)
 		);
 
