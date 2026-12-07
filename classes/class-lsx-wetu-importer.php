@@ -231,6 +231,11 @@ class LSX_WETU_Importer {
 		require_once LSX_WETU_IMPORTER_PATH . 'classes/class-lsx-wetu-importer-settings.php';
 		require_once LSX_WETU_IMPORTER_PATH . 'classes/class-wetu-automation.php';
 
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			require_once LSX_WETU_IMPORTER_PATH . 'classes/class-wetu-cli.php';
+			\WP_CLI::add_command( 'wetu', '\lsx\wetu_importer\classes\WETU_CLI' );
+		}
+
 		if ( is_admin() ) {
 			require_once LSX_WETU_IMPORTER_PATH . 'classes/class-wetu-sync-status.php';
 			\lsx\wetu_importer\classes\WETU_Sync_Status::get_instance();
@@ -784,6 +789,33 @@ class LSX_WETU_Importer {
 	// CUSTOM FIELD FUNCTIONS.
 
 	/**
+	 * Tour Operator's post connection meta keys, such as destination_to_tour.
+	 *
+	 * The legacy admin class only fills its list in wp-admin, so the list on
+	 * the legacy class itself is read first. That way imports also work from
+	 * WP-Cron, Action Scheduler and WP-CLI.
+	 *
+	 * @return string[]
+	 */
+	public function get_post_connections() {
+		if ( ! function_exists( 'tour_operator' ) ) {
+			return array();
+		}
+
+		$legacy = isset( tour_operator()->legacy ) ? tour_operator()->legacy : null;
+
+		if ( isset( $legacy->connections ) && is_array( $legacy->connections ) ) {
+			return $legacy->connections;
+		}
+
+		if ( isset( $legacy->admin->connections ) && is_array( $legacy->admin->connections ) ) {
+			return $legacy->admin->connections;
+		}
+
+		return array();
+	}
+
+	/**
 	 * Saves the room data
 	 */
 	public function save_custom_field( $value = false, $meta_key = '', $id = 0, $decrease = false, $unique = true ) {
@@ -796,7 +828,7 @@ class LSX_WETU_Importer {
 			if ( false !== $id && '0' !== $id && false !== $prev ) {
 				if ( true === $unique ) {
 					// if its a post connection then merge the current destinations
-					if ( in_array( $meta_key , tour_operator()->legacy->admin->connections ) ) {
+					if ( in_array( $meta_key, $this->get_post_connections(), true ) ) {
 						$this->save_merged_field( $id, $meta_key, $value, $prev );
 					} else {
 						update_post_meta( $id, $meta_key, $value, $prev );
