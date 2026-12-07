@@ -29,6 +29,7 @@
 - `.distignore` updated to exclude development-only files from the release package.
 
 ### Fixed
+- Syncing a tour outside wp-admin (from WP-Cron, Action Scheduler or WP-CLI) failed with `in_array(): Argument #2 ($haystack) must be of type array, null given` when it saved the price. The importer read Tour Operator's post connections from its admin class, which only fills them in wp-admin; it now reads the list Tour Operator always fills.
 - The automatic tour sync recorded a tour as synced before the sync ran, and stored the date in two formats, so changed tours could be skipped. A tour is now marked synced only after it saves, with WETU's modified date as a timestamp; both old formats are still read.
 - The tour list request sent no tag to WETU, so the sync worked from every itinerary the account owns. It now sends each sync tag.
 - A failed WETU request during a tour sync caused an undefined-variable warning and left no record. A failed sync is now marked **Failed** with the error and is not retried automatically. If WETU's tour list fails or comes back empty, the sync changes nothing, so an outage can't draft every tour.
