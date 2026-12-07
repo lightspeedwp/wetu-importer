@@ -467,7 +467,8 @@ class WETU_Automation {
 	 * @return void
 	 */
 	public function maybe_enqueue_images( $item_id ) {
-		if ( empty( $this->get_missing_images( $item_id ) ) ) {
+		// Without Action Scheduler there is no image job; the post is still synced.
+		if ( ! function_exists( 'as_enqueue_async_action' ) || empty( $this->get_missing_images( $item_id ) ) ) {
 			return;
 		}
 
@@ -587,6 +588,8 @@ class WETU_Automation {
 	 * @return int The tour ID, or 0 when the import failed.
 	 */
 	public function import_tour( $wetu_id, $tour_id, $importable ) {
+		$id = 0;
+
 		try {
 			$data = $this->get_itinerary( $wetu_id );
 
@@ -606,6 +609,7 @@ class WETU_Automation {
 			$id = (int) $id;
 			$importer->cleanup_posts();
 			$importer->save_queue();
+			$this->schedule_linked_items();
 
 			$modified = WETU_Sync_Rules::to_timestamp( isset( $data['last_modified'] ) ? $data['last_modified'] : '' );
 			update_post_meta( $id, 'lsx_wetu_modified_date', 0 !== $modified ? $modified : time() );
@@ -616,8 +620,31 @@ class WETU_Automation {
 
 			return $id;
 		} catch ( \Throwable $e ) {
-			$this->tour_failed( $wetu_id, $tour_id, $e->getMessage() );
+			// A new tour may already exist when a later step fails: record the
+			// failure on it, so it shows as failed and the next sync retries it.
+			$this->tour_failed( $wetu_id, $id > 0 ? $id : $tour_id, $e->getMessage() );
 			return 0;
+		}
+	}
+
+	/**
+	 * Schedule the update of the accommodation and destinations a tour sync
+	 * found, unless it is already scheduled.
+	 *
+	 * The tour sync saves them for this job, so it is scheduled after that
+	 * save. The main sync schedules the same job an hour ahead before its
+	 * tours run, so during a main sync this does nothing; it covers single
+	 * tour syncs, such as a Retry or WP-CLI with --queue.
+	 *
+	 * @return void
+	 */
+	public function schedule_linked_items() {
+		if ( ! function_exists( 'as_schedule_single_action' ) || empty( get_option( 'lsx_wetu_importer_que', array() ) ) ) {
+			return;
+		}
+
+		if ( false === as_has_scheduled_action( 'lsx_wetu_sync_que', array(), self::GROUP ) ) {
+			as_schedule_single_action( time() + 5 * MINUTE_IN_SECONDS, 'lsx_wetu_sync_que', array(), self::GROUP );
 		}
 	}
 

@@ -79,7 +79,9 @@ class WETU_CLI {
 		$tagged = $this->get_tagged_tours( $automation, $options, $force );
 
 		$failed = 0;
-		foreach ( $items as $wetu_id => $tour_id ) {
+		foreach ( $items as $item ) {
+			$wetu_id = $item['wetu_id'];
+			$tour_id = $item['tour_id'];
 			if ( null !== $tagged && ! WETU_Sync_Rules::in_wetu_list( $tagged, $wetu_id ) ) {
 				if ( ! $force ) {
 					\WP_CLI::warning(
@@ -114,11 +116,24 @@ class WETU_CLI {
 	 *
 	 * @param string[]        $args       Tour post IDs, WETU IDs or links.
 	 * @param WETU_Automation $automation The sync.
-	 * @return array<string, int> Tour post IDs keyed by WETU ID; 0 for a tour that is not on the site yet.
+	 * @return array<int, array{wetu_id: string, tour_id: int}> The tours, each once; tour_id is 0 for a tour
+	 *                                                          that is not on the site yet.
 	 */
 	protected function resolve_targets( $args, $automation ) {
 		$items      = array();
 		$site_tours = null;
+
+		// Each post once, and each new WETU ID once. Different posts that share
+		// a WETU ID are kept apart.
+		$add = static function ( $wetu_id, $tour_id ) use ( &$items ) {
+			$key = $tour_id > 0 ? 'post:' . $tour_id : 'wetu:' . strtolower( $wetu_id );
+			if ( ! isset( $items[ $key ] ) ) {
+				$items[ $key ] = array(
+					'wetu_id' => $wetu_id,
+					'tour_id' => $tour_id,
+				);
+			}
+		};
 
 		foreach ( $args as $arg ) {
 			$target = WETU_Sync_Rules::parse_sync_target( $arg );
@@ -143,23 +158,18 @@ class WETU_CLI {
 					\WP_CLI::error( sprintf( 'Tour %d "%s" was not imported from WETU: it has no WETU ID.', $tour_id, get_the_title( $tour_id ) ) );
 				}
 
-				$items[ $wetu_id ] = $tour_id;
-				continue;
-			}
-
-			$wetu_id = (string) $target['id'];
-			if ( isset( $items[ $wetu_id ] ) ) {
+				$add( $wetu_id, $tour_id );
 				continue;
 			}
 
 			if ( null === $site_tours ) {
 				$site_tours = $automation->get_site_tours();
 			}
-			$tour              = WETU_Sync_Rules::find_site_tour( $site_tours, $wetu_id );
-			$items[ $wetu_id ] = null === $tour ? 0 : (int) $tour['id'];
+			$tour = WETU_Sync_Rules::find_site_tour( $site_tours, (string) $target['id'] );
+			$add( (string) $target['id'], null === $tour ? 0 : (int) $tour['id'] );
 		}
 
-		return $items;
+		return array_values( $items );
 	}
 
 	/**
@@ -215,13 +225,24 @@ class WETU_CLI {
 		}
 
 		if ( 0 === $tour_id ) {
-			$automation->new_tour_sync_action( $wetu_id );
-			$tour = WETU_Sync_Rules::find_site_tour( $automation->get_site_tours(), $wetu_id );
+			$imported = $automation->new_tour_sync_action( $wetu_id );
+			$tour     = WETU_Sync_Rules::find_site_tour( $automation->get_site_tours(), $wetu_id );
+
+			if ( ! $imported ) {
+				// A failure after the tour was created is recorded on the tour.
+				$failed = (array) get_option( WETU_Automation::FAILED_NEW_OPTION, array() );
+				$error  = isset( $failed[ $wetu_id ]['error'] ) ? $failed[ $wetu_id ]['error'] : '';
+				if ( null !== $tour ) {
+					$error = (string) get_post_meta( (int) $tour['id'], WETU_Automation::META_ERROR, true );
+					\WP_CLI::warning( sprintf( 'Tour %d was created from %s, but the import did not finish: %s', (int) $tour['id'], $wetu_id, '' !== $error ? $error : 'Unknown error.' ) );
+				} else {
+					\WP_CLI::warning( sprintf( 'Could not import %s: %s', $wetu_id, '' !== $error ? $error : 'Unknown error.' ) );
+				}
+				return false;
+			}
 
 			if ( null === $tour ) {
-				$failed = (array) get_option( WETU_Automation::FAILED_NEW_OPTION, array() );
-				$error  = isset( $failed[ $wetu_id ]['error'] ) ? $failed[ $wetu_id ]['error'] : 'Unknown error.';
-				\WP_CLI::warning( sprintf( 'Could not import %s: %s', $wetu_id, $error ) );
+				\WP_CLI::warning( sprintf( '%s was imported, but no tour with that WETU ID was found afterwards.', $wetu_id ) );
 				return false;
 			}
 
@@ -251,8 +272,7 @@ class WETU_CLI {
 			return;
 		}
 
-		if ( false === as_has_scheduled_action( 'lsx_wetu_sync_que', array(), WETU_Automation::GROUP ) ) {
-			as_enqueue_async_action( 'lsx_wetu_sync_que', array(), WETU_Automation::GROUP );
-		}
+		// Queue them now, rather than waiting for the scheduled job.
+		WETU_Automation::get_instance()->que_sync_action();
 	}
 }
