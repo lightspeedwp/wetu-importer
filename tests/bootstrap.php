@@ -55,6 +55,7 @@ if ( ! function_exists( 'attachment_url_to_postid' ) ) {
 // code runs unmodified against the fake tables in tests/support.
 require_once __DIR__ . '/support/fake-wordpress.php';
 require_once dirname( __DIR__ ) . '/includes/helpers.php';
+require_once dirname( __DIR__ ) . '/classes/class-wetu-placeholder-titles.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
 
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {

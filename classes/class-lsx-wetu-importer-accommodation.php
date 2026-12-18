@@ -473,8 +473,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 		if ( ! empty( $importable_content ) && in_array( 'title', $importable_content, true ) ) {
 			return true;
 		}
-		$current_title = trim( (string) get_post_field( 'post_title', $id ) );
-		return '' === $current_title || $current_title === trim( (string) $wetu_id );
+		return \lsx\wetu_importer\classes\WETU_Placeholder_Titles::is_placeholder( get_post_field( 'post_title', $id ), $wetu_id );
 	}
 
 	/**

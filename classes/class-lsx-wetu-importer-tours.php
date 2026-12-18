@@ -1173,6 +1173,9 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				);
 
 				$this->save_custom_field( $day['content_entity_id'], 'lsx_wetu_id', $ac_id );
+
+				// The name is fetched a few seconds later, so the tour import makes no extra request.
+				\lsx\wetu_importer\classes\WETU_Placeholder_Titles::schedule( $ac_id );
 			}
 
 			if ( '' !== $ac_id && false !== $ac_id ) {
