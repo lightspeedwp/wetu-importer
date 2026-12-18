@@ -26,6 +26,9 @@ function wetu_test_reset_store() {
 		'next_mid' => 1,
 	);
 	$GLOBALS['wpdb'] = new WETU_Test_WPDB();
+	$GLOBALS['wetu_test_actions']   = array();
+	$GLOBALS['wetu_test_http_urls'] = array();
+	unset( $GLOBALS['wetu_test_http'] );
 }
 
 /**
@@ -385,5 +388,56 @@ if ( ! function_exists( 'delete_option' ) ) {
 	function delete_option( $option ) {
 		unset( $GLOBALS['wetu_test_store']['options'][ $option ] );
 		return true;
+	}
+}
+
+if ( ! function_exists( 'wp_update_post' ) ) {
+	function wp_update_post( $postarr ) {
+		$id = (int) $postarr['ID'];
+		foreach ( $postarr as $key => $value ) {
+			$GLOBALS['wetu_test_store']['posts'][ $id ][ $key ] = $value;
+		}
+		return $id;
+	}
+}
+
+/*
+ * HTTP: tests set $GLOBALS['wetu_test_http'] to the response wp_remote_get()
+ * returns, and read the URLs it was called with from $GLOBALS['wetu_test_http_urls'].
+ */
+if ( ! function_exists( 'wp_remote_get' ) ) {
+	function wp_remote_get( $url, $args = array() ) {
+		$GLOBALS['wetu_test_http_urls'][] = $url;
+		return isset( $GLOBALS['wetu_test_http'] ) ? $GLOBALS['wetu_test_http'] : new WP_Error( 'http', 'No response' );
+	}
+}
+if ( ! function_exists( 'wp_remote_retrieve_response_code' ) ) {
+	function wp_remote_retrieve_response_code( $response ) {
+		return is_array( $response ) && isset( $response['response']['code'] ) ? $response['response']['code'] : '';
+	}
+}
+if ( ! function_exists( 'wp_remote_retrieve_body' ) ) {
+	function wp_remote_retrieve_body( $response ) {
+		return is_array( $response ) && isset( $response['body'] ) ? $response['body'] : '';
+	}
+}
+
+/*
+ * Action Scheduler: scheduled jobs are kept in $GLOBALS['wetu_test_actions'].
+ */
+if ( ! function_exists( 'as_schedule_single_action' ) ) {
+	function as_schedule_single_action( $timestamp, $hook, $args = array(), $group = '' ) {
+		$GLOBALS['wetu_test_actions'][] = compact( 'timestamp', 'hook', 'args', 'group' );
+		return count( $GLOBALS['wetu_test_actions'] );
+	}
+}
+if ( ! function_exists( 'as_has_scheduled_action' ) ) {
+	function as_has_scheduled_action( $hook, $args = null, $group = '' ) {
+		foreach ( isset( $GLOBALS['wetu_test_actions'] ) ? $GLOBALS['wetu_test_actions'] : array() as $action ) {
+			if ( $action['hook'] === $hook && ( null === $args || $action['args'] === $args ) && ( '' === $group || $action['group'] === $group ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 }
