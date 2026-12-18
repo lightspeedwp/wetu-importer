@@ -258,6 +258,13 @@ if ( ! function_exists( 'wp_strip_all_tags' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_post_field' ) ) {
+	function get_post_field( $field, $post_id ) {
+		$posts = $GLOBALS['wetu_test_store']['posts'];
+		return isset( $posts[ $post_id ][ $field ] ) ? $posts[ $post_id ][ $field ] : '';
+	}
+}
+
 if ( ! function_exists( 'get_post_type' ) ) {
 	function get_post_type( $post_id ) {
 		$post = $GLOBALS['wetu_test_store']['posts'][ (int) $post_id ] ?? null;
