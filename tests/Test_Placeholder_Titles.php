@@ -118,4 +118,29 @@ class Test_Placeholder_Titles extends PHPUnit\Framework\TestCase {
 		$this->assertSame( 'retry', WETU_Placeholder_Titles::run( $id ) );
 		$this->assertSame( array(), $GLOBALS['wetu_test_http_urls'] );
 	}
+
+	public function test_placeholders_only_keeps_placeholder_rows_once() {
+		$rows = array(
+			array( 'ID' => '10', 'post_title' => '150569', 'wetu_id' => '150569' ),
+			array( 'ID' => '10', 'post_title' => '150569', 'wetu_id' => '150569' ),
+			array( 'ID' => '11', 'post_title' => '', 'wetu_id' => '4412' ),
+			array( 'ID' => '12', 'post_title' => 'Our Lodge', 'wetu_id' => '777' ),
+			array( 'ID' => '13', 'post_title' => '1920', 'wetu_id' => '150570' ),
+			array( 'ID' => '14', 'post_title' => '', 'wetu_id' => '' ),
+		);
+
+		$this->assertSame( array( 10, 11 ), array_column( WETU_Placeholder_Titles::placeholders_only( $rows ), 'ID' ) );
+	}
+
+	public function test_schedule_many_spaces_jobs_out_and_skips_queued_posts() {
+		WETU_Placeholder_Titles::schedule( 21 );
+		$before = time();
+
+		$this->assertSame( 2, WETU_Placeholder_Titles::schedule_many( array( 20, 21, 22 ) ) );
+		$this->assertCount( 3, $GLOBALS['wetu_test_actions'] );
+
+		$times = array_column( array_slice( $GLOBALS['wetu_test_actions'], 1 ), 'timestamp' );
+		$this->assertGreaterThanOrEqual( $before + WETU_Placeholder_Titles::DELAY, $times[0] );
+		$this->assertGreaterThanOrEqual( 4, $times[1] - $times[0], 'Post 22 is third in line, so it runs 4 seconds after post 20.' );
+	}
 }

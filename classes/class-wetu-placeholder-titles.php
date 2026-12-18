@@ -80,11 +80,12 @@ class WETU_Placeholder_Titles {
 	/**
 	 * Schedules a name lookup for a post, unless one is already waiting.
 	 *
-	 * @param int $post_id Post ID.
-	 * @param int $attempt Attempt number, from 1.
+	 * @param int      $post_id Post ID.
+	 * @param int      $attempt Attempt number, from 1.
+	 * @param int|null $delay   Seconds from now. Defaults to DELAY times the attempt.
 	 * @return bool Whether a job was scheduled.
 	 */
-	public static function schedule( $post_id, $attempt = 1 ) {
+	public static function schedule( $post_id, $attempt = 1, $delay = null ) {
 		if ( ! function_exists( 'as_schedule_single_action' ) || empty( $post_id ) ) {
 			return false;
 		}
@@ -92,8 +93,82 @@ class WETU_Placeholder_Titles {
 		if ( function_exists( 'as_has_scheduled_action' ) && as_has_scheduled_action( self::HOOK, $args, self::GROUP ) ) {
 			return false;
 		}
-		as_schedule_single_action( time() + ( self::DELAY * $attempt ), self::HOOK, $args, self::GROUP );
+		$delay = null === $delay ? self::DELAY * $attempt : (int) $delay;
+		as_schedule_single_action( time() + $delay, self::HOOK, $args, self::GROUP );
 		return true;
+	}
+
+	/**
+	 * Finds posts that still have a placeholder title.
+	 *
+	 * @param string[] $post_types Post types to look in.
+	 * @return array<int, array{ID: int, post_title: string, wetu_id: string}>
+	 */
+	public static function find( $post_types = self::POST_TYPES ) {
+		global $wpdb;
+		$post_types = array_values( array_intersect( (array) $post_types, self::POST_TYPES ) );
+		if ( empty( $post_types ) ) {
+			return array();
+		}
+		$in = implode( ',', array_fill( 0, count( $post_types ), '%s' ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQLPlaceholders -- $in is only %s placeholders.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT p.ID, p.post_title, m.meta_value AS wetu_id
+				FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = 'lsx_wetu_id'
+				WHERE p.post_type IN ( {$in} )
+				AND p.post_status NOT IN ( 'trash', 'auto-draft', 'inherit' )
+				AND ( TRIM( p.post_title ) = '' OR TRIM( p.post_title ) = TRIM( m.meta_value ) )
+				ORDER BY p.ID",
+				$post_types
+			),
+			ARRAY_A
+		);
+
+		return self::placeholders_only( is_array( $rows ) ? $rows : array() );
+	}
+
+	/**
+	 * Keeps only the rows whose title is a placeholder, each post once.
+	 *
+	 * @param array<int, array> $rows Rows with ID, post_title and wetu_id.
+	 * @return array<int, array{ID: int, post_title: string, wetu_id: string}>
+	 */
+	public static function placeholders_only( $rows ) {
+		$found = array();
+		foreach ( $rows as $row ) {
+			$row = (array) $row;
+			$id  = (int) $row['ID'];
+			if ( isset( $found[ $id ] ) || '' === trim( (string) $row['wetu_id'] ) || ! self::is_placeholder( $row['post_title'], $row['wetu_id'] ) ) {
+				continue;
+			}
+			$found[ $id ] = array(
+				'ID'         => $id,
+				'post_title' => (string) $row['post_title'],
+				'wetu_id'    => (string) $row['wetu_id'],
+			);
+		}
+		return array_values( $found );
+	}
+
+	/**
+	 * Queues a job for each post, a few seconds apart so Wetu is not sent
+	 * them all at once.
+	 *
+	 * @param int[] $post_ids Post IDs.
+	 * @param int   $spacing  Seconds between jobs.
+	 * @return int Jobs queued (posts already waiting are left as they are).
+	 */
+	public static function schedule_many( $post_ids, $spacing = 2 ) {
+		$queued = 0;
+		foreach ( array_values( $post_ids ) as $i => $post_id ) {
+			if ( self::schedule( $post_id, 1, self::DELAY + ( $i * (int) $spacing ) ) ) {
+				++$queued;
+			}
+		}
+		return $queued;
 	}
 
 	/**
