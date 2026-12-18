@@ -234,6 +234,8 @@ class LSX_WETU_Importer {
 		require_once LSX_WETU_IMPORTER_PATH . 'classes/class-wetu-sync-rules.php';
 		require_once LSX_WETU_IMPORTER_PATH . 'classes/class-lsx-wetu-importer-settings.php';
 		require_once LSX_WETU_IMPORTER_PATH . 'classes/class-wetu-automation.php';
+		require_once LSX_WETU_IMPORTER_PATH . 'classes/class-wetu-placeholder-titles.php';
+		\lsx\wetu_importer\classes\WETU_Placeholder_Titles::register();
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			require_once LSX_WETU_IMPORTER_PATH . 'classes/class-wetu-cli.php';
@@ -1393,7 +1395,7 @@ class LSX_WETU_Importer {
 
 			WHERE key1.meta_key = 'lsx_wetu_id'
 			AND key2.post_type = '{$post_type}'
-			AND key2.post_status IN ('publish','draft')
+			AND key2.post_status IN ('publish','draft','pending','private','future')
 
 			LIMIT 0,5000
 		");
@@ -1486,6 +1488,10 @@ class LSX_WETU_Importer {
 						}
 
 						$this->save_custom_field( $day['destination_content_entity_id'], 'lsx_wetu_id', $dest_id );
+
+						if ( $destination_title === $day['destination_content_entity_id'] ) {
+							\lsx\wetu_importer\classes\WETU_Placeholder_Titles::schedule( $dest_id );
+						}
 					}
 				}
 			}

@@ -89,8 +89,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 		$temp_options = get_option( '_lsx-to_settings', false );
 
-		if ( false !== $temp_options && isset( $temp_options[ $this->plugin_slug ] ) && ! empty( $temp_options[ $this->plugin_slug ] ) ) {
-			$this->options = $temp_options[ $this->plugin_slug ];
+		if ( false !== $temp_options && isset( $temp_options[ $this->plugin_slug ] ) ) {
+			$this->options = lsx_wetu_merge_legacy_options( $this->options, $temp_options[ $this->plugin_slug ] );
 		}
 
 		$accommodation_options = get_option( 'lsx_wetu_importer_accommodation_settings', false );
@@ -454,6 +454,29 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	}
 
 	/**
+	 * Whether a sync may overwrite the title of an existing accommodation.
+	 *
+	 * With "Enable Custom Titles" on, an editor's title is kept. A placeholder
+	 * the tour importer made (an empty title, or one that is only the Wetu ID)
+	 * is never protected, so it is always replaced with the Wetu name.
+	 *
+	 * @param int    $id                 Accommodation post ID.
+	 * @param string $wetu_id            Wetu ID of the accommodation.
+	 * @param array  $importable_content Content types ticked for this import.
+	 * @return bool
+	 */
+	public function should_import_title( $id, $wetu_id, $importable_content = array() ) {
+		$custom_titles_enabled = is_array( $this->options ) && isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'];
+		if ( ! $custom_titles_enabled ) {
+			return true;
+		}
+		if ( ! empty( $importable_content ) && in_array( 'title', $importable_content, true ) ) {
+			return true;
+		}
+		return \lsx\wetu_importer\classes\WETU_Placeholder_Titles::is_placeholder( get_post_field( 'post_title', $id ), $wetu_id );
+	}
+
+	/**
 	 * Connect to wetu
 	 */
 	public function import_row( $data, $wetu_id, $id = 0, $team_members = false, $importable_content = array(), $safari_brands = false ) {
@@ -498,8 +521,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 		if ( false !== $id && '0' !== $id ) {
 			$post['ID'] = $id;
 
-			$custom_titles_enabled = isset( $this->options ) && isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'];
-			if ( ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) ) && isset( $data[0]['name'] ) ) {
+			if ( isset( $data[0]['name'] ) && $this->should_import_title( $id, $wetu_id, $importable_content ) ) {
 				$post['post_title'] = $data[0]['name'];
 				$post['post_name']  = wp_unique_post_slug( sanitize_title( $data[0]['name'] ), $id, 'draft', 'accommodation', 0 );
 			}

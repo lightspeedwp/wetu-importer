@@ -74,8 +74,8 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 		$this->url_qs = 'all=include';
 		$temp_options = get_option( '_lsx-to_settings', false );
 
-		if ( false !== $temp_options && isset( $temp_options[ $this->plugin_slug ] ) && ! empty( $temp_options[ $this->plugin_slug ] ) ) {
-			$this->options = $temp_options[ $this->plugin_slug ];
+		if ( false !== $temp_options && isset( $temp_options[ $this->plugin_slug ] ) ) {
+			$this->options = lsx_wetu_merge_legacy_options( $this->options, $temp_options[ $this->plugin_slug ] );
 		}
 
 		$destination_options = get_option( 'lsx_wetu_importer_destination_settings', false );
