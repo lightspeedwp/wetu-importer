@@ -50,8 +50,23 @@ if ( ! function_exists( 'attachment_url_to_postid' ) ) {
 // production, but far too heavy for a focused unit test and not something
 // this test exercises. A no-op stand-in satisfies `extends` without any of
 // that; the real class-lsx-wetu-importer-tours.php is loaded unmodified.
+//
+// The stand-in uses the real image trait, so the image import and image-usage
+// code runs unmodified against the fake tables in tests/support.
+require_once __DIR__ . '/support/fake-wordpress.php';
+require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
+
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
-	class LSX_WETU_Importer {}
+	class LSX_WETU_Importer {
+		use LSX_WETU_Importer_Images;
+
+		/** @var array|false */
+		public $options = false;
+
+		/** @var array */
+		public $found_attachments = array();
+	}
 }
 
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-tours.php';
+require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-accommodation.php';

@@ -658,7 +658,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				return;
 			}
 
-			$rooms = false;
+			$rooms = array();
 
 			// Set when a room image can't be attached, so the previous images are kept for this sync.
 			$image_failed = false;
@@ -827,8 +827,6 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * @return int Number of images deleted.
 	 */
 	public function remove_replaced_room_images( $previous_ids, $current_ids, $post_id ) {
-		global $wpdb;
-
 		$deleted = 0;
 		$post_id = (int) $post_id;
 
@@ -843,28 +841,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				continue;
 			}
 
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$exact_use = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM `{$wpdb->postmeta}` WHERE `post_id` != %d AND `meta_value` = %s",
-					$image_id,
-					(string) $image_id
-				)
-			);
-
-			// Serialized arrays (galleries, banners, other posts' rooms) on any post. A false match only keeps the image.
-			$serialized_use = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM `{$wpdb->postmeta}` WHERE `post_id` != %d AND NOT ( `post_id` = %d AND `meta_key` = 'units' ) AND ( `meta_value` LIKE %s OR `meta_value` LIKE %s )",
-					$image_id,
-					$post_id,
-					'%i:' . $image_id . ';%',
-					'%"' . $image_id . '"%'
-				)
-			);
-			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-
-			if ( 0 < $exact_use || 0 < $serialized_use ) {
+			// Keep it if anything else still uses it. This accommodation's own "units" meta was just replaced, so it is ignored.
+			if ( $this->is_image_being_used( $image_id, $post_id, 'units' ) ) {
 				continue;
 			}
 
