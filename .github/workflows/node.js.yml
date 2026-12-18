@@ -23,10 +23,11 @@ jobs:
 
     strategy:
       matrix:
-        # 18.x and 20.x are EOL; 22.x (Maintenance LTS) and 24.x (Active LTS)
-        # are the two currently-supported lines. See
+        # 18.x and 20.x are EOL, and 22.x goes EOL in April 2027; 24.x
+        # (Maintenance LTS) and 26.x (Active LTS) are the current lines. See
         # https://nodejs.org/en/about/previous-releases for current status.
-        node-version: [22.x, 24.x]
+        # .mergify.yml requires these check names: update it with the matrix.
+        node-version: [24.x, 26.x]
 
     steps:
     - uses: actions/checkout@v7

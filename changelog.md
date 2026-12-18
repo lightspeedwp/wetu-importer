@@ -20,13 +20,16 @@
 - Sentry release workflow (TO-271). Tour Operator reports this plugin's errors from developers' local sites with the release `wetu-importer@<version>+<short commit>`. Each push now creates that release in the `tour-operator-server` and `tour-operator-frontend` projects, with linked commits for suspect commits. The workflow skips itself until the `TO_EXTENSIONS_ACTIONS` secret is set.
 
 ### Updated
-- Renovate now handles dependency updates, set by `renovate.json`: weekly on Monday mornings (Africa/Johannesburg) for npm, Composer and GitHub Actions, with a weekly lock-file refresh. Major updates and lock-file refreshes open as draft pull requests, and Mergify only merges a Renovate pull request once Node.js CI passes on Node 22 and 24.
+- Renovate now handles dependency updates, set by `renovate.json`: weekly on Monday mornings (Africa/Johannesburg) for npm, Composer and GitHub Actions, with a weekly lock-file refresh. Major updates and lock-file refreshes open as draft pull requests, and Mergify only merges a Renovate pull request once Node.js CI passes on Node 24 and 26.
 - Node.js CI runs on pull requests into `develop` as well as `master`. The `Cancel` workflow, which failed on every run because GitHub disabled the `set-env` command, is replaced by a `concurrency` group.
 - Minimum required PHP version raised to 8.2 (only non-EOL versions supported).
 - JS and PHP logic to support new search logic parameter.
 - Styles for search logic UI.
 - Text domain added/corrected on translation function calls across the accommodation, tours, banner-integration, and main importer classes for proper localisation; `load_plugin_textdomain()` simplified to use WordPress auto-discovery.
 - `.distignore` updated to exclude development-only files from the release package.
+- Node.js CI tests Node 24 (Maintenance LTS) and 26 (Active LTS); Node 22 is no longer tested. Mergify waits for those two checks before merging a Renovate pull request.
+- `10up/action-wordpress-plugin-deploy` is pinned to the commit for `2.3.0` instead of its moving `stable` branch, and the Sentry release workflow uses `getsentry/action-release` v3.9.2. The deploy workflow now declares a read-only `contents` token and does not persist checkout credentials.
+- Composer development dependencies updated: `phpunit/phpunit` 13.5.4, `nikic/php-parser` 5.10.0 and the `sebastian/*` packages.
 
 ### Fixed
 - `wp wetu sync` printed tour titles with HTML entities, such as `&#8211;` for an en dash. It now prints them as plain text.
@@ -50,6 +53,7 @@
 - Room image cleanup is now safer. It is skipped when any room image fails to download or the new rooms fail to save, so previous images aren't deleted after a failed sync. Images used in a serialized gallery, banner or room on any other post are kept. A per-accommodation lock (`lock_room_sync()`) stops two imports of the same accommodation from saving rooms at the same time; the second import leaves the rooms for the next sync.
 
 ### Security
+- `composer/installers` updated from 2.3.0 to 2.4.0, fixing a path traversal when a package controls its install name (GHSA-cq4x-wmwc-7frq). `vendor/` is not part of the released plugin package, so the released plugin is unchanged.
 - The automated accommodation and destination sync (`pins_sync_action()`) used a WETU API key written into the code. It now uses the key from the importer settings or the `WETU_API_KEY` constant, through `get_api_key()`, like the other WETU requests.
 - SQL injection: the "is image being used" lookup in `class-lsx-wetu-importer.php` now uses `$wpdb->prepare()` with placeholders instead of interpolating `$post_id`/`$image_id` directly into the query.
 - Added `ABSPATH` direct-access guard to `class-lsx-wetu-importer.php`.
