@@ -28,7 +28,7 @@ jobs:
         if: env.SENTRY_AUTH_TOKEN == ''
         run: echo "::notice::TO_EXTENSIONS_ACTIONS is not set; skipping the Sentry release."
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: env.SENTRY_AUTH_TOKEN != ''
         with:
           # Full history so Sentry can link every commit since the last release.
