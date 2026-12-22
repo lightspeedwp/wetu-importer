@@ -79,39 +79,62 @@ trait LSX_WETU_Importer_List_Table {
 	 * The header of the item list
 	 */
 	public function table_header() {
-		?>
-		<thead>
-		<tr>
-			<th style="" class="manage-column column-cb check-column no-sort" id="cb" scope="col">
-				<label for="cb-select-all-1" class="screen-reader-text"><?php esc_attr_e( 'Select All', 'lsx-wetu-importer' ); ?></label>
-				<input type="checkbox" id="cb-select-all-1">
-			</th>
-			<th style="" class="manage-column column-order " id="order"><?php esc_attr_e( 'Order', 'lsx-wetu-importer' ); ?></th>
-			<th style="" class="manage-column column-title " id="title" style="width:50%;" scope="col"><?php esc_attr_e( 'Title', 'lsx-wetu-importer' ); ?></th>
-			<th style="" class="manage-column column-date" id="date" scope="col"><?php esc_attr_e( 'Date', 'lsx-wetu-importer' ); ?></th>
-			<th style="" class="manage-column column-ssid" id="ssid" scope="col"><?php esc_attr_e( 'WETU ID', 'lsx-wetu-importer' ); ?></th>
-		</tr>
-		</thead>
-		<?php
+		echo '<thead>';
+		$this->render_table_row(
+			array(
+				array( 'column-order', 'order', __( 'Order', 'lsx-wetu-importer' ), '' ),
+				array( 'column-title', 'title', __( 'Title', 'lsx-wetu-importer' ) ),
+				array( 'column-date', 'date', __( 'Date', 'lsx-wetu-importer' ) ),
+				array( 'column-ssid', 'ssid', __( 'WETU ID', 'lsx-wetu-importer' ) ),
+			),
+			'no-sort'
+		);
+		echo '</thead>';
 	}
 
 	/**
 	 * The footer of the item list
 	 */
 	public function table_footer() {
+		echo '<tfoot>';
+		$this->render_table_row(
+			array(
+				array( 'column-order', '', __( 'Order', 'lsx-wetu-importer' ), '' ),
+				array( 'column-title', '', __( 'Title', 'lsx-wetu-importer' ) ),
+				array( 'column-date', '', __( 'Date', 'lsx-wetu-importer' ) ),
+				array( 'column-ssid', '', __( 'WETU ID', 'lsx-wetu-importer' ) ),
+			)
+		);
+		echo '</tfoot>';
+	}
+
+	/**
+	 * Prints a header or footer row, starting with the "Select All" box.
+	 *
+	 * @param array[] $columns        Class, ID, label and scope of each column. The ID can be empty. The scope is "col" when left out.
+	 * @param string  $checkbox_class An extra class for the "Select All" column.
+	 * @return void
+	 */
+	protected function render_table_row( array $columns, $checkbox_class = '' ) {
 		?>
-		<tfoot>
 		<tr>
-			<th style="" class="manage-column column-cb check-column" id="cb" scope="col">
-				<label for="cb-select-all-1" class="screen-reader-text"><?php esc_attr_e( 'Select All', 'lsx-wetu-importer' ); ?></label>
+			<th class="manage-column column-cb check-column <?php echo esc_attr( $checkbox_class ); ?>" id="cb" scope="col">
+				<label for="cb-select-all-1" class="screen-reader-text"><?php esc_html_e( 'Select All', 'lsx-wetu-importer' ); ?></label>
 				<input type="checkbox" id="cb-select-all-1">
 			</th>
-			<th style="" class="manage-column column-order "><?php esc_attr_e( 'Order', 'lsx-wetu-importer' ); ?></th>
-			<th style="" class="manage-column column-title" scope="col"><?php esc_attr_e( 'Title', 'lsx-wetu-importer' ); ?></th>
-			<th style="" class="manage-column column-date" scope="col"><?php esc_attr_e( 'Date', 'lsx-wetu-importer' ); ?></th>
-			<th style="" class="manage-column column-ssid" scope="col"><?php esc_attr_e( 'WETU ID', 'lsx-wetu-importer' ); ?></th>
+			<?php
+			foreach ( $columns as $column ) {
+				list( $class, $id, $label, $scope ) = array_pad( $column, 4, 'col' );
+				printf(
+					'<th class="manage-column %1$s"%2$s%3$s>%4$s</th>',
+					esc_attr( $class ),
+					'' === $id ? '' : ' id="' . esc_attr( $id ) . '"',
+					'' === $scope ? '' : ' scope="' . esc_attr( $scope ) . '"',
+					esc_html( $label )
+				);
+			}
+			?>
 		</tr>
-		</tfoot>
 		<?php
 	}
 }
