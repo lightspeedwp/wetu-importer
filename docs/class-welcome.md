@@ -46,6 +46,10 @@ Outputs the "Import and publish accommodation" card, similarly listing Published
 
 Same pattern as `accommodation_block()` but for the `destination` post type.
 
+#### `render_content_block( $post_type, $title, $excerpt, $button, $has_queue = false )`
+
+Private. Prints the card for the three methods above. Only accommodation and destinations have a "Wetu Queue" link.
+
 #### `end_block()`
 
 Outputs the final "Done" card with static congratulatory copy.

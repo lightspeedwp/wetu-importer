@@ -173,4 +173,4 @@ Picks an unused image (skipping the very first image in the array, presumably re
 
 #### `table_header()` / `table_footer()`
 
-Output the `<thead>`/`<tfoot>` markup for the tour list table (select-all checkbox, Order, Title, Ref, Date, WETU ID columns).
+Output the `<thead>`/`<tfoot>` markup for the tour list table (select-all checkbox, Order, Title, Ref, Date, WETU ID columns), using the shared `render_table_row()`. Only tours has a Ref column.
