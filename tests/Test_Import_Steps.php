@@ -145,9 +145,7 @@ class Test_Import_Steps extends PHPUnit\Framework\TestCase {
 			$actual[ $type ]['all']                 = $this->steps( $type, $options );
 			$actual[ $type ]['all, team and brand'] = $this->steps( $type, $options, array( 'team' => array( '7' ), 'brands' => array( '8' ) ) );
 			$actual[ $type ]['all, new post']       = $this->steps( $type, $options, array( 'new' => true ) );
-			if ( 'tour' !== $type ) {
-				$actual[ $type ]['false'] = $this->steps( $type, false );
-			}
+			$actual[ $type ]['false']               = $this->steps( $type, false );
 		}
 
 		$no_routes = $this->wetu_data( 'tour' );
@@ -158,6 +156,13 @@ class Test_Import_Steps extends PHPUnit\Framework\TestCase {
 		$actual['accommodation']['all, no optional types'] = $this->steps( 'accommodation', self::OPTIONS['accommodation'], array( 'team' => array( '7' ) ) );
 
 		wetu_test_assert_baseline( 'import-steps', $actual );
+	}
+
+	public function test_a_tour_with_no_boxes_ticked_runs_only_the_steps_without_an_option() {
+		$this->assertSame(
+			array( 'set_reference_number( data, id )', 'set_team_member( id, ["7"] )' ),
+			$this->steps( 'tour', false, array( 'team' => array( '7' ) ) )
+		);
 	}
 
 	public function test_the_order_of_the_selection_does_not_change_the_order_of_the_steps() {

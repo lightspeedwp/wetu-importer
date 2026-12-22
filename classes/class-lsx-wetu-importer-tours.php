@@ -625,7 +625,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 			$this->process_itineraries( $data, $id, $importable_content );
 		}
 
-		if ( in_array( 'map', $importable_content ) && isset( $data['routes'] ) && ! empty( $data['routes'] ) ) {
+		if ( false !== $importable_content && in_array( 'map', $importable_content ) && isset( $data['routes'] ) && ! empty( $data['routes'] ) ) {
 			$this->set_map_data( $data, $id );
 		}
 
