@@ -100,7 +100,7 @@
 
 - **Visibility:** public, non-static.
 - **Params:** `$data` (array WETU payload with `features.star_authority`/`features.stars`), `$id` (int post ID).
-- **Description:** Determines the rating authority type (defaults to `'Unspecified2'` if absent) and numeric star rating, saving both via the base class's `save_custom_field()`.
+- **Description:** Saves the star rating and its authority via the base class's `save_custom_field()`. The authority is saved as Tour Operator's option value: `tgcsa` or `hotelstars_union`, in any letter case, or empty for anything else. An authority Tour Operator doesn't have is written to the PHP error log.
 - **Side effects:** Post meta `rating_type` and `rating`, written via `save_custom_field()`, which calls `update_post_meta()` when the meta key already exists or `add_post_meta()` when it does not; the third argument passed is the previous value used for the update comparison, not an overwrite flag.
 
 #### `set_spoken_languages( $data, $id )`

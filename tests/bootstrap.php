@@ -54,6 +54,7 @@ define( 'LSX_WETU_IMPORTER_URL', 'https://example.test/wp-content/plugins/wetu-i
 // tests/support. Only the main plugin file starts the plugin, so it isn't loaded.
 require_once __DIR__ . '/support/fake-wordpress.php';
 require_once __DIR__ . '/support/fake-tour-operator.php';
+require_once __DIR__ . '/support/fake-wpml.php';
 require_once __DIR__ . '/support/baselines.php';
 require_once dirname( __DIR__ ) . '/includes/helpers.php';
 require_once dirname( __DIR__ ) . '/classes/class-wetu-placeholder-titles.php';

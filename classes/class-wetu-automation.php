@@ -571,6 +571,18 @@ class WETU_Automation {
 	 * @return int The tour ID, or 0 when the import failed.
 	 */
 	public function import_tour( $wetu_id, $tour_id, $importable ) {
+		return WPML_Compat::run_in_language( $tour_id, fn() => $this->import_tour_in_language( $wetu_id, $tour_id, $importable ) );
+	}
+
+	/**
+	 * Does the work of import_tour(), once WPML uses the tour's language.
+	 *
+	 * @param string   $wetu_id    The WETU itinerary ID.
+	 * @param int      $tour_id    The tour ID, or 0 to create a published tour.
+	 * @param string[] $importable The fields to import.
+	 * @return int The tour ID, or 0 when the import failed.
+	 */
+	private function import_tour_in_language( $wetu_id, $tour_id, $importable ) {
 		$id = 0;
 
 		try {
@@ -719,6 +731,16 @@ class WETU_Automation {
 	 * @return bool Whether the sync worked or was not needed.
 	 */
 	public function pins_sync_action( $item_id = 0, $gallery = false ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Named argument of queued actions.
+		return WPML_Compat::run_in_language( $item_id, fn() => $this->sync_pin_in_language( $item_id ) );
+	}
+
+	/**
+	 * Does the work of pins_sync_action(), once WPML uses the post's language.
+	 *
+	 * @param int $item_id The post ID.
+	 * @return bool Whether the sync worked or was not needed.
+	 */
+	private function sync_pin_in_language( $item_id ) {
 		$item_id = absint( $item_id );
 
 		if ( 0 === $item_id ) {
@@ -856,6 +878,16 @@ class WETU_Automation {
 	 * @return bool Whether the job ran.
 	 */
 	public function images_sync_action( $item_id = 0 ) {
+		return WPML_Compat::run_in_language( $item_id, fn() => $this->sync_images_in_language( $item_id ) );
+	}
+
+	/**
+	 * Does the work of images_sync_action(), once WPML uses the post's language.
+	 *
+	 * @param int $item_id The tour, accommodation or destination ID.
+	 * @return bool Whether the job ran.
+	 */
+	private function sync_images_in_language( $item_id ) {
 		$item_id = absint( $item_id );
 		$missing = 0 !== $item_id ? $this->get_missing_images( $item_id ) : array();
 

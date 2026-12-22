@@ -269,6 +269,16 @@ class WETU_Test_WPDB {
 		if ( 0 === strpos( $query, 'SELECT `ID` FROM ' ) ) {
 			return $this->get_posts_by_status( $args[0], $args[1] );
 		}
+		// WPML_Compat::get_posts_by_wetu_id().
+		if ( 0 === strpos( $query, 'SELECT key1.post_id FROM ' ) ) {
+			$found = array();
+			foreach ( $GLOBALS['wetu_test_store']['postmeta'] as $row ) {
+				if ( 'lsx_wetu_id' === $row['meta_key'] && (string) $args[0] === (string) $row['meta_value'] && get_post_type( $row['post_id'] ) === $args[1] && 'trash' !== get_post_status( $row['post_id'] ) ) {
+					$found[] = (object) array( 'post_id' => (string) $row['post_id'] );
+				}
+			}
+			return $found;
+		}
 		throw new RuntimeException( 'The fake $wpdb does not understand this query: ' . $query );
 	}
 
@@ -688,6 +698,9 @@ if ( ! function_exists( 'add_action' ) ) {
 if ( ! function_exists( 'do_action' ) ) {
 	function do_action( $hook, ...$args ) {
 		$GLOBALS['wetu_test_done_actions'][] = $hook;
+		if ( isset( $GLOBALS['wetu_test_action_callbacks'][ $hook ] ) ) {
+			$GLOBALS['wetu_test_action_callbacks'][ $hook ]( ...$args );
+		}
 	}
 }
 if ( ! function_exists( 'wp_parse_args' ) ) {
@@ -806,7 +819,7 @@ if ( ! function_exists( 'term_exists' ) ) {
 	function term_exists( $term, $taxonomy = '' ) {
 		foreach ( $GLOBALS['wetu_test_store']['terms'] as $id => $row ) {
 			if ( $taxonomy === $row['taxonomy'] && ( $term === $id || sanitize_title( $term ) === $row['slug'] ) ) {
-				return array( 'term_id' => (string) $id );
+				return array( 'term_id' => (string) $id, 'term_taxonomy_id' => (string) $id );
 			}
 		}
 		return null;
@@ -817,11 +830,11 @@ if ( ! function_exists( 'wp_insert_term' ) ) {
 		$id = $GLOBALS['wetu_test_store']['next_id']++;
 		$GLOBALS['wetu_test_store']['terms'][ $id ] = array(
 			'name'     => $name,
-			'slug'     => sanitize_title( $name ),
+			'slug'     => $args['slug'] ?? sanitize_title( $name ),
 			'taxonomy' => $taxonomy,
 			'parent'   => (int) ( $args['parent'] ?? 0 ),
 		);
-		return array( 'term_id' => $id );
+		return array( 'term_id' => $id, 'term_taxonomy_id' => $id );
 	}
 }
 if ( ! function_exists( 'wp_set_object_terms' ) ) {

@@ -7,8 +7,7 @@ Discovered while documenting the plugin's classes/functions. These are observati
 - **Re-importing an accommodation repeats its feature lists.** `save_feature_list()` adds a row for each spoken language, visitor type and special interest without removing the ones from the last import.
 - **Importing a new destination together with a new country** saves an unused `_to_destination` field on the country, because the destination has no post yet when its country is set.
 - **`LSX_WETU_Importer_Accommodation::set_facilities()`** ([class-accommodation.md](class-accommodation.md)) doesn't guard the inner facility loop with `isset()`, and doesn't reset `$parent_id` per outer-loop iteration if a facility group is missing from the Wetu payload — a stale parent term ID from a previous group could leak into the next group's term assignment.
-- **`LSX_WETU_Importer_Destination::check_for_parent( $data = array(), $id )`** ([class-destination.md](class-destination.md)) has a required parameter (`$id`) after an optional one (`$data`) — valid but unusual PHP, and easy to call incorrectly.
-- **`classes/class-wetu-automation.php` → `pins_sync_action()`** calls the Wetu Pins API using a hardcoded API key literal (`[redacted]`) baked into the URL instead of `get_api_key()` — likely a leftover placeholder/debug value that should use the configured key. Rotate this credential if it was ever a real/active key.
+- **Re-importing a draft tour publishes it.** A tour import always sets the status to `publish`.
 
 ## Security
 
@@ -27,5 +26,4 @@ Discovered while documenting the plugin's classes/functions. These are observati
 ## Minor inconsistencies
 
 - Several helper functions in `includes/helpers.php` (`lsx_wetu_get_post_count()`, `lsx_wetu_get_queue_count()`, `lsx_wetu_get_tour_count()`) have `@return void` in their docblocks despite actually returning a count value — the docblocks should be corrected to `@return int|string`.
-- `LSX_WETU_Importer_Destination::set_continent()` echoes a `WP_Error` message directly (`echo wp_kses_post( $term->get_error_message() )`) rather than routing it through the shared `format_error()` helper used elsewhere for consistent error-row rendering.
 - Several `$_GET`/`$_POST` reads in `update_options()` and `set_variables()` lack nonce verification but are marked with `// phpcs:ignore` comments, since they are read-only/non-state-changing usages. Worth re-confirming this is still true if those methods are modified.

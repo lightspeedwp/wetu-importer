@@ -293,7 +293,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 */
 	public function set_safari_brands( $id, $safari_brands ) {
 		foreach ( $safari_brands as $safari_brand ) {
-			wp_set_object_terms( $id, intval( $safari_brand ), 'accommodation-brand', true );
+			wp_set_object_terms( $id, intval( \lsx\wetu_importer\classes\WPML_Compat::translate_id( $safari_brand, 'accommodation-brand' ) ), 'accommodation-brand', true );
 		}
 	}
 
@@ -607,15 +607,23 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 	/**
 	 * Set the ratings
+	 *
+	 * Tour Operator saves the rating type as one of its option values. An authority without an option is
+	 * logged, and the type is left unspecified.
 	 */
 	public function set_rating( $data, $id ) {
-		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['star_authority'] ) ) {
-			$rating_type = $data[0]['features']['star_authority'];
-		} else {
-			$rating_type = 'Unspecified2';
+		$types     = array(
+			'tgcsa'            => 'tgcsa',
+			'hotelstars union' => 'hotelstars_union',
+		);
+		$authority = trim( (string) ( $data[0]['features']['star_authority'] ?? '' ) );
+		$type      = $types[ strtolower( $authority ) ] ?? '';
+
+		if ( '' === $type && ! in_array( strtolower( $authority ), array( '', 'unspecified' ), true ) ) {
+			error_log( sprintf( 'WETU Importer: accommodation %1$d has the star authority "%2$s", which Tour Operator has no rating type for.', $id, $authority ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Tells the site's developer about a missing option.
 		}
 
-		$this->save_custom_field( $rating_type, 'rating_type', $id );
+		$this->save_custom_field( $type, 'rating_type', $id );
 
 		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['stars'] ) ) {
 			$this->save_custom_field( $data[0]['features']['stars'], 'rating', $id, true );
