@@ -20,6 +20,18 @@ class Test_Reimport extends PHPUnit\Framework\TestCase {
 
 		$this->tour_id = wp_insert_post( array( 'post_type' => 'tour', 'post_title' => 'Tour', 'post_status' => 'draft' ) );
 		add_post_meta( $this->tour_id, 'lsx_wetu_id', 'T-1' );
+		$GLOBALS['wetu_test_action_callbacks']['transition_post_status'] = array( WETU_Automation::get_instance(), 'forget_sync_draft' );
+	}
+
+	protected function tearDown(): void {
+		unset( $GLOBALS['wetu_test_action_callbacks']['transition_post_status'] );
+	}
+
+	/**
+	 * The tours the next automatic sync would sync, with T-1 in WETU's list.
+	 */
+	private function planned() {
+		return WETU_Sync_Rules::plan( WETU_Automation::get_instance()->get_site_tours(), array( 'T-1' => array( 'last_modified' => '2030-01-01' ) ), 'draft' )['sync'];
 	}
 
 	private function sync() {
@@ -88,6 +100,7 @@ class Test_Reimport extends PHPUnit\Framework\TestCase {
 		$GLOBALS['wetu_test_http'] = new WP_Error( 'http', 'Down' );
 		$this->assertSame( 0, $this->sync() );
 		$this->assertSame( 'draft', get_post_status( $this->tour_id ) );
+		$this->assertSame( array( $this->tour_id ), $this->planned(), 'The next automatic sync tries again.' );
 
 		$automation->set_status( $this->tour_id, WETU_Sync_Rules::STATUS_QUEUED );
 		$GLOBALS['wetu_test_http'] = $working;
@@ -98,5 +111,30 @@ class Test_Reimport extends PHPUnit\Framework\TestCase {
 		wp_update_post( array( 'ID' => $this->tour_id, 'post_status' => 'draft' ) );
 		$this->sync();
 		$this->assertSame( 'draft', get_post_status( $this->tour_id ) );
+	}
+
+	public static function editor_statuses() {
+		return array( 'published' => array( 'publish' ), 'pending' => array( 'pending' ) );
+	}
+
+	#[PHPUnit\Framework\Attributes\DataProvider( 'editor_statuses' )]
+	public function test_an_editor_takes_over_a_tour_the_sync_moved_to_draft( $status ) {
+		$automation = WETU_Automation::get_instance();
+		foreach ( array( false, true ) as $failed_first ) {
+			wp_update_post( array( 'ID' => $this->tour_id, 'post_status' => 'publish' ) );
+			$automation->draft_removed_tour( $this->tour_id );
+			if ( $failed_first ) {
+				$automation->set_status( $this->tour_id, WETU_Sync_Rules::STATUS_FAILED, 'Down' );
+			}
+			$this->assertSame( array( $this->tour_id ), $this->planned() );
+
+			wp_update_post( array( 'ID' => $this->tour_id, 'post_status' => $status ) );
+			wp_update_post( array( 'ID' => $this->tour_id, 'post_status' => 'draft' ) );
+			$this->assertSame( array(), $this->planned() );
+
+			$automation->set_status( $this->tour_id, WETU_Sync_Rules::STATUS_QUEUED );
+			$this->sync();
+			$this->assertSame( 'draft', get_post_status( $this->tour_id ) );
+		}
 	}
 }

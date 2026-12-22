@@ -145,6 +145,7 @@ class WETU_Automation {
 	 */
 	public function init() {
 		add_action( self::MASTER_HOOK, array( $this, 'run_main_actions' ), 10 );
+		add_action( 'transition_post_status', array( $this, 'forget_sync_draft' ), 10, 3 );
 
 		if ( function_exists( 'as_enqueue_async_action' ) ) {
 			add_action( 'lsx_wetu_sync_tour', array( $this, 'tour_sync_action' ), 10, 2 );
@@ -293,7 +294,7 @@ class WETU_Automation {
 	/**
 	 * Every tour with a WETU ID, in any status except trash and auto-draft.
 	 *
-	 * @return array<int, array{id: int, wetu_id: string, post_status: string, modified: mixed, sync_status: string}>
+	 * @return array<int, array{id: int, wetu_id: string, post_status: string, modified: mixed, sync_status: string, republish: bool}>
 	 */
 	public function get_site_tours() {
 		$ids = get_posts(
@@ -327,6 +328,7 @@ class WETU_Automation {
 				'post_status' => (string) get_post_status( $id ),
 				'modified'    => get_post_meta( $id, 'lsx_wetu_modified_date', true ),
 				'sync_status' => (string) get_post_meta( $id, self::META_STATUS, true ),
+				'republish'   => $this->was_drafted_by_sync( $id ),
 			);
 		}
 
@@ -502,6 +504,28 @@ class WETU_Automation {
 	private function was_drafted_by_sync( $tour_id ) {
 		return 'draft' === get_post_status( $tour_id )
 			&& ( WETU_Sync_Rules::STATUS_REMOVED === get_post_meta( $tour_id, self::META_STATUS, true ) || '' !== get_post_meta( $tour_id, self::META_REPUBLISH, true ) );
+	}
+
+	/**
+	 * Forget that the sync moved a tour to draft, once it has another status.
+	 * If it becomes a draft again, that is an editor's choice.
+	 *
+	 * @param string   $new_status The new status.
+	 * @param string   $old_status The old status.
+	 * @param \WP_Post $post       The post.
+	 * @return void
+	 */
+	public function forget_sync_draft( $new_status, $old_status, $post ) {
+		if ( 'draft' !== $old_status || 'draft' === $new_status || 'tour' !== $post->post_type ) {
+			return;
+		}
+
+		delete_post_meta( $post->ID, self::META_REPUBLISH );
+
+		if ( WETU_Sync_Rules::STATUS_REMOVED === get_post_meta( $post->ID, self::META_STATUS, true ) ) {
+			delete_post_meta( $post->ID, self::META_STATUS );
+			delete_post_meta( $post->ID, self::META_ERROR );
+		}
 	}
 
 	/**
