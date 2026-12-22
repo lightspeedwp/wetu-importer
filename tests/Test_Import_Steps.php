@@ -164,6 +164,7 @@ class Test_Import_Steps extends PHPUnit\Framework\TestCase {
 			array( 'set_reference_number( data, id )', 'set_team_member( id, ["7"] )' ),
 			$this->steps( 'tour', false, array( 'team' => array( '7' ) ) )
 		);
+	}
 
 	public function test_a_destination_gets_its_parent_only_when_country_is_ticked() {
 		foreach ( array( false, true ) as $new ) {
