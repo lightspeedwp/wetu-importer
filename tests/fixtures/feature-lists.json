@@ -1,0 +1,67 @@
+{
+    "full": {
+        "set_spoken_languages": [
+            [
+                "english",
+                "spoken_languages",
+                42,
+                false,
+                false
+            ],
+            [
+                "isizulu",
+                "spoken_languages",
+                42,
+                false,
+                false
+            ]
+        ],
+        "set_friendly": [
+            [
+                "families-with-children",
+                "suggested_visitor_types",
+                42,
+                false,
+                false
+            ],
+            [
+                "couples",
+                "suggested_visitor_types",
+                42,
+                false,
+                false
+            ]
+        ],
+        "set_special_interests": [
+            [
+                "bird-watching",
+                "special_interests",
+                42,
+                false,
+                false
+            ],
+            [
+                "hiking",
+                "special_interests",
+                42,
+                false,
+                false
+            ]
+        ]
+    },
+    "empty lists": {
+        "set_spoken_languages": [],
+        "set_friendly": [],
+        "set_special_interests": []
+    },
+    "other data": {
+        "set_spoken_languages": [],
+        "set_friendly": [],
+        "set_special_interests": []
+    },
+    "no features": {
+        "set_spoken_languages": [],
+        "set_friendly": [],
+        "set_special_interests": []
+    }
+}

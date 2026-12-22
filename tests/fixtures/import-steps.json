@@ -1,0 +1,382 @@
+{
+    "tour": {
+        "none": [
+            "set_reference_number( data, id )"
+        ],
+        "only title": [
+            "set_reference_number( data, id )"
+        ],
+        "only description": [
+            "set_reference_number( data, id )"
+        ],
+        "only price": [
+            "set_reference_number( data, id )",
+            "set_price( data, id )"
+        ],
+        "only duration": [
+            "set_reference_number( data, id )",
+            "set_duration( data, id )"
+        ],
+        "only group_size": [
+            "set_reference_number( data, id )",
+            "set_group_size( data, id )"
+        ],
+        "only category": [
+            "set_reference_number( data, id )",
+            "set_travel_styles( id, data )"
+        ],
+        "only start_end_point": [
+            "set_reference_number( data, id )",
+            "set_start_end_point( data, id )"
+        ],
+        "only itineraries": [
+            "set_reference_number( data, id )",
+            "process_itineraries( data, id, selection )"
+        ],
+        "only map": [
+            "set_reference_number( data, id )",
+            "set_map_data( data, id )"
+        ],
+        "all": [
+            "set_reference_number( data, id )",
+            "set_price( data, id )",
+            "set_duration( data, id )",
+            "set_group_size( data, id )",
+            "set_travel_styles( id, data )",
+            "set_start_end_point( data, id )",
+            "process_itineraries( data, id, selection )",
+            "set_map_data( data, id )"
+        ],
+        "all, team and brand": [
+            "set_reference_number( data, id )",
+            "set_team_member( id, [\"7\"] )",
+            "set_price( data, id )",
+            "set_duration( data, id )",
+            "set_group_size( data, id )",
+            "set_travel_styles( id, data )",
+            "set_start_end_point( data, id )",
+            "process_itineraries( data, id, selection )",
+            "set_map_data( data, id )"
+        ],
+        "all, new post": [
+            "set_reference_number( data, id )",
+            "set_price( data, id )",
+            "set_duration( data, id )",
+            "set_group_size( data, id )",
+            "set_travel_styles( id, data )",
+            "set_start_end_point( data, id )",
+            "process_itineraries( data, id, selection )",
+            "set_map_data( data, id )"
+        ],
+        "all, no legs or routes": [
+            "set_reference_number( data, id )",
+            "set_price( data, id )",
+            "set_duration( data, id )",
+            "set_group_size( data, id )",
+            "set_travel_styles( id, data )",
+            "set_start_end_point( data, id )"
+        ]
+    },
+    "accommodation": {
+        "none": [
+            "set_map_data( data, id, 9 )"
+        ],
+        "only title": [
+            "set_map_data( data, id, 9 )"
+        ],
+        "only description": [
+            "set_map_data( data, id, 9 )"
+        ],
+        "only excerpt": [
+            "set_map_data( data, id, 9 )"
+        ],
+        "only destination": [
+            "set_map_data( data, id, 9 )",
+            "connect_destinations( data, id )"
+        ],
+        "only category": [
+            "set_map_data( data, id, 9 )",
+            "set_taxonomy_style( data, id )"
+        ],
+        "only rooms": [
+            "set_map_data( data, id, 9 )",
+            "set_room_data( data, id )"
+        ],
+        "only rating": [
+            "set_map_data( data, id, 9 )",
+            "set_rating( data, id )"
+        ],
+        "only checkin": [
+            "set_map_data( data, id, 9 )",
+            "set_checkin_checkout( data, id )"
+        ],
+        "only spoken_languages": [
+            "set_map_data( data, id, 9 )",
+            "set_spoken_languages( data, id )"
+        ],
+        "only friendly": [
+            "set_map_data( data, id, 9 )",
+            "set_friendly( data, id )"
+        ],
+        "only special_interests": [
+            "set_map_data( data, id, 9 )",
+            "set_special_interests( data, id )"
+        ],
+        "only videos": [
+            "set_map_data( data, id, 9 )",
+            "set_video_data( data, id )"
+        ],
+        "only facilities": [
+            "set_map_data( data, id, 9 )",
+            "set_facilities( data, id )"
+        ],
+        "only featured_image": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_featured_image( data, id )"
+        ],
+        "only banner_image": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_banner_image( data, id )"
+        ],
+        "only gallery": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "create_main_gallery( data, id )"
+        ],
+        "all": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "connect_destinations( data, id )",
+            "set_taxonomy_style( data, id )",
+            "set_room_data( data, id )",
+            "set_rating( data, id )",
+            "set_checkin_checkout( data, id )",
+            "set_spoken_languages( data, id )",
+            "set_friendly( data, id )",
+            "set_special_interests( data, id )",
+            "set_video_data( data, id )",
+            "set_facilities( data, id )",
+            "set_featured_image( data, id )",
+            "set_banner_image( data, id )",
+            "create_main_gallery( data, id )"
+        ],
+        "all, team and brand": [
+            "find_attachments( id )",
+            "set_team_member( id, [\"7\"] )",
+            "set_safari_brands( id, [\"8\"] )",
+            "set_map_data( data, id, 9 )",
+            "connect_destinations( data, id )",
+            "set_taxonomy_style( data, id )",
+            "set_room_data( data, id )",
+            "set_rating( data, id )",
+            "set_checkin_checkout( data, id )",
+            "set_spoken_languages( data, id )",
+            "set_friendly( data, id )",
+            "set_special_interests( data, id )",
+            "set_video_data( data, id )",
+            "set_facilities( data, id )",
+            "set_featured_image( data, id )",
+            "set_banner_image( data, id )",
+            "create_main_gallery( data, id )"
+        ],
+        "all, new post": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "connect_destinations( data, id )",
+            "set_taxonomy_style( data, id )",
+            "set_room_data( data, id )",
+            "set_rating( data, id )",
+            "set_checkin_checkout( data, id )",
+            "set_spoken_languages( data, id )",
+            "set_friendly( data, id )",
+            "set_special_interests( data, id )",
+            "set_video_data( data, id )",
+            "set_facilities( data, id )",
+            "set_featured_image( data, id )",
+            "set_banner_image( data, id )",
+            "create_main_gallery( data, id )"
+        ],
+        "false": [
+            "set_map_data( data, id, 9 )"
+        ],
+        "all, no optional types": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_taxonomy_style( data, id )",
+            "set_room_data( data, id )",
+            "set_rating( data, id )",
+            "set_checkin_checkout( data, id )",
+            "set_spoken_languages( data, id )",
+            "set_friendly( data, id )",
+            "set_special_interests( data, id )",
+            "set_video_data( data, id )",
+            "set_facilities( data, id )",
+            "set_featured_image( data, id )",
+            "set_banner_image( data, id )",
+            "create_main_gallery( data, id )"
+        ]
+    },
+    "destination": {
+        "none": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )"
+        ],
+        "only title": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )"
+        ],
+        "only description": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )"
+        ],
+        "only strip_tags": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )"
+        ],
+        "only videos": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_video_data( data, id )"
+        ],
+        "only electricity": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_travel_info( data, id, \"electricity\", selection )"
+        ],
+        "only cuisine": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_travel_info( data, id, \"cuisine\", selection )"
+        ],
+        "only banking": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_travel_info( data, id, \"banking\", selection )"
+        ],
+        "only transport": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_travel_info( data, id, \"transport\", selection )"
+        ],
+        "only dress": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_travel_info( data, id, \"dress\", selection )"
+        ],
+        "only climate": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_travel_info( data, id, \"climate\", selection )"
+        ],
+        "only health": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_travel_info( data, id, \"health\", selection )"
+        ],
+        "only safety": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_travel_info( data, id, \"safety\", selection )"
+        ],
+        "only visa": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_travel_info( data, id, \"visa\", selection )"
+        ],
+        "only additional_info": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_travel_info( data, id, \"additional_info\", selection )"
+        ],
+        "only featured_image": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "find_attachments( id )",
+            "set_featured_image( data, id )"
+        ],
+        "only banner_image": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "find_attachments( id )",
+            "set_banner_image( data, id, selection )"
+        ],
+        "only gallery": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "find_attachments( id )",
+            "create_main_gallery( data, id )"
+        ],
+        "only continent": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_continent( data, id )"
+        ],
+        "all": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_video_data( data, id )",
+            "set_travel_info( data, id, \"electricity\", selection )",
+            "set_travel_info( data, id, \"cuisine\", selection )",
+            "set_travel_info( data, id, \"banking\", selection )",
+            "set_travel_info( data, id, \"transport\", selection )",
+            "set_travel_info( data, id, \"dress\", selection )",
+            "set_travel_info( data, id, \"climate\", selection )",
+            "set_travel_info( data, id, \"health\", selection )",
+            "set_travel_info( data, id, \"safety\", selection )",
+            "set_travel_info( data, id, \"visa\", selection )",
+            "set_travel_info( data, id, \"additional_info\", selection )",
+            "find_attachments( id )",
+            "set_featured_image( data, id )",
+            "set_banner_image( data, id, selection )",
+            "create_main_gallery( data, id )",
+            "set_continent( data, id )"
+        ],
+        "all, team and brand": [
+            "find_attachments( id )",
+            "set_team_member( id, [\"7\"] )",
+            "set_map_data( data, id, 9 )",
+            "set_video_data( data, id )",
+            "set_travel_info( data, id, \"electricity\", selection )",
+            "set_travel_info( data, id, \"cuisine\", selection )",
+            "set_travel_info( data, id, \"banking\", selection )",
+            "set_travel_info( data, id, \"transport\", selection )",
+            "set_travel_info( data, id, \"dress\", selection )",
+            "set_travel_info( data, id, \"climate\", selection )",
+            "set_travel_info( data, id, \"health\", selection )",
+            "set_travel_info( data, id, \"safety\", selection )",
+            "set_travel_info( data, id, \"visa\", selection )",
+            "set_travel_info( data, id, \"additional_info\", selection )",
+            "find_attachments( id )",
+            "set_featured_image( data, id )",
+            "set_banner_image( data, id, selection )",
+            "create_main_gallery( data, id )",
+            "set_continent( data, id )"
+        ],
+        "all, new post": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )",
+            "set_video_data( data, id )",
+            "set_travel_info( data, id, \"electricity\", selection )",
+            "set_travel_info( data, id, \"cuisine\", selection )",
+            "set_travel_info( data, id, \"banking\", selection )",
+            "set_travel_info( data, id, \"transport\", selection )",
+            "set_travel_info( data, id, \"dress\", selection )",
+            "set_travel_info( data, id, \"climate\", selection )",
+            "set_travel_info( data, id, \"health\", selection )",
+            "set_travel_info( data, id, \"safety\", selection )",
+            "set_travel_info( data, id, \"visa\", selection )",
+            "set_travel_info( data, id, \"additional_info\", selection )",
+            "find_attachments( id )",
+            "set_featured_image( data, id )",
+            "set_banner_image( data, id, selection )",
+            "create_main_gallery( data, id )",
+            "set_continent( data, id )"
+        ],
+        "false": [
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )"
+        ]
+    }
+}
