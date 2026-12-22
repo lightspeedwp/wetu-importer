@@ -68,6 +68,9 @@
             "process_itineraries( data, id, selection )",
             "set_map_data( data, id )"
         ],
+        "false": [
+            "set_reference_number( data, id )"
+        ],
         "all, no legs or routes": [
             "set_reference_number( data, id )",
             "set_price( data, id )",
