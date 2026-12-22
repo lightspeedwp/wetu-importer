@@ -32,7 +32,9 @@
 - Composer development dependencies updated: `phpunit/phpunit` 13.5.4, `nikic/php-parser` 5.10.0 and the `sebastian/*` packages.
 
 ### Removed
-- Unused files and code, including public methods the plugin never needed. Check custom code that extends or calls the importer classes. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
+- Unused files, the `LSX_WETU_Importer_Banner_Integration` class and unused public properties. Check custom code that extends or calls the importer classes. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
+- Unused public methods `set_taxonomy()`, `selected()`, `cleanup_posts()`, `get_mobile_accommodation()` and `check_if_image_is_used()`. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
+- Unused `WETU_Automation` methods `get_current_tours()` and `clear_schedule()`. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
 
 ### Fixed
 - `wp wetu sync` printed tour titles with HTML entities, such as `&#8211;` for an en dash. It now prints them as plain text.

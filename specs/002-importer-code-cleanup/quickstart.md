@@ -59,7 +59,7 @@ vendor/bin/phpcs --standard=.phpcs.xml --report=summary classes includes
 ## Check the size
 
 ```bash
-git diff --shortstat develop -- classes includes bin assets/js/lsx-wetu-importer.js
+git diff --shortstat 572a9c4 -- classes includes bin assets/js/lsx-wetu-importer.js
 ```
 
 **Expected** after all three pull requests, measured from the commit before the first: at least 1,200 more lines removed than added.
