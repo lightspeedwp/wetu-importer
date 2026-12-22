@@ -1,0 +1,13 @@
+{
+    "error 500": [
+        "<li class=\"post-error\"> There was a problem importing your destination, please try refreshing the page.",
+        "<span class=\"dashicons dashicons-no\">"
+    ],
+    "no connection": [
+        "<li class=\"post-error\"> There was a problem importing your destination, please try refreshing the page.",
+        "<span class=\"dashicons dashicons-no\">"
+    ],
+    "no WETU ID": [
+        ""
+    ]
+}

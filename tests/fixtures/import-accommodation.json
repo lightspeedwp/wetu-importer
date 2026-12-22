@@ -1,0 +1,1385 @@
+{
+    "new, all boxes, team and brand": {
+        "printed": [
+            "<li class=\"post-100\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=100\" target=\"_blank\"> WETU accommodation"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "Extended description",
+                "post_excerpt": "<p>Teaser</p>",
+                "post_name": "wetu-accommodation",
+                "post_parent": 0,
+                "post_status": "publish",
+                "post_title": "WETU accommodation",
+                "post_type": "accommodation",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "500"
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "team_to_accommodation": [
+                        "7",
+                        "8"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ],
+                    "destination_to_accommodation": [
+                        [
+                            "",
+                            101,
+                            102
+                        ]
+                    ],
+                    "units": [
+                        [
+                            {
+                                "title": "Suite",
+                                "description": "Big",
+                                "price": 0,
+                                "type": "room",
+                                "gallery": {
+                                    "104": "https://example.test/uploads/104.jpg",
+                                    "105": "https://example.test/uploads/105.jpg"
+                                }
+                            },
+                            {
+                                "title": "Tent",
+                                "price": 0,
+                                "type": "room"
+                            }
+                        ]
+                    ],
+                    "number_of_rooms": [
+                        "12"
+                    ],
+                    "rating_type": [
+                        "TGCSA"
+                    ],
+                    "rating": [
+                        "4"
+                    ],
+                    "checkin_time": [
+                        "02:00pm"
+                    ],
+                    "checkout_time": [
+                        "10:30am"
+                    ],
+                    "spoken_languages": [
+                        "english",
+                        "isizulu"
+                    ],
+                    "suggested_visitor_types": [
+                        "families"
+                    ],
+                    "special_interests": [
+                        "birding-nature"
+                    ],
+                    "videos": [
+                        [
+                            {
+                                "title": "Video",
+                                "description": "About",
+                                "url": "https://youtu.be/1",
+                                "thumbnail": ""
+                            },
+                            {
+                                "url": "https://youtu.be/2",
+                                "thumbnail": ""
+                            }
+                        ]
+                    ],
+                    "_thumbnail_id": [
+                        "115"
+                    ],
+                    "image_group": [
+                        {
+                            "banner_image": {
+                                "cmb-field-0": 116
+                            }
+                        }
+                    ],
+                    "gallery": [
+                        {
+                            "117": "https://example.test/uploads/117.jpg",
+                            "118": "https://example.test/uploads/118.jpg"
+                        }
+                    ]
+                },
+                "terms": {
+                    "accommodation-type": [
+                        "Safari Lodge"
+                    ],
+                    "facility": [
+                        "Available Services",
+                        "Available Services > Laundry",
+                        "Property Facilities",
+                        "Property Facilities > Pool",
+                        "Property Facilities > Bar",
+                        "Room Facilities",
+                        "Room Facilities > Safe",
+                        "Activities on Site",
+                        "Activities on Site > Game drives"
+                    ]
+                }
+            },
+            "post 101": {
+                "post_content": "",
+                "post_parent": 0,
+                "post_status": "draft",
+                "post_title": "Pin 900",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "900"
+                    ],
+                    "accommodation_to_destination": [
+                        [
+                            "",
+                            100
+                        ]
+                    ]
+                }
+            },
+            "post 102": {
+                "post_content": "",
+                "post_parent": 101,
+                "post_status": "draft",
+                "post_title": "Pin 700",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "700"
+                    ],
+                    "accommodation_to_destination": [
+                        [
+                            "",
+                            100
+                        ]
+                    ]
+                }
+            },
+            "post 104": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/suite%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 100,
+                "post_title": "suite%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/suite 1.jpg"
+                    ]
+                }
+            },
+            "post 105": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/suite%202.jpg",
+                "post_content": "",
+                "post_excerpt": "suite 2",
+                "post_parent": 100,
+                "post_title": "suite%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/suite 2.jpg"
+                    ]
+                }
+            },
+            "post 115": {
+                "guid": "https://wetu.com/ImageHandler/h800x600/1/accommodation%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 100,
+                "post_title": "accommodation%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 1.jpg"
+                    ]
+                }
+            },
+            "post 116": {
+                "guid": "https://wetu.com/ImageHandler/c1920x600/1/accommodation%202.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 2",
+                "post_parent": 100,
+                "post_title": "accommodation%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 2.jpg"
+                    ]
+                }
+            },
+            "post 117": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/accommodation%203.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 3",
+                "post_parent": 100,
+                "post_title": "accommodation%203",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 3.jpg"
+                    ]
+                }
+            },
+            "post 118": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/accommodation%204.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 4",
+                "post_parent": 100,
+                "post_title": "accommodation%204",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 4.jpg"
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            },
+            "lsx_wetu_importer_accommodation_settings": [
+                "title",
+                "description",
+                "excerpt",
+                "gallery",
+                "category",
+                "location",
+                "destination",
+                "rating",
+                "rooms",
+                "checkin",
+                "facilities",
+                "friendly",
+                "special_interests",
+                "spoken_languages",
+                "videos",
+                "featured_image",
+                "banner_image"
+            ]
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=500",
+            "https://wetu.com/API/Pins/KEY/Get?ids=700",
+            "https://wetu.com/API/Pins/KEY/Get?ids=900"
+        ],
+        "jobs": []
+    },
+    "the same again": {
+        "printed": [
+            "<li class=\"post-100\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=100\" target=\"_blank\"> WETU accommodation"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "Extended description",
+                "post_excerpt": "<p>Teaser</p>",
+                "post_name": "wetu-accommodation",
+                "post_parent": 0,
+                "post_status": "publish",
+                "post_title": "WETU accommodation",
+                "post_type": "accommodation",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "500"
+                    ],
+                    "team_to_accommodation": [
+                        "7",
+                        "8"
+                    ],
+                    "spoken_languages": [
+                        "english",
+                        "isizulu",
+                        "english",
+                        "isizulu"
+                    ],
+                    "suggested_visitor_types": [
+                        "families",
+                        "families"
+                    ],
+                    "special_interests": [
+                        "birding-nature",
+                        "birding-nature"
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ],
+                    "destination_to_accommodation": [
+                        [
+                            "",
+                            101,
+                            102
+                        ]
+                    ],
+                    "units": [
+                        [
+                            {
+                                "title": "Suite",
+                                "description": "Big",
+                                "price": 0,
+                                "type": "room",
+                                "gallery": {
+                                    "104": "https://example.test/uploads/104.jpg",
+                                    "105": "https://example.test/uploads/105.jpg"
+                                }
+                            },
+                            {
+                                "title": "Tent",
+                                "price": 0,
+                                "type": "room"
+                            }
+                        ]
+                    ],
+                    "number_of_rooms": [
+                        "12"
+                    ],
+                    "rating_type": [
+                        "TGCSA"
+                    ],
+                    "rating": [
+                        "4"
+                    ],
+                    "checkin_time": [
+                        "02:00pm"
+                    ],
+                    "checkout_time": [
+                        "10:30am"
+                    ],
+                    "videos": [
+                        [
+                            {
+                                "title": "Video",
+                                "description": "About",
+                                "url": "https://youtu.be/1",
+                                "thumbnail": ""
+                            },
+                            {
+                                "url": "https://youtu.be/2",
+                                "thumbnail": ""
+                            }
+                        ]
+                    ],
+                    "_thumbnail_id": [
+                        "119"
+                    ],
+                    "image_group": [
+                        {
+                            "banner_image": {
+                                "cmb-field-0": 120
+                            }
+                        }
+                    ],
+                    "gallery": [
+                        {
+                            "121": "https://example.test/uploads/121.jpg",
+                            "122": "https://example.test/uploads/122.jpg"
+                        }
+                    ]
+                },
+                "terms": {
+                    "accommodation-type": [
+                        "Safari Lodge"
+                    ],
+                    "facility": [
+                        "Available Services",
+                        "Available Services > Laundry",
+                        "Property Facilities",
+                        "Property Facilities > Pool",
+                        "Property Facilities > Bar",
+                        "Room Facilities",
+                        "Room Facilities > Safe",
+                        "Activities on Site",
+                        "Activities on Site > Game drives"
+                    ]
+                }
+            },
+            "post 101": {
+                "post_content": "",
+                "post_parent": 0,
+                "post_status": "draft",
+                "post_title": "Pin 900",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "900"
+                    ],
+                    "accommodation_to_destination": [
+                        [
+                            "",
+                            100
+                        ]
+                    ]
+                }
+            },
+            "post 102": {
+                "post_content": "",
+                "post_parent": 101,
+                "post_status": "draft",
+                "post_title": "Pin 700",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "700"
+                    ],
+                    "accommodation_to_destination": [
+                        [
+                            "",
+                            100
+                        ]
+                    ]
+                }
+            },
+            "post 104": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/suite%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 100,
+                "post_title": "suite%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/suite 1.jpg"
+                    ]
+                }
+            },
+            "post 105": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/suite%202.jpg",
+                "post_content": "",
+                "post_excerpt": "suite 2",
+                "post_parent": 100,
+                "post_title": "suite%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/suite 2.jpg"
+                    ]
+                }
+            },
+            "post 115": {
+                "guid": "https://wetu.com/ImageHandler/h800x600/1/accommodation%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 100,
+                "post_title": "accommodation%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 1.jpg"
+                    ]
+                }
+            },
+            "post 116": {
+                "guid": "https://wetu.com/ImageHandler/c1920x600/1/accommodation%202.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 2",
+                "post_parent": 100,
+                "post_title": "accommodation%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 2.jpg"
+                    ]
+                }
+            },
+            "post 117": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/accommodation%203.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 3",
+                "post_parent": 100,
+                "post_title": "accommodation%203",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 3.jpg"
+                    ]
+                }
+            },
+            "post 118": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/accommodation%204.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 4",
+                "post_parent": 100,
+                "post_title": "accommodation%204",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 4.jpg"
+                    ]
+                }
+            },
+            "post 119": {
+                "guid": "https://wetu.com/ImageHandler/h800x600/1/accommodation%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 100,
+                "post_title": "accommodation%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 1.jpg"
+                    ]
+                }
+            },
+            "post 120": {
+                "guid": "https://wetu.com/ImageHandler/c1920x600/1/accommodation%202.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 2",
+                "post_parent": 100,
+                "post_title": "accommodation%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 2.jpg"
+                    ]
+                }
+            },
+            "post 121": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/accommodation%203.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 3",
+                "post_parent": 100,
+                "post_title": "accommodation%203",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 3.jpg"
+                    ]
+                }
+            },
+            "post 122": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/accommodation%204.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 4",
+                "post_parent": 100,
+                "post_title": "accommodation%204",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 4.jpg"
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            },
+            "lsx_wetu_importer_accommodation_settings": [
+                "title",
+                "description",
+                "excerpt",
+                "gallery",
+                "category",
+                "location",
+                "destination",
+                "rating",
+                "rooms",
+                "checkin",
+                "facilities",
+                "friendly",
+                "special_interests",
+                "spoken_languages",
+                "videos",
+                "featured_image",
+                "banner_image"
+            ]
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=500",
+            "https://wetu.com/API/Pins/KEY/Get?ids=700",
+            "https://wetu.com/API/Pins/KEY/Get?ids=900",
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=500"
+        ],
+        "jobs": []
+    },
+    "new, no boxes": {
+        "printed": [
+            "<li class=\"post-100\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=100\" target=\"_blank\"> WETU accommodation"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "",
+                "post_name": "wetu-accommodation",
+                "post_parent": 0,
+                "post_status": "publish",
+                "post_title": "WETU accommodation",
+                "post_type": "accommodation",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "500"
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            }
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=500"
+        ],
+        "jobs": []
+    },
+    "existing and queued, all boxes": {
+        "printed": [
+            "<li class=\"post-100\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=100\" target=\"_blank\"> WETU accommodation"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "Extended description",
+                "post_excerpt": "<p>Teaser</p>",
+                "post_name": "wetu-accommodation",
+                "post_parent": 0,
+                "post_status": "publish",
+                "post_title": "WETU accommodation",
+                "post_type": "accommodation",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "500"
+                    ],
+                    "price": [
+                        "1"
+                    ],
+                    "duration": [
+                        "2"
+                    ],
+                    "included": [
+                        "Edited"
+                    ],
+                    "electricity": [
+                        "Edited"
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ],
+                    "destination_to_accommodation": [
+                        [
+                            "",
+                            101,
+                            102
+                        ]
+                    ],
+                    "units": [
+                        [
+                            {
+                                "title": "Suite",
+                                "description": "Big",
+                                "price": 0,
+                                "type": "room",
+                                "gallery": {
+                                    "104": "https://example.test/uploads/104.jpg",
+                                    "105": "https://example.test/uploads/105.jpg"
+                                }
+                            },
+                            {
+                                "title": "Tent",
+                                "price": 0,
+                                "type": "room"
+                            }
+                        ]
+                    ],
+                    "number_of_rooms": [
+                        "12"
+                    ],
+                    "rating_type": [
+                        "TGCSA"
+                    ],
+                    "rating": [
+                        "4"
+                    ],
+                    "checkin_time": [
+                        "02:00pm"
+                    ],
+                    "checkout_time": [
+                        "10:30am"
+                    ],
+                    "spoken_languages": [
+                        "english",
+                        "isizulu"
+                    ],
+                    "suggested_visitor_types": [
+                        "families"
+                    ],
+                    "special_interests": [
+                        "birding-nature"
+                    ],
+                    "videos": [
+                        [
+                            {
+                                "title": "Video",
+                                "description": "About",
+                                "url": "https://youtu.be/1",
+                                "thumbnail": ""
+                            },
+                            {
+                                "url": "https://youtu.be/2",
+                                "thumbnail": ""
+                            }
+                        ]
+                    ],
+                    "_thumbnail_id": [
+                        "115"
+                    ],
+                    "image_group": [
+                        {
+                            "banner_image": {
+                                "cmb-field-0": 116
+                            }
+                        }
+                    ],
+                    "gallery": [
+                        {
+                            "117": "https://example.test/uploads/117.jpg",
+                            "118": "https://example.test/uploads/118.jpg"
+                        }
+                    ]
+                },
+                "terms": {
+                    "accommodation-type": [
+                        "Safari Lodge"
+                    ],
+                    "facility": [
+                        "Available Services",
+                        "Available Services > Laundry",
+                        "Property Facilities",
+                        "Property Facilities > Pool",
+                        "Property Facilities > Bar",
+                        "Room Facilities",
+                        "Room Facilities > Safe",
+                        "Activities on Site",
+                        "Activities on Site > Game drives"
+                    ]
+                }
+            },
+            "post 101": {
+                "post_content": "",
+                "post_parent": 0,
+                "post_status": "draft",
+                "post_title": "Pin 900",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "900"
+                    ],
+                    "accommodation_to_destination": [
+                        [
+                            "",
+                            100
+                        ]
+                    ]
+                }
+            },
+            "post 102": {
+                "post_content": "",
+                "post_parent": 101,
+                "post_status": "draft",
+                "post_title": "Pin 700",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "700"
+                    ],
+                    "accommodation_to_destination": [
+                        [
+                            "",
+                            100
+                        ]
+                    ]
+                }
+            },
+            "post 104": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/suite%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 100,
+                "post_title": "suite%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/suite 1.jpg"
+                    ]
+                }
+            },
+            "post 105": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/suite%202.jpg",
+                "post_content": "",
+                "post_excerpt": "suite 2",
+                "post_parent": 100,
+                "post_title": "suite%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/suite 2.jpg"
+                    ]
+                }
+            },
+            "post 115": {
+                "guid": "https://wetu.com/ImageHandler/h800x600/1/accommodation%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 100,
+                "post_title": "accommodation%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 1.jpg"
+                    ]
+                }
+            },
+            "post 116": {
+                "guid": "https://wetu.com/ImageHandler/c1920x600/1/accommodation%202.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 2",
+                "post_parent": 100,
+                "post_title": "accommodation%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 2.jpg"
+                    ]
+                }
+            },
+            "post 117": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/accommodation%203.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 3",
+                "post_parent": 100,
+                "post_title": "accommodation%203",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 3.jpg"
+                    ]
+                }
+            },
+            "post 118": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/accommodation%204.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 4",
+                "post_parent": 100,
+                "post_title": "accommodation%204",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 4.jpg"
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            },
+            "lsx_wetu_importer_accommodation_settings": [
+                "title",
+                "description",
+                "excerpt",
+                "gallery",
+                "category",
+                "location",
+                "destination",
+                "rating",
+                "rooms",
+                "checkin",
+                "facilities",
+                "friendly",
+                "special_interests",
+                "spoken_languages",
+                "videos",
+                "featured_image",
+                "banner_image"
+            ],
+            "lsx_wetu_importer_que": {
+                "0": 5,
+                "2": 6
+            }
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=500",
+            "https://wetu.com/API/Pins/KEY/Get?ids=700",
+            "https://wetu.com/API/Pins/KEY/Get?ids=900"
+        ],
+        "jobs": []
+    },
+    "existing, no boxes": {
+        "printed": [
+            "<li class=\"post-100\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=100\" target=\"_blank\"> WETU accommodation"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "Edited content",
+                "post_name": "wetu-accommodation",
+                "post_parent": 0,
+                "post_status": "publish",
+                "post_title": "WETU accommodation",
+                "post_type": "accommodation",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "500"
+                    ],
+                    "price": [
+                        "1"
+                    ],
+                    "duration": [
+                        "2"
+                    ],
+                    "included": [
+                        "Edited"
+                    ],
+                    "rating": [
+                        "3"
+                    ],
+                    "electricity": [
+                        "Edited"
+                    ],
+                    "videos": [
+                        [
+                            "old"
+                        ]
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            }
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=500"
+        ],
+        "jobs": []
+    },
+    "existing and private, only the description": {
+        "printed": [
+            "<li class=\"post-100\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=100\" target=\"_blank\"> WETU accommodation"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "Extended description",
+                "post_name": "wetu-accommodation",
+                "post_parent": 0,
+                "post_status": "private",
+                "post_title": "WETU accommodation",
+                "post_type": "accommodation",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "500"
+                    ],
+                    "price": [
+                        "1"
+                    ],
+                    "duration": [
+                        "2"
+                    ],
+                    "included": [
+                        "Edited"
+                    ],
+                    "rating": [
+                        "3"
+                    ],
+                    "electricity": [
+                        "Edited"
+                    ],
+                    "videos": [
+                        [
+                            "old"
+                        ]
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            },
+            "lsx_wetu_importer_accommodation_settings": [
+                "description"
+            ]
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=500"
+        ],
+        "jobs": []
+    },
+    "custom titles and an image limit": {
+        "printed": [
+            "<li class=\"post-100\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=100\" target=\"_blank\"> Edited title"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "Extended description",
+                "post_excerpt": "<p>Teaser</p>",
+                "post_parent": 0,
+                "post_status": "publish",
+                "post_title": "Edited title",
+                "post_type": "accommodation",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "500"
+                    ],
+                    "price": [
+                        "1"
+                    ],
+                    "duration": [
+                        "2"
+                    ],
+                    "included": [
+                        "Edited"
+                    ],
+                    "electricity": [
+                        "Edited"
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ],
+                    "destination_to_accommodation": [
+                        [
+                            "",
+                            101,
+                            102
+                        ]
+                    ],
+                    "units": [
+                        [
+                            {
+                                "title": "Suite",
+                                "description": "Big",
+                                "price": 0,
+                                "type": "room",
+                                "gallery": {
+                                    "104": "https://example.test/uploads/104.jpg",
+                                    "105": "https://example.test/uploads/105.jpg"
+                                }
+                            },
+                            {
+                                "title": "Tent",
+                                "price": 0,
+                                "type": "room"
+                            }
+                        ]
+                    ],
+                    "number_of_rooms": [
+                        "12"
+                    ],
+                    "rating_type": [
+                        "TGCSA"
+                    ],
+                    "rating": [
+                        "4"
+                    ],
+                    "checkin_time": [
+                        "02:00pm"
+                    ],
+                    "checkout_time": [
+                        "10:30am"
+                    ],
+                    "spoken_languages": [
+                        "english",
+                        "isizulu"
+                    ],
+                    "suggested_visitor_types": [
+                        "families"
+                    ],
+                    "special_interests": [
+                        "birding-nature"
+                    ],
+                    "videos": [
+                        [
+                            {
+                                "title": "Video",
+                                "description": "About",
+                                "url": "https://youtu.be/1",
+                                "thumbnail": ""
+                            },
+                            {
+                                "url": "https://youtu.be/2",
+                                "thumbnail": ""
+                            }
+                        ]
+                    ],
+                    "_thumbnail_id": [
+                        "115"
+                    ],
+                    "image_group": [
+                        {
+                            "banner_image": {
+                                "cmb-field-0": 116
+                            }
+                        }
+                    ],
+                    "gallery": [
+                        {
+                            "117": "https://example.test/uploads/117.jpg",
+                            "118": "https://example.test/uploads/118.jpg"
+                        }
+                    ]
+                },
+                "terms": {
+                    "accommodation-type": [
+                        "Safari Lodge"
+                    ],
+                    "facility": [
+                        "Available Services",
+                        "Available Services > Laundry",
+                        "Property Facilities",
+                        "Property Facilities > Pool",
+                        "Property Facilities > Bar",
+                        "Room Facilities",
+                        "Room Facilities > Safe",
+                        "Activities on Site",
+                        "Activities on Site > Game drives"
+                    ]
+                }
+            },
+            "post 101": {
+                "post_content": "",
+                "post_parent": 0,
+                "post_status": "draft",
+                "post_title": "Pin 900",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "900"
+                    ],
+                    "accommodation_to_destination": [
+                        [
+                            "",
+                            100
+                        ]
+                    ]
+                }
+            },
+            "post 102": {
+                "post_content": "",
+                "post_parent": 101,
+                "post_status": "draft",
+                "post_title": "Pin 700",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "700"
+                    ],
+                    "accommodation_to_destination": [
+                        [
+                            "",
+                            100
+                        ]
+                    ]
+                }
+            },
+            "post 104": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/suite%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 100,
+                "post_title": "suite%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/suite 1.jpg"
+                    ]
+                }
+            },
+            "post 105": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/suite%202.jpg",
+                "post_content": "",
+                "post_excerpt": "suite 2",
+                "post_parent": 100,
+                "post_title": "suite%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/suite 2.jpg"
+                    ]
+                }
+            },
+            "post 115": {
+                "guid": "https://wetu.com/ImageHandler/h800x600/1/accommodation%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 100,
+                "post_title": "accommodation%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 1.jpg"
+                    ]
+                }
+            },
+            "post 116": {
+                "guid": "https://wetu.com/ImageHandler/c1920x600/1/accommodation%202.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 2",
+                "post_parent": 100,
+                "post_title": "accommodation%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 2.jpg"
+                    ]
+                }
+            },
+            "post 117": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/accommodation%203.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 3",
+                "post_parent": 100,
+                "post_title": "accommodation%203",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 3.jpg"
+                    ]
+                }
+            },
+            "post 118": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/accommodation%204.jpg",
+                "post_content": "",
+                "post_excerpt": "accommodation 4",
+                "post_parent": 100,
+                "post_title": "accommodation%204",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/accommodation 4.jpg"
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "disable_accommodation_title": "on",
+                "image_limit": "2",
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            },
+            "lsx_wetu_importer_accommodation_settings": [
+                "description",
+                "excerpt",
+                "gallery",
+                "category",
+                "location",
+                "destination",
+                "rating",
+                "rooms",
+                "checkin",
+                "facilities",
+                "friendly",
+                "special_interests",
+                "spoken_languages",
+                "videos",
+                "featured_image",
+                "banner_image"
+            ]
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=500",
+            "https://wetu.com/API/Pins/KEY/Get?ids=700",
+            "https://wetu.com/API/Pins/KEY/Get?ids=900"
+        ],
+        "jobs": []
+    }
+}
