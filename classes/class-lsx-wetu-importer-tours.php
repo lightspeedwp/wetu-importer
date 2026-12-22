@@ -1282,41 +1282,33 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	 * The header of the item list
 	 */
 	public function table_header() {
-		?>
-		<thead>
-		<tr>
-			<th class="manage-column column-cb check-column" id="cb" scope="col">
-				<label for="cb-select-all-1" class="screen-reader-text"><?php esc_attr_e( 'Select All', 'lsx-wetu-importer' ); ?></label>
-				<input type="checkbox" id="cb-select-all-1">
-			</th>
-			<th class="manage-column column-order " id="order" scope="col"><?php esc_attr_e( 'Order', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-title " id="title" scope="col"><?php esc_attr_e( 'Title', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-date" id="ref" scope="col"><?php esc_attr_e( 'Ref', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-date" id="date" scope="col"><?php esc_attr_e( 'Date', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-ssid" id="ssid" scope="col"><?php esc_attr_e( 'WETU ID', 'lsx-wetu-importer' ); ?></th>
-		</tr>
-		</thead>
-		<?php
+		echo '<thead>';
+		$this->render_table_row(
+			array(
+				array( 'column-order', 'order', __( 'Order', 'lsx-wetu-importer' ) ),
+				array( 'column-title', 'title', __( 'Title', 'lsx-wetu-importer' ) ),
+				array( 'column-date', 'ref', __( 'Ref', 'lsx-wetu-importer' ) ),
+				array( 'column-date', 'date', __( 'Date', 'lsx-wetu-importer' ) ),
+				array( 'column-ssid', 'ssid', __( 'WETU ID', 'lsx-wetu-importer' ) ),
+			)
+		);
+		echo '</thead>';
 	}
 
 	/**
 	 * The footer of the item list
 	 */
 	public function table_footer() {
-		?>
-		<tfoot>
-		<tr>
-			<th class="manage-column column-cb check-column" id="cb" scope="col">
-				<label for="cb-select-all-1" class="screen-reader-text"><?php esc_attr_e( 'Select All', 'lsx-wetu-importer' ); ?></label>
-				<input type="checkbox" id="cb-select-all-1">
-			</th>
-			<th class="manage-column column-order " id="order" scope="col"><?php esc_attr_e( 'Order', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-title" scope="col"><?php esc_attr_e( 'Title', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-date" id="ref" scope="col"><?php esc_attr_e( 'Ref', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-date" scope="col"><?php esc_attr_e( 'Date', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-ssid" scope="col"><?php esc_attr_e( 'WETU ID', 'lsx-wetu-importer' ); ?></th>
-		</tr>
-		</tfoot>
-		<?php
+		echo '<tfoot>';
+		$this->render_table_row(
+			array(
+				array( 'column-order', 'order', __( 'Order', 'lsx-wetu-importer' ) ),
+				array( 'column-title', '', __( 'Title', 'lsx-wetu-importer' ) ),
+				array( 'column-date', 'ref', __( 'Ref', 'lsx-wetu-importer' ) ),
+				array( 'column-date', '', __( 'Date', 'lsx-wetu-importer' ) ),
+				array( 'column-ssid', '', __( 'WETU ID', 'lsx-wetu-importer' ) ),
+			)
+		);
+		echo '</tfoot>';
 	}
 }
