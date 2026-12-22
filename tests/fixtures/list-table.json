@@ -1,0 +1,121 @@
+{
+    "LSX_WETU_Importer_Accommodation": {
+        "imported": [
+            "<table>",
+            "<tr class=\"post-100 type-tour\" id=\"post-100\">",
+            "<th class=\"check-column\" scope=\"row\">",
+            "<label class=\"screen-reader-text\" for=\"cb-select-1234\"> WETU name",
+            "<input data-identifier=\"1234\" id=\"cb-select-1234\" name=\"post[]\" type=\"checkbox\" value=\"100\">",
+            "<td class=\"column-order\"> 5",
+            "<td class=\"post-title page-title column-title\"> -",
+            "<strong> Site title",
+            "<a href=\"https://example.test/wp-admin/post.php?post=100&action=edit\" target=\"_blank\"> publish",
+            "<td class=\"date column-date\"> Last Modified",
+            "<abbr title=\"2026/02/03\"> 2026/02/03",
+            "<br>",
+            "<td class=\"ssid column-ssid\"> 1234"
+        ],
+        "not imported": [
+            "<table>",
+            "<tr class=\"post-0 type-tour\" id=\"post-0\">",
+            "<th class=\"check-column\" scope=\"row\">",
+            "<label class=\"screen-reader-text\" for=\"cb-select-1234\"> WETU name",
+            "<input data-identifier=\"1234\" id=\"cb-select-1234\" name=\"post[]\" type=\"checkbox\" value=\"0\">",
+            "<td class=\"column-order\"> 5",
+            "<td class=\"post-title page-title column-title\"> - import",
+            "<strong> Site title",
+            "<td class=\"date column-date\"> Last Modified",
+            "<abbr title=\"2026/02/03\"> 2026/02/03",
+            "<br>",
+            "<td class=\"ssid column-ssid\"> 1234"
+        ]
+    },
+    "LSX_WETU_Importer_Destination": {
+        "imported": [
+            "<table>",
+            "<tr class=\"post-100 type-tour\" id=\"post-100\">",
+            "<th class=\"check-column\" scope=\"row\">",
+            "<label class=\"screen-reader-text\" for=\"cb-select-1234\"> WETU name",
+            "<input data-identifier=\"1234\" id=\"cb-select-1234\" name=\"post[]\" type=\"checkbox\" value=\"100\">",
+            "<td class=\"column-order\"> 5",
+            "<td class=\"post-title page-title column-title\"> -",
+            "<strong> Site title",
+            "<a href=\"https://example.test/wp-admin/post.php?post=100&action=edit\" target=\"_blank\"> publish",
+            "<td class=\"date column-date\"> Last Modified",
+            "<abbr title=\"2026/02/03\"> 2026/02/03",
+            "<br>",
+            "<td class=\"ssid column-ssid\"> 1234"
+        ],
+        "not imported": [
+            "<table>",
+            "<tr class=\"post-0 type-tour\" id=\"post-0\">",
+            "<th class=\"check-column\" scope=\"row\">",
+            "<label class=\"screen-reader-text\" for=\"cb-select-1234\"> WETU name",
+            "<input data-identifier=\"1234\" id=\"cb-select-1234\" name=\"post[]\" type=\"checkbox\" value=\"0\">",
+            "<td class=\"column-order\"> 5",
+            "<td class=\"post-title page-title column-title\"> - import",
+            "<strong> Site title",
+            "<td class=\"date column-date\"> Last Modified",
+            "<abbr title=\"2026/02/03\"> 2026/02/03",
+            "<br>",
+            "<td class=\"ssid column-ssid\"> 1234"
+        ]
+    },
+    "LSX_WETU_Importer_Tours": {
+        "imported": [
+            "<table>",
+            "<tr class=\"post-100 type-tour\" id=\"post-100\">",
+            "<td class=\"check-column\">",
+            "<label class=\"screen-reader-text\" for=\"cb-select-ABC-1\"> Site title",
+            "<input data-identifier=\"ABC-1\" id=\"cb-select-ABC-1\" name=\"post[]\" type=\"checkbox\" value=\"100\">",
+            "<td class=\"column-order\"> 5",
+            "<td class=\"post-title page-title column-title\"> Site title -",
+            "<a href=\"https://example.test/wp-admin/post.php?post=100&action=edit\" target=\"_blank\"> publish",
+            "<td class=\"date column-date\"> REF9",
+            "<td class=\"date column-date\"> Last Modified",
+            "<abbr title=\"2026/02/03\"> 2026/02/03",
+            "<br>",
+            "<td class=\"ssid column-ssid\"> ABC-1"
+        ],
+        "not imported": [
+            "<table>",
+            "<tr class=\"post-0 type-tour\" id=\"post-0\">",
+            "<td class=\"check-column\">",
+            "<label class=\"screen-reader-text\" for=\"cb-select-ABC-1\"> Site title",
+            "<input data-identifier=\"ABC-1\" id=\"cb-select-ABC-1\" name=\"post[]\" type=\"checkbox\" value=\"0\">",
+            "<td class=\"column-order\"> 5",
+            "<td class=\"post-title page-title column-title\"> Site title - import",
+            "<td class=\"date column-date\"> REF9",
+            "<td class=\"date column-date\"> Last Modified",
+            "<abbr title=\"2026/02/03\"> 2026/02/03",
+            "<br>",
+            "<td class=\"ssid column-ssid\"> ABC-1"
+        ]
+    },
+    "Tours, header": [
+        "<table>",
+        "<thead>",
+        "<tr>",
+        "<th class=\"manage-column column-cb check-column\" id=\"cb\" scope=\"col\">",
+        "<label class=\"screen-reader-text\" for=\"cb-select-all-1\"> Select All",
+        "<input id=\"cb-select-all-1\" type=\"checkbox\">",
+        "<th class=\"manage-column column-order\" id=\"order\" scope=\"col\"> Order",
+        "<th class=\"manage-column column-title\" id=\"title\" scope=\"col\"> Title",
+        "<th class=\"manage-column column-date\" id=\"ref\" scope=\"col\"> Ref",
+        "<th class=\"manage-column column-date\" id=\"date\" scope=\"col\"> Date",
+        "<th class=\"manage-column column-ssid\" id=\"ssid\" scope=\"col\"> WETU ID"
+    ],
+    "Tours, footer": [
+        "<table>",
+        "<tfoot>",
+        "<tr>",
+        "<th class=\"manage-column column-cb check-column\" id=\"cb\" scope=\"col\">",
+        "<label class=\"screen-reader-text\" for=\"cb-select-all-1\"> Select All",
+        "<input id=\"cb-select-all-1\" type=\"checkbox\">",
+        "<th class=\"manage-column column-order\" id=\"order\" scope=\"col\"> Order",
+        "<th class=\"manage-column column-title\" scope=\"col\"> Title",
+        "<th class=\"manage-column column-date\" id=\"ref\" scope=\"col\"> Ref",
+        "<th class=\"manage-column column-date\" scope=\"col\"> Date",
+        "<th class=\"manage-column column-ssid\" scope=\"col\"> WETU ID"
+    ]
+}

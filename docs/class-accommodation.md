@@ -67,9 +67,9 @@
 #### `process_ajax_import()`
 
 - **Visibility:** public, non-static.
-- **Description:** AJAX handler (action `lsx_import_items`, type `accommodation`) that reads `wetu_id`, `post_id`, `team_members`, `safari_brands`, and `content` (checked content-type checkboxes) from `$_POST`, persists the selected content settings, fetches the full WETU record via the `/Get` endpoint, and delegates to `import_row()` to perform the actual import. On success it formats a "completed" row, removes the item from the queue, and runs post cleanup; on failure, it emits an error message.
+- **Description:** AJAX handler (action `lsx_import_items`, type `accommodation`) that reads `wetu_id`, `post_id`, `team_members`, `safari_brands`, and `content` (checked content-type checkboxes) from `$_POST`, persists the selected content settings, fetches the full WETU record via the `/Get` endpoint, and delegates to `import_row()` to perform the actual import. On success it formats a "completed" row and removes the item from the queue; on failure, it emits an error message.
 - **Hooks:** Fires the filter `lsx_wetu_language` on the request URL (`apply_filters( 'lsx_wetu_language', ... )`) allowing other code to localize/modify the WETU fetch URL.
-- **Side effects:** `delete_option( 'lsx_wetu_importer_accommodation_settings' )` then `add_option()` with the new content selection. Remote GET to WETU `/Get` endpoint. Calls `import_row()`, `format_completed_row()`, `remove_from_queue()`, `cleanup_posts()` (all of which have further side effects, see below/base class).
+- **Side effects:** `delete_option( 'lsx_wetu_importer_accommodation_settings' )` then `add_option()` with the new content selection. Remote GET to WETU `/Get` endpoint. Calls `import_row()`, `format_completed_row()`, `remove_from_queue()` (all of which have further side effects, see below/base class).
 
 #### `import_row( $data, $wetu_id, $id = 0, $team_members = false, $importable_content = array(), $safari_brands = false )`
 

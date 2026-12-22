@@ -23,12 +23,11 @@ LSX_WETU_Importer (base/bootstrap + shared helpers, singleton)
 ├── LSX_WETU_Importer_Destination        (extends LSX_WETU_Importer, "destination" tab)
 ├── LSX_WETU_Importer_Tours              (extends LSX_WETU_Importer, "tour" tab)
 ├── LSX_WETU_Importer_Settings           (standalone singleton, "settings" tab)
-├── LSX_WETU_Importer_Banner_Integration (extends LSX_WETU_Importer, "banners" tab)
 ├── LSX_WETU_Importer_Post_Columns       (standalone singleton, tour list-table column/search)
 └── WETU_Automation                      (standalone singleton, Action Scheduler background sync)
 ```
 
-`LSX_WETU_Importer` is not abstract, but it functions as a shared base class: the tab classes (`Accommodation`, `Destination`, `Tours`, `Banner_Integration`) extend it directly (`extends LSX_WETU_Importer`) to reuse its API/media/taxonomy/queue helper methods, while `Settings`, `Post_Columns`, and `Welcome` are standalone classes that implement the same conventions (a `display_page()` method, sometimes a singleton pattern) without inheriting.
+`LSX_WETU_Importer` is not abstract, but it functions as a shared base class: the tab classes (`Accommodation`, `Destination`, `Tours`) extend it directly (`extends LSX_WETU_Importer`) to reuse its API/media/taxonomy/queue helper methods, while `Settings`, `Post_Columns`, and `Welcome` are standalone classes that implement the same conventions (a `display_page()` method, sometimes a singleton pattern) without inheriting.
 
 ## Request lifecycle
 
@@ -57,7 +56,7 @@ Tours additionally cascade into creating/linking `accommodation` and `destinatio
 ## Cross-cutting concerns (in the base class)
 
 - **Media**: `attach_image()` / `attach_external_image2()` download and sideload Wetu-hosted images into the Media Library, with `get_scaling_url()` building Wetu's `ImageHandler` CDN URL. `find_attachments()` pre-loads existing attachments per post to avoid duplicate downloads.
-- **Taxonomies**: `set_term()` / `set_taxonomy()` / `taxonomy_checkboxes()` find-or-create and assign terms.
+- **Taxonomies**: `set_term()` / `taxonomy_checkboxes()` find-or-create and assign terms.
 - **Custom fields**: `save_custom_field()` is the universal post-meta writer; it detects Tour Operator "connection" meta keys and delegates to `save_merged_field()` to append rather than overwrite.
 - **Import queue**: `queue_item()` / `save_queue()` / `find_current_accommodation()` implement a simple queue (persisted in the `lsx_wetu_importer_que` option) so that importing a tour automatically queues its related accommodation/destinations for later sync (either manually via the Accommodation/Destination tabs, or automatically via `WETU_Automation::que_sync_action()`).
 - **Background sync**: `WETU_Automation` (in `classes/class-wetu-automation.php`) uses [Action Scheduler](https://actionscheduler.org/) to run the same import logic on a schedule (`lsx_wetu_master_sync` daily cron event → `lsx_wetu_sync_tour` / `lsx_wetu_sync_que` / `lsx_wetu_sync_pin` async actions), reusing the interactive importer classes' `import_row()` methods rather than duplicating mapping logic.
@@ -85,7 +84,6 @@ Tours additionally cascade into creating/linking `accommodation` and `destinatio
 | `admin_enqueue_scripts` (priority 11) | action | `LSX_WETU_Importer::admin_scripts()` | Enqueues admin CSS/JS only on the importer's own screen. |
 | `wp_ajax_lsx_tour_importer` / `_nopriv_` | action | `LSX_WETU_Importer` constructor | Search AJAX endpoint. |
 | `wp_ajax_lsx_import_items` / `_nopriv_` | action | `LSX_WETU_Importer` constructor | Import AJAX endpoint. |
-| `wp_ajax_lsx_import_sync_banners` / `_nopriv_` | action | `LSX_WETU_Importer_Banner_Integration` constructor | Banner re-sync AJAX endpoint. |
 | `lsx_wetu_language` | filter | Fired in each `process_ajax_import()` | Lets other code localize/modify the Wetu fetch URL. |
 | `lsx_wetu_tour_refresh_url` | filter | `update_options()` | Lets other code modify the tour-list refresh URL. |
 | `lsx_wetu_itinerary_complete` | action | `LSX_WETU_Importer_Tours::process_itineraries()` | Fires once a tour's itinerary import completes. |
@@ -95,4 +93,4 @@ Tours additionally cascade into creating/linking `accommodation` and `destinatio
 | `manage_tour_posts_columns`, `manage_tour_posts_custom_column` | filter/action | `LSX_WETU_Importer_Post_Columns` | Adds the "Ref" column to the Tours list table. |
 | `pre_get_posts`, `posts_search` | action/filter | `LSX_WETU_Importer_Post_Columns` | Extends admin search to match `lsx_wetu_ref` meta. |
 
-See [Known Issues](known-issues.md) for a list of bugs/inconsistencies (dead code, dynamic properties, a hardcoded API key, an unauthenticated debug backdoor in `bin/`) discovered while producing this guide.
+See [Known Issues](known-issues.md) for a list of bugs/inconsistencies (dead code, dynamic properties, a hardcoded API key) discovered while producing this guide.

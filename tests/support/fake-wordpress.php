@@ -29,6 +29,7 @@ function wetu_test_reset_store() {
 	$GLOBALS['wetu_test_actions']   = array();
 	$GLOBALS['wetu_test_http_urls'] = array();
 	$GLOBALS['wetu_test_post_cache'] = array();
+	$GLOBALS['wetu_test_post_types'] = array();
 	unset( $GLOBALS['wetu_test_http'], $GLOBALS['wetu_test_update_fails'] );
 }
 
@@ -174,6 +175,11 @@ class WETU_Test_WPDB {
 		list( $query, $args ) = $this->prepared[ $token ];
 		$store                = $GLOBALS['wetu_test_store'];
 
+		// lsx_wetu_get_post_count(): posts of a type with a status.
+		if ( false !== strpos( $query, 'COUNT(`ID`)' ) ) {
+			return (string) count( $this->get_posts_by_status( $args[0], $args[1] ) );
+		}
+
 		// get_existing_wetu_attachment(): newest attachment of this parent with this lsx_wetu_id.
 		if ( false !== strpos( $query, 'INNER JOIN' ) && false !== strpos( $query, 'lsx_wetu_id' ) ) {
 			list( $parent_id, $fragment ) = $args;
@@ -234,6 +240,38 @@ class WETU_Test_WPDB {
 
 		throw new RuntimeException( 'The fake $wpdb does not understand this query: ' . $query );
 	}
+
+	/**
+	 * Answers lsx_wetu_get_post_count()'s query for the post IDs with a status.
+	 *
+	 * @param string $token Token from prepare().
+	 * @return object[]
+	 * @throws RuntimeException When the query is not one the fake understands.
+	 */
+	public function get_results( $token ) {
+		list( $query, $args ) = $this->prepared[ $token ];
+		if ( 0 === strpos( $query, 'SELECT `ID` FROM ' ) ) {
+			return $this->get_posts_by_status( $args[0], $args[1] );
+		}
+		throw new RuntimeException( 'The fake $wpdb does not understand this query: ' . $query );
+	}
+
+	/**
+	 * The posts of a type with a status, as objects with an ID.
+	 *
+	 * @param string $status    Post status.
+	 * @param string $post_type Post type.
+	 * @return object[]
+	 */
+	private function get_posts_by_status( $status, $post_type ) {
+		$found = array();
+		foreach ( $GLOBALS['wetu_test_store']['posts'] as $post ) {
+			if ( $post_type === $post['post_type'] && ( $post['post_status'] ?? 'publish' ) === $status ) {
+				$found[] = (object) array( 'ID' => $post['ID'] );
+			}
+		}
+		return $found;
+	}
 }
 
 if ( ! class_exists( 'WP_Error' ) ) {
@@ -289,7 +327,8 @@ if ( ! function_exists( 'get_post_status' ) ) {
 
 if ( ! function_exists( 'post_type_exists' ) ) {
 	function post_type_exists( $post_type ) {
-		return false;
+		// Tests list the registered post types in $GLOBALS['wetu_test_post_types'].
+		return in_array( $post_type, $GLOBALS['wetu_test_post_types'], true );
 	}
 }
 
@@ -469,5 +508,145 @@ if ( ! function_exists( 'as_has_scheduled_action' ) ) {
 			}
 		}
 		return false;
+	}
+}
+
+/*
+ * Posts, slugs and options, for import_row() and the importer screens.
+ */
+if ( ! function_exists( 'get_post' ) ) {
+	function get_post( $post_id ) {
+		$post = $GLOBALS['wetu_test_store']['posts'][ (int) $post_id ] ?? null;
+		return $post ? (object) $post : null;
+	}
+}
+if ( ! function_exists( 'get_the_title' ) ) {
+	function get_the_title( $post_id ) {
+		return (string) get_post_field( 'post_title', $post_id );
+	}
+}
+if ( ! function_exists( 'wp_insert_post' ) ) {
+	function wp_insert_post( $postarr ) {
+		$id = wetu_test_insert_post( $postarr['post_type'] );
+		return wp_update_post( array( 'ID' => $id ) + $postarr );
+	}
+}
+if ( ! function_exists( 'sanitize_title' ) ) {
+	function sanitize_title( $title ) {
+		return trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( (string) $title ) ), '-' );
+	}
+}
+if ( ! function_exists( 'wp_unique_post_slug' ) ) {
+	function wp_unique_post_slug( $slug, $post_id, $post_status, $post_type, $post_parent ) {
+		return $slug;
+	}
+}
+if ( ! function_exists( 'update_option' ) ) {
+	function update_option( $option, $value, $autoload = null ) {
+		$GLOBALS['wetu_test_store']['options'][ $option ] = $value;
+		return true;
+	}
+}
+if ( ! function_exists( 'get_transient' ) ) {
+	function get_transient( $transient ) {
+		return get_option( '_transient_' . $transient, false );
+	}
+}
+
+/*
+ * Output, translation and form helpers, for the importer screens. Translations
+ * return the original text.
+ */
+if ( ! function_exists( 'esc_html' ) ) {
+	function esc_html( $text ) {
+		return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8', false );
+	}
+}
+if ( ! function_exists( 'esc_attr' ) ) {
+	function esc_attr( $text ) {
+		return esc_html( $text );
+	}
+}
+if ( ! function_exists( '__' ) ) {
+	function __( $text, $domain = 'default' ) {
+		return $text;
+	}
+}
+if ( ! function_exists( 'esc_html__' ) ) {
+	function esc_html__( $text, $domain = 'default' ) {
+		return esc_html( $text );
+	}
+}
+if ( ! function_exists( 'esc_html_e' ) ) {
+	function esc_html_e( $text, $domain = 'default' ) {
+		echo esc_html( $text );
+	}
+}
+if ( ! function_exists( 'esc_attr_e' ) ) {
+	function esc_attr_e( $text, $domain = 'default' ) {
+		echo esc_attr( $text );
+	}
+}
+if ( ! function_exists( 'wp_kses_post' ) ) {
+	function wp_kses_post( $text ) {
+		return $text;
+	}
+}
+if ( ! function_exists( 'admin_url' ) ) {
+	function admin_url( $path = '' ) {
+		return 'https://example.test/wp-admin/' . ltrim( $path, '/' );
+	}
+}
+if ( ! function_exists( 'add_action' ) ) {
+	function add_action( $hook, $callback, $priority = 10, $accepted_args = 1 ) {
+		return true;
+	}
+}
+if ( ! function_exists( 'do_action' ) ) {
+	function do_action( $hook, ...$args ) {
+		$GLOBALS['wetu_test_done_actions'][] = $hook;
+	}
+}
+if ( ! function_exists( 'wp_parse_args' ) ) {
+	function wp_parse_args( $args, $defaults = array() ) {
+		return array_merge( $defaults, $args );
+	}
+}
+if ( ! function_exists( 'wp_timezone_string' ) ) {
+	function wp_timezone_string() {
+		return 'Africa/Johannesburg';
+	}
+}
+if ( ! function_exists( 'checked' ) ) {
+	function checked( $checked, $current = true, $display = true ) {
+		$result = (string) $checked === (string) $current ? " checked='checked'" : '';
+		if ( $display ) {
+			echo $result; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Test stub.
+		}
+		return $result;
+	}
+}
+if ( ! function_exists( 'selected' ) ) {
+	function selected( $selected, $current = true, $display = true ) {
+		$result = (string) $selected === (string) $current ? " selected='selected'" : '';
+		if ( $display ) {
+			echo $result; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Test stub.
+		}
+		return $result;
+	}
+}
+if ( ! function_exists( 'wp_nonce_field' ) ) {
+	function wp_nonce_field( $action, $name ) {
+		echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="nonce-' . esc_attr( $action ) . '" />';
+	}
+}
+if ( ! function_exists( 'wp_verify_nonce' ) ) {
+	function wp_verify_nonce( $nonce, $action ) {
+		return 'nonce-' . $action === $nonce ? 1 : false;
+	}
+}
+if ( ! function_exists( 'sanitize_text_field' ) ) {
+	function sanitize_text_field( $text ) {
+		return trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $text ) ) );
 	}
 }

@@ -78,14 +78,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	public function set_variables() {
 		parent::set_variables();
 
-		// ** This request only works with API KEY **
-		// if ( false !== $this->api_username && false !== $this->api_password ) {
-		// $this->url    = 'https://wetu.com/API/Pins/';
-		// $this->url_qs = 'username=' . $this->api_username . '&password=' . $this->api_password;
-		// } elseif ( false !== $this->api_key ) {
-			$this->url    = 'https://wetu.com/API/Pins/' . $this->api_key;
-			$this->url_qs = 'all=include';
-		// }
+		$this->url    = 'https://wetu.com/API/Pins/' . $this->api_key;
+		$this->url_qs = 'all=include';
 
 		$temp_options = get_option( '_lsx-to_settings', false );
 
@@ -446,7 +440,6 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				$return = $this->import_row( $adata, $wetu_id, $post_id, $team_members, $content, $safari_brands );
 				$this->format_completed_row( $return );
 				$this->remove_from_queue( $return );
-				$this->cleanup_posts();
 			} else {
 				$this->format_error( esc_html__( 'There was a problem importing your accommodation, please try refreshing the page.', 'lsx-wetu-importer' ) );
 			}

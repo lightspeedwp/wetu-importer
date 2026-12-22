@@ -31,6 +31,12 @@
 - `10up/action-wordpress-plugin-deploy` is pinned to the commit for `2.3.0` instead of its moving `stable` branch, and the Sentry release workflow uses `getsentry/action-release` v3.9.2. The deploy workflow now declares a read-only `contents` token and does not persist checkout credentials.
 - Composer development dependencies updated: `phpunit/phpunit` 13.5.4, `nikic/php-parser` 5.10.0 and the `sebastian/*` packages.
 
+### Removed
+- Unused files, the `LSX_WETU_Importer_Banner_Integration` class and unused public properties. Check custom code that extends or calls the importer classes. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
+- Unused public methods `set_taxonomy()`, `selected()`, `cleanup_posts()` and `get_mobile_accommodation()`. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
+- `check_if_image_is_used()` and its calls when choosing tour images, because it never excluded an image. Custom versions of it no longer run. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
+- Unused `WETU_Automation` methods `get_current_tours()` and `clear_schedule()`. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
+
 ### Fixed
 - `wp wetu sync` printed tour titles with HTML entities, such as `&#8211;` for an en dash. It now prints them as plain text.
 - A tour sync started on its own, from **Retry** or `wp wetu sync --queue`, saved the tour's accommodation and destinations for an update that only the main sync scheduled, so with **Enable Sync** off they were never updated. The tour sync now schedules that update itself.
