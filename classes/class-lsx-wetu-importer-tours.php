@@ -445,8 +445,11 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 
 		// Create or update the post.
 		if ( false !== $id && '0' !== $id ) {
-			$post['ID']          = $id;
-			$post['post_status'] = 'publish';
+			$post['ID'] = $id;
+			// Keep the status an editor chose. Anything else, such as a tour in the trash, is published.
+			if ( ! in_array( get_post_status( $id ), array( 'draft', 'pending', 'private', 'future' ), true ) ) {
+				$post['post_status'] = 'publish';
+			}
 			$custom_titles_enabled = isset( $this->options ) && isset( $this->options['disable_tour_title'] ) && 'on' === $this->options['disable_tour_title'];
 			if ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) ) {
 				$post['post_title'] = $data['name'];
