@@ -32,7 +32,7 @@
 - Composer development dependencies updated: `phpunit/phpunit` 13.5.4, `nikic/php-parser` 5.10.0 and the `sebastian/*` packages.
 
 ### Removed
-- Unused files and code, including public methods and properties nothing in the plugin called. If your code extends or calls the importer classes, check it before updating. Imports and importer screens are unchanged.
+- Unused files and code, including public methods the plugin never needed. Check custom code that extends or calls the importer classes. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
 
 ### Fixed
 - `wp wetu sync` printed tour titles with HTML entities, such as `&#8211;` for an en dash. It now prints them as plain text.

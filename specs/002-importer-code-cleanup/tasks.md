@@ -91,7 +91,6 @@
 - [ ] T028 [US1] On a local or staging site, follow "Compare imports before and after" and "Check the screens" in specs/002-importer-code-cleanup/quickstart.md, and record the results in the pull request
   - Done with simulated WETU replies on two disposable sites (before: `572a9c4`): five screens, searches, first and repeat imports, saving settings, and `wp wetu sync` gave the same output and saved data. Search, sort, select all, add to list, import and clear worked in a browser on all three lists.
   - Still to do: import a real tour, accommodation and destination from WETU, and add the results to the pull request.
-  - T025: add the pull request link to the changelog entry once the pull request exists.
   - T026: three matches remain on purpose. `languages/` has source comments that are rebuilt with the translation files, `.codeclimate.yml` and `.scrutinizer.yml` exclude a `bin/` folder, and `unique_banner_image` is still read by the base class.
 
 **Checkpoint**: Pull request 1 can be reviewed and released on its own.
