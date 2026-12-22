@@ -239,7 +239,7 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 ### `process_ajax_search()` / `process_ajax_import()`
 
 - AJAX handlers bound to `wp_ajax_lsx_tour_importer` and `wp_ajax_lsx_import_items` respectively; each delegates to `$this->current_importer->process_ajax_search()`/`process_ajax_import()` then calls `die()`.
-- Only for signed-in users. Each importer's handler starts with `check_ajax_access()` (`LSX_WETU_Importer_Ajax`), which checks the `lsx_wetu_ajax_action` nonce and the `import` capability, and answers 403 otherwise.
+- Only for signed-in users. Each importer's handler starts by checking the `lsx_wetu_ajax_action` nonce and, with `require_import_permission()` (`LSX_WETU_Importer_Ajax`), the `import` capability. It answers 403 otherwise.
 
 ### `format_completed_row( $response )` / `format_error( $response )`
 
@@ -332,7 +332,7 @@ The importers share code through three traits that this class uses. Unit tests c
 
 ### `LSX_WETU_Importer_Ajax` (`trait-lsx-wetu-importer-ajax.php`)
 
-- `check_ajax_access()` stops an AJAX request with a 403 unless it has the importer screen's nonce and the user has the `import` capability.
+- `require_import_permission()` stops an AJAX request with a 403 unless the user has the `import` capability.
 
 ### `LSX_WETU_Importer_Images` (`trait-lsx-wetu-importer-images.php`)
 

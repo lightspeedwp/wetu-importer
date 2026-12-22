@@ -302,7 +302,8 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	 */
 	public function process_ajax_search() {
 		$return = false;
-		$this->check_ajax_access();
+		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
+		$this->require_import_permission();
 
 		if ( isset( $_POST['action'] ) && 'lsx_tour_importer' === $_POST['action'] && isset( $_POST['type'] ) && $_POST['type'] === $this->tab_slug ) {
 			$tours = get_transient( 'lsx_ti_tours' );
@@ -473,7 +474,8 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	 */
 	public function process_ajax_import( $force = false ) {
 		$return = false;
-		$this->check_ajax_access();
+		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
+		$this->require_import_permission();
 		if ( isset( $_POST['action'] ) && 'lsx_import_items' === $_POST['action'] && isset( $_POST['type'] ) && $_POST['type'] === $this->tab_slug && isset( $_POST['wetu_id'] ) ) {
 
 			$wetu_id = sanitize_text_field( $_POST['wetu_id'] );
