@@ -47,7 +47,7 @@ Private. Prints one settings row with a checkbox, for every checkbox except **En
 
 Handles submission of the settings form. Validates the nonce, then iterates over every key in `$this->defaults` and, for each, sanitizes the corresponding `$_POST` value (defaulting to an empty string for unchecked checkboxes/missing fields) before saving the complete settings array.
 - Executed on `admin_init` (registered in the constructor).
-- **Security gap:** Verifies the nonce via `wp_verify_nonce( $_POST['lsx_wetu_importer_save_options'], 'lsx_wetu_importer_save' )` and exits early if it is missing/invalid, but never calls `current_user_can()` before saving. A valid nonce proves the request came from the plugin's own form, not that the requesting user is authorized to change settings — a capability check (e.g. `manage_options`) should run before `update_option()` is reached. See [Known Issues](known-issues.md).
+- Does nothing unless the form's nonce is valid, and answers 403 unless the user has the `manage_options` capability.
 - **Side effects:**
   - Sanitizes each field with `sanitize_text_field()`.
   - `update_option( 'lsx_wetu_importer_settings', $data_to_save )` — persists the entire settings array as a single WordPress option (full overwrite each save, ensuring unchecked checkboxes are correctly cleared to `''`).
