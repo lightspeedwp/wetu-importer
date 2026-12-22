@@ -112,6 +112,65 @@ class WETU_CLI {
 	}
 
 	/**
+	 * Queue a name lookup for every accommodation and destination whose title
+	 * is still a placeholder: empty, or only its own WETU ID. Tour imports
+	 * create these. Each one gets its WETU name a few seconds later, from the
+	 * background title job. Titles anyone has changed are not touched.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--post_type=<post_type>]
+	 * : Only look at this post type.
+	 * ---
+	 * options:
+	 *   - accommodation
+	 *   - destination
+	 * ---
+	 *
+	 * [--dry-run]
+	 * : List the posts without queuing anything.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     # See which posts would be fixed.
+	 *     $ wp wetu fix-titles --dry-run
+	 *
+	 *     # Queue all of them.
+	 *     $ wp wetu fix-titles
+	 *     Success: Queued 12 of 12 posts. Titles update over the next 34 seconds; posts already queued were left as they are.
+	 *
+	 * @subcommand fix-titles
+	 * @when after_wp_load
+	 *
+	 * @param string[]             $args       Unused.
+	 * @param array<string, mixed> $assoc_args The flags.
+	 * @return void
+	 */
+	public function fix_titles( $args, $assoc_args ) {
+		$post_types = ! empty( $assoc_args['post_type'] ) ? array( $assoc_args['post_type'] ) : WETU_Placeholder_Titles::POST_TYPES;
+		$posts      = WETU_Placeholder_Titles::find( $post_types );
+
+		if ( empty( $posts ) ) {
+			\WP_CLI::success( 'No placeholder titles found.' );
+			return;
+		}
+
+		\WP_CLI\Utils\format_items( 'table', $posts, array( 'ID', 'post_title', 'wetu_id' ) );
+
+		if ( ! empty( $assoc_args['dry-run'] ) ) {
+			\WP_CLI::success( sprintf( '%d posts have a placeholder title. Nothing was queued.', count( $posts ) ) );
+			return;
+		}
+
+		if ( ! function_exists( 'as_schedule_single_action' ) ) {
+			\WP_CLI::error( 'Action Scheduler is not available, so the title jobs cannot be queued.' );
+		}
+
+		$queued = WETU_Placeholder_Titles::schedule_many( wp_list_pluck( $posts, 'ID' ) );
+		\WP_CLI::success( sprintf( 'Queued %d of %d posts. Titles update over the next %d seconds; posts already queued were left as they are.', $queued, count( $posts ), WETU_Placeholder_Titles::DELAY + ( 2 * count( $posts ) ) ) );
+	}
+
+	/**
 	 * Turn the arguments into the tours to sync, stopping on a bad one.
 	 *
 	 * @param string[]        $args       Tour post IDs, WETU IDs or links.

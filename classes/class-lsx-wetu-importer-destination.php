@@ -74,8 +74,8 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 		$this->url_qs = 'all=include';
 		$temp_options = get_option( '_lsx-to_settings', false );
 
-		if ( false !== $temp_options && isset( $temp_options[ $this->plugin_slug ] ) && ! empty( $temp_options[ $this->plugin_slug ] ) ) {
-			$this->options = $temp_options[ $this->plugin_slug ];
+		if ( false !== $temp_options && isset( $temp_options[ $this->plugin_slug ] ) ) {
+			$this->options = lsx_wetu_merge_legacy_options( $this->options, $temp_options[ $this->plugin_slug ] );
 		}
 
 		$destination_options = get_option( 'lsx_wetu_importer_destination_settings', false );
@@ -553,7 +553,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 					$post['post_title'] = $data[0]['name'];
 					$post['post_name']  = wp_unique_post_slug( sanitize_title( $data[0]['name'] ), $id, 'draft', 'destination', 0 );
 				}
-				$post['post_status'] = 'publish';
+				$post['post_status'] = lsx_wetu_get_synced_post_status( $id );
 
 				$id        = wp_update_post( $post );
 				$prev_date = get_post_meta( $id, 'lsx_wetu_modified_date', true );

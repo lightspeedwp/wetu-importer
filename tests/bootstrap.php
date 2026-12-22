@@ -54,6 +54,8 @@ if ( ! function_exists( 'attachment_url_to_postid' ) ) {
 // The stand-in uses the real image trait, so the image import and image-usage
 // code runs unmodified against the fake tables in tests/support.
 require_once __DIR__ . '/support/fake-wordpress.php';
+require_once dirname( __DIR__ ) . '/includes/helpers.php';
+require_once dirname( __DIR__ ) . '/classes/class-wetu-placeholder-titles.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
 
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
@@ -70,3 +72,4 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-tours.php';
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-accommodation.php';
+require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-destination.php';

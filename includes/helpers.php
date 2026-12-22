@@ -109,3 +109,33 @@ function lsx_wetu_get_tour_count( $post_type = '' ) {
 	}
 	return $count;
 }
+
+/**
+ * Uses the legacy "_lsx-to_settings" entry only when the Settings screen has
+ * never saved anything. Merging key by key would bring back a stale "on",
+ * because an unticked checkbox is not saved at all.
+ *
+ * @param array|false $options Settings from lsx_wetu_importer_settings.
+ * @param array|false $legacy  The plugin's entry in _lsx-to_settings.
+ * @return array|false
+ */
+function lsx_wetu_merge_legacy_options( $options, $legacy ) {
+	if ( empty( $legacy ) || ! is_array( $legacy ) ) {
+		return $options;
+	}
+	if ( empty( $options ) || ! is_array( $options ) ) {
+		return $legacy;
+	}
+	return $options;
+}
+
+/**
+ * The status an existing post gets when it is synced. A sync publishes the post,
+ * except that a private one stays private.
+ *
+ * @param int $post_id Post ID.
+ * @return string
+ */
+function lsx_wetu_get_synced_post_status( $post_id ) {
+	return 'private' === get_post_status( $post_id ) ? 'private' : 'publish';
+}
