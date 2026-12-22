@@ -39,6 +39,7 @@ trait Test_Records_Import_Steps {
 	public function set_facilities( ...$args ) { $this->steps[] = array( __FUNCTION__, $args ); }
 	public function set_travel_info( ...$args ) { $this->steps[] = array( __FUNCTION__, $args ); }
 	public function set_continent( ...$args ) { $this->steps[] = array( __FUNCTION__, $args ); }
+	public function check_for_parent( $data = array(), $id = 0 ) { $this->steps[] = array( __FUNCTION__, array( $data, $id ) ); return false; }
 	public function set_featured_image( ...$args ) { $this->steps[] = array( __FUNCTION__, $args ); }
 	public function set_banner_image( ...$args ) { $this->steps[] = array( __FUNCTION__, $args ); }
 	public function create_main_gallery( ...$args ) { $this->steps[] = array( __FUNCTION__, $args ); }
@@ -63,7 +64,7 @@ class Test_Import_Steps extends PHPUnit\Framework\TestCase {
 	const OPTIONS = array(
 		'tour'          => array( 'title', 'description', 'price', 'duration', 'group_size', 'category', 'start_end_point', 'itineraries', 'map' ),
 		'accommodation' => array( 'title', 'description', 'excerpt', 'destination', 'category', 'rooms', 'rating', 'checkin', 'spoken_languages', 'friendly', 'special_interests', 'videos', 'facilities', 'featured_image', 'banner_image', 'gallery' ),
-		'destination'   => array( 'title', 'description', 'strip_tags', 'videos', 'electricity', 'cuisine', 'banking', 'transport', 'dress', 'climate', 'health', 'safety', 'visa', 'additional_info', 'featured_image', 'banner_image', 'gallery', 'continent' ),
+		'destination'   => array( 'title', 'description', 'strip_tags', 'videos', 'electricity', 'cuisine', 'banking', 'transport', 'dress', 'climate', 'health', 'safety', 'visa', 'additional_info', 'featured_image', 'banner_image', 'gallery', 'continent', 'country' ),
 	);
 
 	protected function setUp(): void {

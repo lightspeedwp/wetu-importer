@@ -313,7 +313,13 @@
             "set_map_data( data, id, 9 )",
             "set_continent( data, id )"
         ],
+        "only country": [
+            "check_for_parent( data, id )",
+            "find_attachments( id )",
+            "set_map_data( data, id, 9 )"
+        ],
         "all": [
+            "check_for_parent( data, id )",
             "find_attachments( id )",
             "set_map_data( data, id, 9 )",
             "set_video_data( data, id )",
@@ -334,6 +340,7 @@
             "set_continent( data, id )"
         ],
         "all, team and brand": [
+            "check_for_parent( data, id )",
             "find_attachments( id )",
             "set_team_member( id, [\"7\"] )",
             "set_map_data( data, id, 9 )",
@@ -355,6 +362,7 @@
             "set_continent( data, id )"
         ],
         "all, new post": [
+            "check_for_parent( data, \"0\" )",
             "find_attachments( id )",
             "set_map_data( data, id, 9 )",
             "set_video_data( data, id )",
