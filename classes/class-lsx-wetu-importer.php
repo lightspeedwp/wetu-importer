@@ -1026,10 +1026,13 @@ class LSX_WETU_Importer {
 		// Initialise the filesystem.
 		WP_Filesystem();
 
-		$tmp   = tempnam( '/tmp', 'FOO' );
 		$image = wp_remote_get( $url );
 		if ( ! is_wp_error( $image ) && ! empty( $image ) && isset( $image['response'] ) && isset( $image['response']['code'] ) && 200 === $image['response']['code'] ) {
-			$wp_filesystem->put_contents( $tmp, $image['body'] );
+			$tmp = $this->save_temp_image( $url, $image['body'] );
+			if ( is_wp_error( $tmp ) ) {
+				return $tmp;
+			}
+
 			$wp_filesystem->chmod( $tmp, FS_CHMOD_FILE );
 
 			preg_match( '/[^\?]+\.(tif|TIFF|jpg|JPG|jpe|JPE|jpeg|JPEG|gif|GIF|png|PNG|pdf|PDF|bmp|BMP)/', $url, $matches );    // fix file filename for query strings

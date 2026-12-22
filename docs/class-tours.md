@@ -75,7 +75,7 @@ Ensures the `destination_to_tour` postmeta entries on a tour are de-duplicated a
 #### `import_row( $data, $wetu_id, $id = 0, $team_members = false, $importable_content = array(), $old1 = false, $old2 = false )`
 
 The core mapping function that converts a decoded Wetu Itinerary API JSON payload into a WordPress `tour` post — creating a new post or updating an existing one, setting title/content (respecting the "disable custom title/description" settings), and delegating to specialized setters for reference number, team member, price, duration, group size, travel-style taxonomy terms, start/end destination points, itinerary day processing, and map data — based on which content types were selected for import.
-- Params: `$data` (array, decoded JSON), `$wetu_id` (string), `$id` (int/string, default `0` — `0` means "create new"), `$team_members` (array|false), `$importable_content` (array of selected content-type keys), `$old1`/`$old2` (unused legacy parameters).
+- Params: `$data` (array, decoded JSON), `$wetu_id` (string), `$id` (int/string, default `0` — `0` means "create new"), `$team_members` (array|false), `$importable_content` (array of selected content-type keys, or `false` when no boxes are ticked), `$old1`/`$old2` (unused legacy parameters).
 - **Side effects:**
   - `wp_update_post()` for existing posts or `wp_insert_post()` for new ones (status forced to `publish`).
   - For new posts: `add_post_meta( $id, 'lsx_wetu_id', $wetu_id )` and `add_post_meta( $id, 'lsx_wetu_modified_date', strtotime(...) )`.
