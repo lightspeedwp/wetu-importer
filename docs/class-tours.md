@@ -42,8 +42,8 @@ Renders the small "Refresh" form that lets an admin choose between "Personal" an
 
 #### `find_current_tours()`
 
-Queries the database directly for all published `tour` posts that have a `lsx_wetu_id` postmeta value, returning them keyed by lower-cased Wetu identifier. Used to detect whether a Wetu search result already corresponds to an existing local post.
-- **Side effects:** Direct `$wpdb->get_results()` SQL query (`SELECT` only, limited to 500 rows) joining `wp_postmeta` and `wp_posts`.
+Queries the database directly for all published and draft `tour` posts that have a `lsx_wetu_id` postmeta value, returning them keyed by lower-cased Wetu identifier. Used to detect whether a Wetu search result already corresponds to an existing local post.
+- **Side effects:** Direct `$wpdb->get_results()` SQL query (`SELECT` only) joining `wp_postmeta` and `wp_posts`.
 
 #### `process_ajax_search()`
 
@@ -88,6 +88,7 @@ Iterates over each "leg" of a tour's itinerary (`$data['legs']`), builds a per-d
 - **Hooks:** Fires action `lsx_wetu_itinerary_complete` (with `$id`) after all legs are processed.
 - **Side effects:**
   - Calls `get_current_itinerary_images( $id )` to preserve existing per-day featured images unless "replace_itinerary_images" is selected.
+  - Days keep their saved description, included, excluded, basis, accommodation and destination when that box is unticked. A saved day matches by the day numbers in its title, else by its start day.
   - `delete_post_meta( $id, 'itinerary' )` (always, to fully rebuild the itinerary repeater meta).
   - `delete_post_meta( $id, 'destination_to_tour' )` if `destination` is in `$importable_content`.
   - `delete_post_meta( $id, 'accommodation_to_tour' )` if `accommodation` is in `$importable_content`.

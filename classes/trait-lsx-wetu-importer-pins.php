@@ -97,10 +97,19 @@ trait LSX_WETU_Importer_Pins {
 	 */
 	protected function import_requested_pin( $type, $error ) {
 		$request = $this->read_import_request( $type );
-		if ( false === $request ) {
-			return;
+		if ( false !== $request ) {
+			\lsx\wetu_importer\classes\WPML_Compat::run_in_language( $request['post_id'], fn() => $this->fetch_and_import_pin( $request, $error ) );
 		}
+	}
 
+	/**
+	 * Fetches and imports the pin of an import request.
+	 *
+	 * @param array  $request The request, as read_import_request() gives it.
+	 * @param string $error   What to tell the user when WETU doesn't send the item.
+	 * @return void
+	 */
+	private function fetch_and_import_pin( array $request, $error ) {
 		$url  = apply_filters( 'lsx_wetu_language', $this->url . '/Get?' . $this->url_qs . '&ids=' . $request['wetu_id'] );
 		$data = $this->fetch_from_wetu( $url );
 		if ( false === $data ) {
@@ -142,6 +151,7 @@ trait LSX_WETU_Importer_Pins {
 			if ( false !== $id ) {
 				add_post_meta( $id, 'lsx_wetu_id', $wetu_id );
 				add_post_meta( $id, 'lsx_wetu_modified_date', $modified );
+				\lsx\wetu_importer\classes\WPML_Compat::register_post( $id, $wetu_id, true );
 			}
 			return $id;
 		}
@@ -150,6 +160,7 @@ trait LSX_WETU_Importer_Pins {
 		$post['post_status'] = lsx_wetu_get_synced_post_status( $id );
 		$id                  = wp_update_post( $post );
 		update_post_meta( $id, 'lsx_wetu_modified_date', $modified, get_post_meta( $id, 'lsx_wetu_modified_date', true ) );
+		\lsx\wetu_importer\classes\WPML_Compat::register_post( $id, $wetu_id, false );
 
 		return $id;
 	}
