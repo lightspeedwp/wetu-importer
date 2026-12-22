@@ -187,16 +187,6 @@ class WETU_Automation {
 	}
 
 	/**
-	 * Remove the main sync from WP-Cron, on plugin deactivation.
-	 *
-	 * @return void
-	 */
-	public static function clear_schedule() {
-		wp_clear_scheduled_hook( self::MASTER_HOOK );
-		delete_option( self::SCHEDULE_OPTION );
-	}
-
-	/**
 	 * The main sync: compare the site's tours with WETU's and queue the work.
 	 *
 	 * @return bool Whether the sync ran.
@@ -332,21 +322,6 @@ class WETU_Automation {
 			);
 		}
 
-		return $tours;
-	}
-
-	/**
-	 * Gets the current published tours with a WETU ID.
-	 *
-	 * @return int[]
-	 */
-	public function get_current_tours() {
-		$tours = array();
-		foreach ( $this->get_site_tours() as $tour ) {
-			if ( 'publish' === $tour['post_status'] ) {
-				$tours[] = $tour['id'];
-			}
-		}
 		return $tours;
 	}
 
