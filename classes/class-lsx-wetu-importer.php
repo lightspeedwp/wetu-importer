@@ -359,8 +359,6 @@ class LSX_WETU_Importer {
 	 * Registers the admin page which will house the importer form.
 	 */
 	public function register_importer_page() {
-		//add_submenu_page( 'tools.php', esc_html__( 'WETU Importer', 'tour-operator' ), esc_html__( 'WETU Importer', 'tour-operator' ), 'manage_options', 'lsx-wetu-importer', array( $this, 'display_page' ) );
-
 		register_importer(
 			'lsx-wetu-importer', // A unique slug for your importer.
 			'Wetu Content Importer', // The name of the importer as it appears on the Tools -> Import page.
@@ -975,8 +973,6 @@ class LSX_WETU_Importer {
 
 			if ( ! empty( $this->gallery_meta ) ) {
 				delete_post_meta( $id, 'gallery' );
-				//$this->gallery_meta = array_unique( $this->gallery_meta );
-
 				add_post_meta( $id, 'gallery', $this->gallery_meta, true );
 			}
 		}
@@ -1276,7 +1272,6 @@ class LSX_WETU_Importer {
 
 				if ( false !== $country_wetu_id ) {
 					$country_id = $this->set_country( $country_wetu_id, $id );
-					// $this->destination_images[ $id ][] = array( $id, $country_wetu_id );
 				}
 			} else {
 				$destination_json = wp_remote_get( 'https://wetu.com/API/Pins/' . $this->api_key . '/Get?ids=' . $day['destination_content_entity_id'] );

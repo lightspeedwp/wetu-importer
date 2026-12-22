@@ -78,14 +78,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	public function set_variables() {
 		parent::set_variables();
 
-		// ** This request only works with API KEY **
-		// if ( false !== $this->api_username && false !== $this->api_password ) {
-		// $this->url    = 'https://wetu.com/API/Pins/';
-		// $this->url_qs = 'username=' . $this->api_username . '&password=' . $this->api_password;
-		// } elseif ( false !== $this->api_key ) {
-			$this->url    = 'https://wetu.com/API/Pins/' . $this->api_key;
-			$this->url_qs = 'all=include';
-		// }
+		$this->url    = 'https://wetu.com/API/Pins/' . $this->api_key;
+		$this->url_qs = 'all=include';
 
 		$temp_options = get_option( '_lsx-to_settings', false );
 

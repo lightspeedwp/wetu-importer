@@ -344,10 +344,6 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 					$current_tours = $this->find_current_tours();
 
 					foreach ( $tours as $row_key => $row ) {
-						/*if ( isset( $row['is_disabled'] ) && true === $row['is_disabled'] ) {
-							continue;
-						}*/
-
 						// If this is a current tour, add its ID to the row.
 						$row['post_id']    = 0;
 						$row['post_title'] = $row['name'];
@@ -1265,11 +1261,6 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 		if ( is_array( $data[0]['content']['images'] ) && ! empty( $data[0]['content']['images'] ) ) {
 
 			foreach ( $data[0]['content']['images'] as $v ) {
-				/*
-				print_r('<pre>');
-				print_r( $v );
-				print_r('</pre>');*/
-
 				if ( true === $image_set || 0 === $counter ) {
 					$counter++;
 					continue;
