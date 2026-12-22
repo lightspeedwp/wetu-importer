@@ -388,7 +388,6 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 		} else {
 			echo esc_attr( 'None found' );
 		}
-		die();
 	}
 
 	/**
@@ -439,7 +438,6 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 				$this->format_error( esc_html__( 'There was a problem importing your destination, please try refreshing the page.', 'lsx-wetu-importer' ) );
 			}
 		}
-		die();
 	}
 
 	/**

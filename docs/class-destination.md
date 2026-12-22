@@ -40,7 +40,7 @@
 
 - **Visibility:** public, non-static.
 - **Description:** AJAX handler (action `lsx_tour_importer`, type `destination`) mirroring the accommodation version: either filters already-imported destination posts by status/queue membership (via `find_current_accommodation( 'destination' )`), or performs a live WETU search (`/Search/{keywords}/?all=include`), restricting results to `type` of `Destination` or `Area`. Builds and prints HTML rows via `format_row()`.
-- **Side effects:** Remote GET to WETU search endpoint. Reads `$_POST['keyword']`/`$_POST['type']`. Outputs via `print_r()`/`esc_attr()` and `die()`. No DB writes.
+- **Side effects:** Remote GET to WETU search endpoint. Reads `$_POST['keyword']`/`$_POST['type']`. Outputs via `print_r()`/`esc_attr()`. The base class ends the request. No DB writes.
 
 #### Shared list and queue methods
 

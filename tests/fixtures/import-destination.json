@@ -1,0 +1,1039 @@
+{
+    "new, all boxes, team and brand": {
+        "printed": [
+            "<li class=\"post-101\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=101\" target=\"_blank\"> WETU destination"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "",
+                "post_parent": 0,
+                "post_status": "draft",
+                "post_title": "Pin 900",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "900"
+                    ],
+                    "_to_destination": [
+                        "0"
+                    ]
+                }
+            },
+            "post 101": {
+                "post_content": "<p>General <b>description</b></p>",
+                "post_name": "wetu-destination",
+                "post_parent": 100,
+                "post_status": "publish",
+                "post_title": "WETU destination",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "501"
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "team_to_destination": [
+                        "7",
+                        "8"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ],
+                    "videos": [
+                        [
+                            {
+                                "title": "Video",
+                                "description": "About",
+                                "url": "https://youtu.be/1",
+                                "thumbnail": ""
+                            },
+                            {
+                                "url": "https://youtu.be/2",
+                                "thumbnail": ""
+                            }
+                        ]
+                    ],
+                    "electricity": [
+                        "<p>About electricity</p>"
+                    ],
+                    "cuisine": [
+                        "<p>About cuisine</p>"
+                    ],
+                    "banking": [
+                        "<p>About banking</p>"
+                    ],
+                    "transport": [
+                        "<p>About transport</p>"
+                    ],
+                    "dress": [
+                        "<p>About dress</p>"
+                    ],
+                    "climate": [
+                        "<p>About climate</p>"
+                    ],
+                    "health": [
+                        "<p>About health</p>"
+                    ],
+                    "safety": [
+                        "<p>About safety</p>"
+                    ],
+                    "visa": [
+                        "<p>About visa</p>"
+                    ],
+                    "additional_info": [
+                        "<p>About additional_info</p>"
+                    ],
+                    "_thumbnail_id": [
+                        "102"
+                    ],
+                    "image_group": [
+                        {
+                            "banner_image": {
+                                "cmb-field-0": 103
+                            }
+                        }
+                    ],
+                    "gallery": [
+                        {
+                            "104": "https://example.test/uploads/104.jpg",
+                            "105": "https://example.test/uploads/105.jpg"
+                        }
+                    ]
+                }
+            },
+            "post 102": {
+                "guid": "https://wetu.com/ImageHandler/h800x600/1/destination%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 101,
+                "post_title": "destination%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 1.jpg"
+                    ]
+                }
+            },
+            "post 103": {
+                "guid": "https://wetu.com/ImageHandler/c1920x600/1/destination%202.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 2",
+                "post_parent": 101,
+                "post_title": "destination%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 2.jpg"
+                    ]
+                }
+            },
+            "post 104": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/destination%203.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 3",
+                "post_parent": 101,
+                "post_title": "destination%203",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 3.jpg"
+                    ]
+                }
+            },
+            "post 105": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/destination%204.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 4",
+                "post_parent": 101,
+                "post_title": "destination%204",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 4.jpg"
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            },
+            "lsx_wetu_importer_destination_settings": [
+                "title",
+                "description",
+                "gallery",
+                "location",
+                "videos",
+                "country",
+                "continent",
+                "featured_image",
+                "banner_image",
+                "electricity",
+                "banking",
+                "cuisine",
+                "climate",
+                "transport",
+                "dress",
+                "health",
+                "safety",
+                "visa",
+                "additional_info"
+            ]
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=501",
+            "https://wetu.com/API/Pins/KEY/Get?ids=900"
+        ],
+        "jobs": []
+    },
+    "the same again": {
+        "printed": [
+            "<li class=\"post-101\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=101\" target=\"_blank\"> WETU destination"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "",
+                "post_parent": 0,
+                "post_status": "draft",
+                "post_title": "Pin 900",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "900"
+                    ],
+                    "_to_destination": [
+                        "0"
+                    ]
+                }
+            },
+            "post 101": {
+                "post_content": "<p>General <b>description</b></p>",
+                "post_name": "wetu-destination",
+                "post_parent": "100",
+                "post_status": "publish",
+                "post_title": "WETU destination",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "501"
+                    ],
+                    "team_to_destination": [
+                        "7",
+                        "8"
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ],
+                    "videos": [
+                        [
+                            {
+                                "title": "Video",
+                                "description": "About",
+                                "url": "https://youtu.be/1",
+                                "thumbnail": ""
+                            },
+                            {
+                                "url": "https://youtu.be/2",
+                                "thumbnail": ""
+                            }
+                        ]
+                    ],
+                    "electricity": [
+                        "<p>About electricity</p>"
+                    ],
+                    "cuisine": [
+                        "<p>About cuisine</p>"
+                    ],
+                    "banking": [
+                        "<p>About banking</p>"
+                    ],
+                    "transport": [
+                        "<p>About transport</p>"
+                    ],
+                    "dress": [
+                        "<p>About dress</p>"
+                    ],
+                    "climate": [
+                        "<p>About climate</p>"
+                    ],
+                    "health": [
+                        "<p>About health</p>"
+                    ],
+                    "safety": [
+                        "<p>About safety</p>"
+                    ],
+                    "visa": [
+                        "<p>About visa</p>"
+                    ],
+                    "additional_info": [
+                        "<p>About additional_info</p>"
+                    ],
+                    "_thumbnail_id": [
+                        "106"
+                    ],
+                    "image_group": [
+                        {
+                            "banner_image": {
+                                "cmb-field-0": 107
+                            }
+                        }
+                    ],
+                    "gallery": [
+                        {
+                            "108": "https://example.test/uploads/108.jpg",
+                            "109": "https://example.test/uploads/109.jpg"
+                        }
+                    ]
+                }
+            },
+            "post 102": {
+                "guid": "https://wetu.com/ImageHandler/h800x600/1/destination%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 101,
+                "post_title": "destination%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 1.jpg"
+                    ]
+                }
+            },
+            "post 103": {
+                "guid": "https://wetu.com/ImageHandler/c1920x600/1/destination%202.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 2",
+                "post_parent": 101,
+                "post_title": "destination%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 2.jpg"
+                    ]
+                }
+            },
+            "post 104": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/destination%203.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 3",
+                "post_parent": 101,
+                "post_title": "destination%203",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 3.jpg"
+                    ]
+                }
+            },
+            "post 105": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/destination%204.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 4",
+                "post_parent": 101,
+                "post_title": "destination%204",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 4.jpg"
+                    ]
+                }
+            },
+            "post 106": {
+                "guid": "https://wetu.com/ImageHandler/h800x600/1/destination%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 101,
+                "post_title": "destination%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 1.jpg"
+                    ]
+                }
+            },
+            "post 107": {
+                "guid": "https://wetu.com/ImageHandler/c1920x600/1/destination%202.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 2",
+                "post_parent": 101,
+                "post_title": "destination%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 2.jpg"
+                    ]
+                }
+            },
+            "post 108": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/destination%203.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 3",
+                "post_parent": 101,
+                "post_title": "destination%203",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 3.jpg"
+                    ]
+                }
+            },
+            "post 109": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/destination%204.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 4",
+                "post_parent": 101,
+                "post_title": "destination%204",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 4.jpg"
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            },
+            "lsx_wetu_importer_destination_settings": [
+                "title",
+                "description",
+                "gallery",
+                "location",
+                "videos",
+                "country",
+                "continent",
+                "featured_image",
+                "banner_image",
+                "electricity",
+                "banking",
+                "cuisine",
+                "climate",
+                "transport",
+                "dress",
+                "health",
+                "safety",
+                "visa",
+                "additional_info"
+            ]
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=501",
+            "https://wetu.com/API/Pins/KEY/Get?ids=900",
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=501"
+        ],
+        "jobs": []
+    },
+    "new, no boxes": {
+        "printed": [
+            "<li class=\"post-100\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=100\" target=\"_blank\"> WETU destination"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "",
+                "post_name": "wetu-destination",
+                "post_parent": 0,
+                "post_status": "publish",
+                "post_title": "WETU destination",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "501"
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            }
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=501"
+        ],
+        "jobs": []
+    },
+    "existing and queued, all boxes": {
+        "printed": [
+            "<li class=\"post-100\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=100\" target=\"_blank\"> WETU destination"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "<p>General <b>description</b></p>",
+                "post_name": "wetu-destination",
+                "post_parent": 101,
+                "post_status": "publish",
+                "post_title": "WETU destination",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "501"
+                    ],
+                    "price": [
+                        "1"
+                    ],
+                    "duration": [
+                        "2"
+                    ],
+                    "included": [
+                        "Edited"
+                    ],
+                    "rating": [
+                        "3"
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ],
+                    "videos": [
+                        [
+                            {
+                                "title": "Video",
+                                "description": "About",
+                                "url": "https://youtu.be/1",
+                                "thumbnail": ""
+                            },
+                            {
+                                "url": "https://youtu.be/2",
+                                "thumbnail": ""
+                            }
+                        ]
+                    ],
+                    "electricity": [
+                        "<p>About electricity</p>"
+                    ],
+                    "cuisine": [
+                        "<p>About cuisine</p>"
+                    ],
+                    "banking": [
+                        "<p>About banking</p>"
+                    ],
+                    "transport": [
+                        "<p>About transport</p>"
+                    ],
+                    "dress": [
+                        "<p>About dress</p>"
+                    ],
+                    "climate": [
+                        "<p>About climate</p>"
+                    ],
+                    "health": [
+                        "<p>About health</p>"
+                    ],
+                    "safety": [
+                        "<p>About safety</p>"
+                    ],
+                    "visa": [
+                        "<p>About visa</p>"
+                    ],
+                    "additional_info": [
+                        "<p>About additional_info</p>"
+                    ],
+                    "_thumbnail_id": [
+                        "102"
+                    ],
+                    "image_group": [
+                        {
+                            "banner_image": {
+                                "cmb-field-0": 103
+                            }
+                        }
+                    ],
+                    "gallery": [
+                        {
+                            "104": "https://example.test/uploads/104.jpg",
+                            "105": "https://example.test/uploads/105.jpg"
+                        }
+                    ]
+                }
+            },
+            "post 101": {
+                "post_content": "",
+                "post_parent": 0,
+                "post_status": "draft",
+                "post_title": "Pin 900",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "900"
+                    ]
+                }
+            },
+            "post 102": {
+                "guid": "https://wetu.com/ImageHandler/h800x600/1/destination%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 100,
+                "post_title": "destination%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 1.jpg"
+                    ]
+                }
+            },
+            "post 103": {
+                "guid": "https://wetu.com/ImageHandler/c1920x600/1/destination%202.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 2",
+                "post_parent": 100,
+                "post_title": "destination%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 2.jpg"
+                    ]
+                }
+            },
+            "post 104": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/destination%203.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 3",
+                "post_parent": 100,
+                "post_title": "destination%203",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 3.jpg"
+                    ]
+                }
+            },
+            "post 105": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/destination%204.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 4",
+                "post_parent": 100,
+                "post_title": "destination%204",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 4.jpg"
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            },
+            "lsx_wetu_importer_destination_settings": [
+                "title",
+                "description",
+                "gallery",
+                "location",
+                "videos",
+                "country",
+                "continent",
+                "featured_image",
+                "banner_image",
+                "electricity",
+                "banking",
+                "cuisine",
+                "climate",
+                "transport",
+                "dress",
+                "health",
+                "safety",
+                "visa",
+                "additional_info"
+            ],
+            "lsx_wetu_importer_que": {
+                "0": 5,
+                "2": 6
+            }
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=501",
+            "https://wetu.com/API/Pins/KEY/Get?ids=900"
+        ],
+        "jobs": []
+    },
+    "existing, no boxes": {
+        "printed": [
+            "<li class=\"post-100\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=100\" target=\"_blank\"> WETU destination"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "Edited content",
+                "post_name": "wetu-destination",
+                "post_parent": 0,
+                "post_status": "publish",
+                "post_title": "WETU destination",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "501"
+                    ],
+                    "price": [
+                        "1"
+                    ],
+                    "duration": [
+                        "2"
+                    ],
+                    "included": [
+                        "Edited"
+                    ],
+                    "rating": [
+                        "3"
+                    ],
+                    "electricity": [
+                        "Edited"
+                    ],
+                    "videos": [
+                        [
+                            "old"
+                        ]
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            }
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=501"
+        ],
+        "jobs": []
+    },
+    "existing and private, only the description": {
+        "printed": [
+            "<li class=\"post-100\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=100\" target=\"_blank\"> WETU destination"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "<p>General <b>description</b></p>",
+                "post_name": "wetu-destination",
+                "post_parent": 0,
+                "post_status": "private",
+                "post_title": "WETU destination",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "501"
+                    ],
+                    "price": [
+                        "1"
+                    ],
+                    "duration": [
+                        "2"
+                    ],
+                    "included": [
+                        "Edited"
+                    ],
+                    "rating": [
+                        "3"
+                    ],
+                    "electricity": [
+                        "Edited"
+                    ],
+                    "videos": [
+                        [
+                            "old"
+                        ]
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            },
+            "lsx_wetu_importer_destination_settings": [
+                "description"
+            ]
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=501"
+        ],
+        "jobs": []
+    },
+    "custom titles and an image limit": {
+        "printed": [
+            "<li class=\"post-100\">",
+            "<span class=\"dashicons dashicons-yes\">",
+            "<a href=\"https://example.test/?p=100\" target=\"_blank\"> Edited title"
+        ],
+        "posts": {
+            "post 100": {
+                "post_content": "<p>General <b>description</b></p>",
+                "post_parent": 101,
+                "post_status": "publish",
+                "post_title": "Edited title",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "501"
+                    ],
+                    "price": [
+                        "1"
+                    ],
+                    "duration": [
+                        "2"
+                    ],
+                    "included": [
+                        "Edited"
+                    ],
+                    "rating": [
+                        "3"
+                    ],
+                    "lsx_wetu_modified_date": [
+                        "1770112800"
+                    ],
+                    "location": [
+                        {
+                            "address": "1 Road,  Town , Country",
+                            "latitude": "-24.6",
+                            "longitude": "31.5",
+                            "zoom": "9",
+                            "elevation": ""
+                        }
+                    ],
+                    "videos": [
+                        [
+                            {
+                                "title": "Video",
+                                "description": "About",
+                                "url": "https://youtu.be/1",
+                                "thumbnail": ""
+                            },
+                            {
+                                "url": "https://youtu.be/2",
+                                "thumbnail": ""
+                            }
+                        ]
+                    ],
+                    "electricity": [
+                        "<p>About electricity</p>"
+                    ],
+                    "cuisine": [
+                        "<p>About cuisine</p>"
+                    ],
+                    "banking": [
+                        "<p>About banking</p>"
+                    ],
+                    "transport": [
+                        "<p>About transport</p>"
+                    ],
+                    "dress": [
+                        "<p>About dress</p>"
+                    ],
+                    "climate": [
+                        "<p>About climate</p>"
+                    ],
+                    "health": [
+                        "<p>About health</p>"
+                    ],
+                    "safety": [
+                        "<p>About safety</p>"
+                    ],
+                    "visa": [
+                        "<p>About visa</p>"
+                    ],
+                    "additional_info": [
+                        "<p>About additional_info</p>"
+                    ],
+                    "_thumbnail_id": [
+                        "102"
+                    ],
+                    "image_group": [
+                        {
+                            "banner_image": {
+                                "cmb-field-0": 103
+                            }
+                        }
+                    ],
+                    "gallery": [
+                        {
+                            "104": "https://example.test/uploads/104.jpg",
+                            "105": "https://example.test/uploads/105.jpg"
+                        }
+                    ]
+                }
+            },
+            "post 101": {
+                "post_content": "",
+                "post_parent": 0,
+                "post_status": "draft",
+                "post_title": "Pin 900",
+                "post_type": "destination",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "900"
+                    ]
+                }
+            },
+            "post 102": {
+                "guid": "https://wetu.com/ImageHandler/h800x600/1/destination%201.jpg",
+                "post_content": "",
+                "post_excerpt": "Section",
+                "post_parent": 100,
+                "post_title": "destination%201",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 1.jpg"
+                    ]
+                }
+            },
+            "post 103": {
+                "guid": "https://wetu.com/ImageHandler/c1920x600/1/destination%202.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 2",
+                "post_parent": 100,
+                "post_title": "destination%202",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 2.jpg"
+                    ]
+                }
+            },
+            "post 104": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/destination%203.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 3",
+                "post_parent": 100,
+                "post_title": "destination%203",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 3.jpg"
+                    ]
+                }
+            },
+            "post 105": {
+                "guid": "https://wetu.com/ImageHandler/h1024x768/1/destination%204.jpg",
+                "post_content": "",
+                "post_excerpt": "destination 4",
+                "post_parent": 100,
+                "post_title": "destination%204",
+                "post_type": "attachment",
+                "meta": {
+                    "lsx_wetu_id": [
+                        "1/destination 4.jpg"
+                    ]
+                }
+            }
+        },
+        "options": {
+            "lsx_wetu_importer_settings": {
+                "disable_destination_title": "on",
+                "image_limit": "2",
+                "api_key": "KEY",
+                "image_replacing": "on",
+                "enable_tour_featured_random": ""
+            },
+            "lsx_wetu_importer_destination_settings": [
+                "description",
+                "gallery",
+                "location",
+                "videos",
+                "country",
+                "continent",
+                "featured_image",
+                "banner_image",
+                "electricity",
+                "banking",
+                "cuisine",
+                "climate",
+                "transport",
+                "dress",
+                "health",
+                "safety",
+                "visa",
+                "additional_info"
+            ]
+        },
+        "requests": [
+            "https://wetu.com/API/Pins/KEY/Get?all=include&ids=501",
+            "https://wetu.com/API/Pins/KEY/Get?ids=900"
+        ],
+        "jobs": []
+    }
+}

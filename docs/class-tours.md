@@ -48,7 +48,7 @@ Queries the database directly for all published `tour` posts that have a `lsx_we
 #### `process_ajax_search()`
 
 AJAX handler that searches the cached list of Wetu tours (stored in the `lsx_ti_tours` transient) against one or more keyword phrases (AND/OR logic) or against a post-status filter (`publish`, `pending`, `draft`, `import`), and prints back pre-rendered `<tr>` HTML rows for matches.
-- **Side effects:** Verifies the AJAX nonce and the `import` capability via `check_ajax_referer()` and `require_import_permission()`; reads the `lsx_ti_tours` transient; calls `find_current_tours()`; echoes raw HTML and terminates with `die()`.
+- **Side effects:** Verifies the AJAX nonce and the `import` capability via `check_ajax_referer()` and `require_import_permission()`; reads the `lsx_ti_tours` transient; calls `find_current_tours()`; echoes raw HTML. The base class ends the request.
 
 #### `format_row( $row = false, $row_key = '' )`
 

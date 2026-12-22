@@ -24,7 +24,7 @@ class Test_Image_Usage extends PHPUnit\Framework\TestCase {
 
 	protected function setUp(): void {
 		wetu_test_reset_store();
-		$this->importer = new LSX_WETU_Importer();
+		$this->importer = wetu_test_importer( LSX_WETU_Importer::class );
 		$this->post_id  = wetu_test_insert_post( 'accommodation' );
 		$this->image_id = wetu_test_insert_post( 'attachment', $this->post_id );
 		add_post_meta( $this->image_id, 'lsx_wetu_id', '123/lodge.jpg' );
