@@ -510,7 +510,6 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				$return = $this->import_row( $jdata, $wetu_id, $post_id, $team_members, $content );
 				$this->format_completed_row( $return );
 				$this->save_queue();
-				$this->cleanup_posts();
 				$this->attach_destination_images( $content );
 				$this->clean_attached_destinations( $return );
 			} else {

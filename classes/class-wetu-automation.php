@@ -615,7 +615,6 @@ class WETU_Automation {
 			}
 
 			$id = (int) $id;
-			$importer->cleanup_posts();
 			$importer->save_queue();
 			$this->schedule_linked_items();
 
@@ -790,7 +789,6 @@ class WETU_Automation {
 			$importable = WETU_Sync_Rules::apply_content_settings( $importable, $post_type, $this->get_options() );
 			$response   = $importer->import_row( $data, $wetu_id, $item_id, array(), $importable, array() );
 			$importer->remove_from_queue( $response );
-			$importer->cleanup_posts();
 
 			if ( ! is_numeric( $response ) || (int) $response <= 0 ) {
 				$this->set_status( $item_id, WETU_Sync_Rules::STATUS_FAILED, __( 'WordPress could not save the post.', 'lsx-wetu-importer' ) );
@@ -901,7 +899,6 @@ class WETU_Automation {
 				$importer                     = new \LSX_WETU_Importer_Tours();
 				$importer->destination_images = array( $item_id => $pins );
 				$importer->attach_destination_images( $missing );
-				$importer->cleanup_posts();
 				return true;
 			}
 
@@ -915,7 +912,6 @@ class WETU_Automation {
 
 			$importer = 'accommodation' === get_post_type( $item_id ) ? new \LSX_WETU_Importer_Accommodation() : new \LSX_WETU_Importer_Destination();
 			$importer->import_row( $data, $wetu_id, $item_id, array(), $missing, array() );
-			$importer->cleanup_posts();
 			return true;
 		} catch ( \Throwable $e ) {
 			$this->log( 'wetu_images_failed', $item_id . ': ' . $e->getMessage() );

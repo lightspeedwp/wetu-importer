@@ -108,13 +108,6 @@ class LSX_WETU_Importer {
 	public $gallery_meta = array();
 
 	/**
-	 * The post ids to clean up (make sure the connected items are only singular)
-	 *
-	 * @var      array()
-	 */
-	public $cleanup_posts = array();
-
-	/**
 	 * A post => parent relationship array.
 	 *
 	 * @var      array()
@@ -833,26 +826,6 @@ class LSX_WETU_Importer {
 		}
 	}
 
-	/**
-	 * Grabs the custom fields,  and resaves an array of unique items.
-	 */
-	public function cleanup_posts() {
-		if ( ! empty( $this->cleanup_posts ) ) {
-
-			foreach ( $this->cleanup_posts as $id => $key ) {
-				$prev_items = get_post_meta( $id, $key, false );
-				if ( is_array( $prev_items ) && ! empty( $prev_items ) ) {
-					$new_items  = array_unique( $prev_items );
-					delete_post_meta( $id, $key );
-	
-					foreach ( $new_items as $new_item ) {
-						add_post_meta( $id, $key, $new_item, false );
-					}
-				}
-			}
-		}
-	}
-
 	// TAXONOMY FUNCTIONS.
 
 	/**
@@ -1461,9 +1434,6 @@ class LSX_WETU_Importer {
 
 			// Save the item to display in the queue
 			$this->queue_item( $dest_id );
-
-			// Save the item to clean up the amount of connections.
-			//$this->cleanup_posts[ $dest_id ] = 'tour_to_destination';
 
 			// Add this relation info so we can make sure certain items are set as countries.
 			if ( 0 !== $country_id && false !== $country_id ) {

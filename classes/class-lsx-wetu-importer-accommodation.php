@@ -446,7 +446,6 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				$return = $this->import_row( $adata, $wetu_id, $post_id, $team_members, $content, $safari_brands );
 				$this->format_completed_row( $return );
 				$this->remove_from_queue( $return );
-				$this->cleanup_posts();
 			} else {
 				$this->format_error( esc_html__( 'There was a problem importing your accommodation, please try refreshing the page.', 'lsx-wetu-importer' ) );
 			}
