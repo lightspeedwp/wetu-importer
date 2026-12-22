@@ -131,6 +131,29 @@ trait LSX_WETU_Importer_Images {
 	}
 
 	/**
+	 * Saves a downloaded image in the site's temp folder. Some hosts don't let PHP write to /tmp.
+	 *
+	 * @param string $url      The image URL, used to name the file.
+	 * @param string $contents The image data.
+	 * @return string|WP_Error The path of the temporary file, or an error when it can't be saved.
+	 */
+	protected function save_temp_image( $url, $contents ) {
+		global $wp_filesystem;
+
+		$tmp = wp_tempnam( $url );
+		if ( ! $tmp ) {
+			return new WP_Error( 'wetu_temp_file', 'Could not create a temporary file for the image.' );
+		}
+
+		if ( ! $wp_filesystem->put_contents( $tmp, $contents ) ) {
+			wp_delete_file( $tmp );
+			return new WP_Error( 'wetu_temp_file', 'Could not save the image to a temporary file.' );
+		}
+
+		return $tmp;
+	}
+
+	/**
 	 * Attaches 1 image
 	 *
 	 * @param array|false $v              The WETU image data.

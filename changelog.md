@@ -38,6 +38,7 @@
 - Unused `WETU_Automation` methods `get_current_tours()` and `clear_schedule()`. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
 
 ### Fixed
+- Imports no longer stop with a fatal error on sites where PHP can't write to `/tmp`, such as WordPress Studio. If an image can't be saved, only that image is skipped. ([#261](https://github.com/lightspeedwp/wetu-importer/pull/261))
 - Newly downloaded WETU images now get a caption: the section name or, without one, the description. Images already on the site keep their captions. ([#261](https://github.com/lightspeedwp/wetu-importer/pull/261))
 - Importing a tour with no content boxes ticked no longer stops with a PHP error. ([#261](https://github.com/lightspeedwp/wetu-importer/pull/261))
 - `wp wetu sync` printed tour titles with HTML entities, such as `&#8211;` for an en dash. It now prints them as plain text.

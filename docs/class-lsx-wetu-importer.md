@@ -236,9 +236,10 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 ### `attach_external_image2( $url = null, $post_id = null, $thumb = null, $filename = null, $post_data = array() )`
 
 - `public function attach_external_image2( $url = null, $post_id = null, $thumb = null, $filename = null, $post_data = array() )`
-- Low-level media-sideload routine: downloads a remote image via `wp_remote_get()`, writes it to a temp file via the WP filesystem API, optionally renames it to a sanitized custom filename, and hands it to `media_handle_sideload()` to create the WordPress attachment with custom post data (title, parent, etc.).
-- **Side effects:** Network request (`wp_remote_get`); filesystem writes (`tempnam( '/tmp', 'FOO' )`, `$wp_filesystem->put_contents()`, `chmod()`, `move()`); creates a new attachment post via `media_handle_sideload()`; deletes the temp file (`wp_delete_file()`) on failure. Requires WP core admin includes (`file.php`, `media.php`, `image.php`) and initializes `WP_Filesystem()`.
-- **See [Known Issues](known-issues.md)** for the hardcoded `/tmp` path and unchecked `preg_match()` result.
+- Low-level media-sideload routine: downloads a remote image via `wp_remote_get()`, saves it in the site's temp folder with `save_temp_image()`, optionally renames it to a sanitized custom filename, and hands it to `media_handle_sideload()` to create the WordPress attachment with custom post data (title, parent, etc.).
+- **Side effects:** Network request (`wp_remote_get`); filesystem writes (`save_temp_image()`, `chmod()`, `move()`); creates a new attachment post via `media_handle_sideload()`; deletes the temp file (`wp_delete_file()`) on failure. Requires WP core admin includes (`file.php`, `media.php`, `image.php`) and initializes `WP_Filesystem()`.
+- Returns a `WP_Error` when the temp file can't be created or written; `attach_image()` then returns `false`, so only that image is skipped.
+- **See [Known Issues](known-issues.md)** for the unchecked `preg_match()` result.
 
 ### `process_ajax_search()` / `process_ajax_import()`
 
