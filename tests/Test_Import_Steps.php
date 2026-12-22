@@ -39,7 +39,7 @@ trait Test_Records_Import_Steps {
 	public function set_facilities( ...$args ) { $this->steps[] = array( __FUNCTION__, $args ); }
 	public function set_travel_info( ...$args ) { $this->steps[] = array( __FUNCTION__, $args ); }
 	public function set_continent( ...$args ) { $this->steps[] = array( __FUNCTION__, $args ); }
-	public function check_for_parent( $data = array(), $id = 0 ) { $this->steps[] = array( __FUNCTION__, array( $data, $id ) ); return false; }
+	public function check_for_parent( $data = array(), $id = 0 ) { $this->steps[] = array( __FUNCTION__, array( $data, $id ) ); return 55; }
 	public function set_featured_image( ...$args ) { $this->steps[] = array( __FUNCTION__, $args ); }
 	public function set_banner_image( ...$args ) { $this->steps[] = array( __FUNCTION__, $args ); }
 	public function create_main_gallery( ...$args ) { $this->steps[] = array( __FUNCTION__, $args ); }
@@ -164,6 +164,15 @@ class Test_Import_Steps extends PHPUnit\Framework\TestCase {
 			array( 'set_reference_number( data, id )', 'set_team_member( id, ["7"] )' ),
 			$this->steps( 'tour', false, array( 'team' => array( '7' ) ) )
 		);
+
+	public function test_a_destination_gets_its_parent_only_when_country_is_ticked() {
+		foreach ( array( false, true ) as $new ) {
+			$this->steps( 'destination', array( 'country' ), array( 'new' => $new ) );
+			$this->assertSame( 55, end( $GLOBALS['wetu_test_store']['posts'] )['post_parent'] );
+
+			$this->steps( 'destination', array( 'title' ), array( 'new' => $new ) );
+			$this->assertSame( 0, end( $GLOBALS['wetu_test_store']['posts'] )['post_parent'] );
+		}
 	}
 
 	public function test_the_order_of_the_selection_does_not_change_the_order_of_the_steps() {
