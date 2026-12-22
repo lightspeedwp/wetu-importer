@@ -11,7 +11,6 @@ Discovered while documenting the plugin's classes/functions. These are observati
 ## Security
 
 - **`LSX_WETU_Importer::attach_external_image2()`** doesn't validate that `preg_match()` found a file extension before using `$matches` — a malformed Wetu URL could trigger a PHP warning/fatal rather than failing gracefully.
-- **`LSX_WETU_Importer_Settings::save_options()`** ([class-settings.md](class-settings.md)) verifies the settings-form nonce but never calls `current_user_can()` before `update_option( 'lsx_wetu_importer_settings', ... )` — nonce validation alone is not an authorization check.
 
 ## Dead code / no-ops
 

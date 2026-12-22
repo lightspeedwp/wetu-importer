@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/trait-lsx-wetu-importer-ajax.php';
 require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
 require_once __DIR__ . '/trait-lsx-wetu-importer-import-steps.php';
 require_once __DIR__ . '/trait-lsx-wetu-importer-list-table.php';
@@ -22,6 +23,7 @@ require_once __DIR__ . '/trait-lsx-wetu-importer-list-table.php';
  */
 class LSX_WETU_Importer {
 
+	use LSX_WETU_Importer_Ajax;
 	use LSX_WETU_Importer_Images;
 	use LSX_WETU_Importer_Import_Steps;
 	use LSX_WETU_Importer_List_Table;
@@ -193,10 +195,7 @@ class LSX_WETU_Importer {
 
 		if ( 'default' !== $this->tab_slug ) {
 			add_action( 'wp_ajax_lsx_tour_importer', array( $this, 'process_ajax_search' ) );
-			add_action( 'wp_ajax_nopriv_lsx_tour_importer', array( $this, 'process_ajax_search' ) );
-
 			add_action( 'wp_ajax_lsx_import_items', array( $this, 'process_ajax_import' ) );
-			add_action( 'wp_ajax_nopriv_lsx_import_items', array( $this, 'process_ajax_import' ) );
 		}
 	}
 

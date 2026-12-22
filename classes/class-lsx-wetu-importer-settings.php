@@ -414,6 +414,9 @@ class LSX_WETU_Importer_Settings {
 		if ( ! isset( $_POST['lsx_wetu_importer_save_options'] ) || ! wp_verify_nonce( $_POST['lsx_wetu_importer_save_options'], 'lsx_wetu_importer_save' ) ) {
 			return;
 		}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to change these settings.', 'lsx-wetu-importer' ), '', array( 'response' => 403 ) );
+		}
 		$data_to_save = array();
 		foreach ( $this->defaults as $key => $field ) {
 			if ( isset( $_POST[ $key ] ) ) {
