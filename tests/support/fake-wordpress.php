@@ -272,6 +272,19 @@ if ( ! function_exists( 'get_post_type' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_post_status' ) ) {
+	function get_post_status( $post_id ) {
+		$post = $GLOBALS['wetu_test_store']['posts'][ (int) $post_id ] ?? null;
+		return $post ? ( $post['post_status'] ?? 'publish' ) : false;
+	}
+}
+
+if ( ! function_exists( 'post_type_exists' ) ) {
+	function post_type_exists( $post_type ) {
+		return false;
+	}
+}
+
 if ( ! function_exists( 'wp_get_post_parent_id' ) ) {
 	function wp_get_post_parent_id( $post_id ) {
 		$post = $GLOBALS['wetu_test_store']['posts'][ (int) $post_id ] ?? null;

@@ -128,3 +128,14 @@ function lsx_wetu_merge_legacy_options( $options, $legacy ) {
 	}
 	return $options;
 }
+
+/**
+ * The status an existing post gets when it is synced. A sync publishes the post,
+ * except that a private one stays private.
+ *
+ * @param int $post_id Post ID.
+ * @return string
+ */
+function lsx_wetu_get_synced_post_status( $post_id ) {
+	return 'private' === get_post_status( $post_id ) ? 'private' : 'publish';
+}

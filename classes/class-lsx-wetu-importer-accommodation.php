@@ -526,7 +526,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				$post['post_name']  = wp_unique_post_slug( sanitize_title( $data[0]['name'] ), $id, 'draft', 'accommodation', 0 );
 			}
 
-			$post['post_status'] = 'publish';
+			$post['post_status'] = lsx_wetu_get_synced_post_status( $id );
 
 			$id        = wp_update_post( $post );
 			$prev_date = get_post_meta( $id, 'lsx_wetu_modified_date', true );

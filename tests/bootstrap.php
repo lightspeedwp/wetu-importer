@@ -72,3 +72,4 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-tours.php';
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-accommodation.php';
+require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-destination.php';
