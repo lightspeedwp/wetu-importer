@@ -124,10 +124,9 @@
 
 - [X] T035 [P] [US3] Add an entry for each correction to `changelog.md`, of 250 characters or fewer and linked to the pull request. Say that only newly downloaded images get captions
 - [X] T036 [P] [US3] Update the image and tour import descriptions in `docs/class-lsx-wetu-importer.md` and `docs/class-tours.md`
-- [ ] T037 [US3] Run PHPUnit and PHPCS, then follow "Check the corrections" in specs/002-importer-code-cleanup/quickstart.md, and record the results in the pull request
-  - PHPUnit and PHPCS pass as expected. "Check the corrections" passes on a disposable site with simulated WETU data. Still to do: add the results to the pull request.
+- [X] T037 [US3] Run PHPUnit and PHPCS, then follow "Check the corrections" in specs/002-importer-code-cleanup/quickstart.md, and record the results in the pull request
+  - PHPUnit and PHPCS pass as expected. "Check the corrections" passes on a disposable site with simulated WETU data. The results are in pull request #261.
   - T029: the branch was cut from `refactor/importer-code-cleanup`, because pull request 1 was still open.
-  - T035: add the pull request link to both changelog entries once the pull request exists.
 
 **Checkpoint**: Pull request 2 can be reviewed and released on its own. From here, `tests/fixtures/` must not change, except for the addition in T047.
 
