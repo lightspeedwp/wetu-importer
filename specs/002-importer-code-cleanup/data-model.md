@@ -51,4 +51,4 @@ The image options must keep this order. The gallery step skips images already us
 | Yes | No | Description |
 | No | No | Empty |
 
-HTML is removed. This applies only when an image is downloaded, not when it is reused.
+HTML is removed. A field that holds only HTML counts as missing. This applies only when an image is downloaded, not when it is reused.

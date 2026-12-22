@@ -230,6 +230,7 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 
 - `public function attach_image( $v = false, $parent_id = 0, $image_sizes = false, $banner = false )`
 - Given a single Wetu image data array (`$v`), derives a clean filename/title from `url_fragment`, returns an existing attachment ID if already found (and image replacing is off), otherwise builds the scaled Wetu image URL via `get_scaling_url()` and downloads/sideloads it via `attach_external_image2()`, recording the new attachment in `$this->found_attachments` and saving its Wetu URL fragment as `lsx_wetu_id` meta.
+- A newly downloaded image gets a caption: the Wetu section name or, without one, the description, with HTML removed. A reused image keeps its caption.
 - **Side effects:** Calls `attach_external_image2()` (network fetch + media sideload); `add_post_meta()` for `lsx_wetu_id` on the attachment.
 
 ### `attach_external_image2( $url = null, $post_id = null, $thumb = null, $filename = null, $post_data = array() )`

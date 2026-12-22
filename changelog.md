@@ -35,6 +35,8 @@
 - Unused files and code, including public methods the plugin never needed. Check custom code that extends or calls the importer classes. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
 
 ### Fixed
+- Newly downloaded WETU images now get a caption: the section name or, without one, the description. Images already on the site keep their captions.
+- Importing a tour with no content boxes ticked no longer stops with a PHP error.
 - `wp wetu sync` printed tour titles with HTML entities, such as `&#8211;` for an en dash. It now prints them as plain text.
 - A tour sync started on its own, from **Retry** or `wp wetu sync --queue`, saved the tour's accommodation and destinations for an update that only the main sync scheduled, so with **Enable Sync** off they were never updated. The tour sync now schedules that update itself.
 - When importing a new tour failed after the tour was created, the failure was recorded against the WETU ID only, so the tour showed no error. It is now recorded on the tour, and the next sync retries it.

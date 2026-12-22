@@ -105,24 +105,27 @@
 
 **Pull request 2**: branch `fix/importer-captions-empty-selection`, from `develop` after pull request 1 merges.
 
-- [ ] T029 [US3] Create branch `fix/importer-captions-empty-selection` from the updated `develop`, and check the C1 and C2 line numbers in specs/002-importer-code-cleanup/findings.md
+- [X] T029 [US3] Create branch `fix/importer-captions-empty-selection` from the updated `develop`, and check the C1 and C2 line numbers in specs/002-importer-code-cleanup/findings.md
 
 ### Tests (must fail first)
 
-- [ ] T030 [P] [US3] Create `tests/Test_Image_Captions.php`, covering all four rows of the "Image caption" table in data-model.md, HTML removal, and both cases where an existing image is reused and its caption is left alone (FR-010, FR-011)
-- [ ] T031 [P] [US3] Add a tours case for `false` to `tests/Test_Import_Steps.php`, expecting only the steps marked "always" in data-model.md (FR-012)
+- [X] T030 [P] [US3] Create `tests/Test_Image_Captions.php`, covering all four rows of the "Image caption" table in data-model.md, HTML removal, and both cases where an existing image is reused and its caption is left alone (FR-010, FR-011)
+- [X] T031 [P] [US3] Add a tours case for `false` to `tests/Test_Import_Steps.php`, expecting only the steps marked "always" in data-model.md (FR-012)
 
 ### Corrections
 
-- [ ] T032 [US3] Use one caption variable in `attach_image()` in `classes/trait-lsx-wetu-importer-images.php`, following the "Image caption" table in data-model.md (C1; depends on T030)
-- [ ] T033 [US3] Add the missing `false !==` guard to the map step of `import_row()` in `classes/class-lsx-wetu-importer-tours.php` (C2; depends on T031)
-- [ ] T034 [US3] Record the tours `false` case in `tests/fixtures/import-steps.json`, and confirm that no other recorded case changes
+- [X] T032 [US3] Use one caption variable in `attach_image()` in `classes/trait-lsx-wetu-importer-images.php`, following the "Image caption" table in data-model.md (C1; depends on T030)
+- [X] T033 [US3] Add the missing `false !==` guard to the map step of `import_row()` in `classes/class-lsx-wetu-importer-tours.php` (C2; depends on T031)
+- [X] T034 [US3] Record the tours `false` case in `tests/fixtures/import-steps.json`, and confirm that no other recorded case changes
 
 ### Documentation and checks
 
-- [ ] T035 [P] [US3] Add an entry for each correction to `changelog.md`, of 250 characters or fewer and linked to the pull request. Say that only newly downloaded images get captions
-- [ ] T036 [P] [US3] Update the image and tour import descriptions in `docs/class-lsx-wetu-importer.md` and `docs/class-tours.md`
+- [X] T035 [P] [US3] Add an entry for each correction to `changelog.md`, of 250 characters or fewer and linked to the pull request. Say that only newly downloaded images get captions
+- [X] T036 [P] [US3] Update the image and tour import descriptions in `docs/class-lsx-wetu-importer.md` and `docs/class-tours.md`
 - [ ] T037 [US3] Run PHPUnit and PHPCS, then follow "Check the corrections" in specs/002-importer-code-cleanup/quickstart.md, and record the results in the pull request
+  - PHPUnit and PHPCS pass as expected. "Check the corrections" passes on a disposable site with simulated WETU data. Still to do: add the results to the pull request.
+  - T029: the branch was cut from `refactor/importer-code-cleanup`, because pull request 1 was still open.
+  - T035: add the pull request link to both changelog entries once the pull request exists.
 
 **Checkpoint**: Pull request 2 can be reviewed and released on its own. From here, `tests/fixtures/` must not change, except for the addition in T047.
 
