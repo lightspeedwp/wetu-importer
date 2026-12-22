@@ -3,6 +3,7 @@
 ## [[1.5.2]](https://github.com/lightspeeddevelopment/wetu-importer/releases/tag/1.5.2) - [WIP]
 
 ### Added
+- WPML support: import a WETU item once per language and the posts are linked as translations. See `docs/wpml-compatibility.md`. TO Reviews and TO Specials aren't covered. ([#267](https://github.com/lightspeedwp/wetu-importer/pull/267))
 - Automatic tour sync settings (TSP-33), under **Sync** on the importer settings. **Enable Sync** turns the automatic sync on; it is off by default, and turning it off also cancels sync jobs still waiting. **Sync Hour** sets the hour of the day the sync starts, in the site's timezone (default 01:00), alongside the existing **Schedule** (daily or a day of the week). **Sync Tags** takes the WETU tags to sync, separated by commas; itineraries with any of them are synced, and the sync needs at least one tag. **Tours No Longer in WETU** moves a published tour that has left the tagged list to draft (the default) or leaves it alone.
 - The automatic sync now schedules itself from those settings, re-schedules when they change, and is removed when the plugin is deactivated. Before, nothing scheduled it, so it only ran if an old cron entry happened to exist.
 - New tagged itineraries in WETU are imported and published by the sync, as a manual import does.
@@ -20,6 +21,8 @@
 - Sentry release workflow (TO-271). Tour Operator reports this plugin's errors from developers' local sites with the release `wetu-importer@<version>+<short commit>`. Each push now creates that release in the `tour-operator-server` and `tour-operator-frontend` projects, with linked commits for suspect commits. The workflow skips itself until the `TO_EXTENSIONS_ACTIONS` secret is set.
 
 ### Updated
+- Accommodation rating types are saved as Tour Operator's options, so they show in the editor. ([#267](https://github.com/lightspeedwp/wetu-importer/pull/267))
+- Tour searches find every imported tour, and itinerary days keep their photos and any field you leave unticked. ([#267](https://github.com/lightspeedwp/wetu-importer/pull/267))
 - The importers now share their search, import, WETU request and import screen code. When WETU can't be reached, accommodation and destination show an error or no results, not a PHP error. ([#266](https://github.com/lightspeedwp/wetu-importer/pull/266))
 - Tests now cover full tour, accommodation and destination imports, searches and the import screens. The plugin starts from its main file, at the same moment as before. ([#265](https://github.com/lightspeedwp/wetu-importer/pull/265))
 - Tour, accommodation and destination imports, and the settings and welcome screens, now share code that was repeated. They work as before. ([#263](https://github.com/lightspeedwp/wetu-importer/pull/263))
