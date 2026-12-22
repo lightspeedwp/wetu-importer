@@ -34,6 +34,8 @@ No stored data changes. This records the two structures the merge depends on.
 
 ### Destinations
 
+The parent country (`country`) is set before the post is saved, so it stays outside the list.
+
 1. Finding attachments, team member and map data (always, on their existing conditions)
 2. `videos`
 3. Travel information: `electricity`, `cuisine`, `banking`, `transport`, `dress`, `climate`, `health`, `safety`, `visa`, `additional_info`. Each passes the full selection on, because `strip_tags` changes the result

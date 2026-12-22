@@ -92,8 +92,9 @@
   - Done with simulated WETU replies on two disposable sites (before: `572a9c4`): five screens, searches, first and repeat imports, saving settings, and `wp wetu sync` gave the same output and saved data. Search, sort, select all, add to list, import and clear worked in a browser on all three lists.
   - Still to do: import a real tour, accommodation and destination from WETU, and add the results to the pull request.
   - T026: three matches remain on purpose. `languages/` has source comments that are rebuilt with the translation files, `.codeclimate.yml` and `.scrutinizer.yml` exclude a `bin/` folder, and `unique_banner_image` is still read by the base class.
+- [ ] T059 [US1] Before releasing pull request 1, search client repositories for the names under "Removed" in specs/002-importer-code-cleanup/contracts/preserved-interfaces.md, and resolve any matches before the release
 
-**Checkpoint**: Pull request 1 can be reviewed and released on its own.
+**Checkpoint**: Pull request 1 can be reviewed on its own, and released once T059 is done.
 
 ---
 
@@ -182,7 +183,6 @@
 - [ ] T056 Measure the lines removed since `572a9c4` with the "Check the size" command in specs/002-importer-code-cleanup/quickstart.md, and compare the result with the target of 1,200 (SC-001)
 - [ ] T057 Check every X, M and C item in specs/002-importer-code-cleanup/findings.md against the final code, and record its result: removed, merged, corrected, or kept with a reason (SC-002)
 - [ ] T058 Build a release copy using `.distignore`, and confirm that it contains no `specs`, `.specify`, `tests` or `docs` folder, and that every file the plugin loads is present (FR-017)
-- [ ] T059 Before release, search client repositories for the names under "Removed" in specs/002-importer-code-cleanup/contracts/preserved-interfaces.md, and list any matches in the release pull request
 
 ---
 
