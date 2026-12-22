@@ -397,7 +397,8 @@ class WETU_Sync_Rules {
 	 *
 	 * @param array<int, array<string, mixed>>    $site_tours     Every tour on the site with a WETU ID, in any
 	 *                                                            status except trash: id, wetu_id, post_status,
-	 *                                                            modified and sync_status.
+	 *                                                            modified, sync_status and republish (whether
+	 *                                                            the sync moved it to draft).
 	 * @param array<string, array<string, mixed>> $wetu_tours     WETU's itineraries with a sync tag, keyed by WETU ID.
 	 * @param string                              $removed_action The "Tours no longer in WETU" setting.
 	 * @return array{sync: int[], create: string[], draft: int[], untagged: int[]} Tours to sync, WETU IDs to import
@@ -432,7 +433,7 @@ class WETU_Sync_Rules {
 			if ( isset( $wetu[ $key ] ) ) {
 				// Sync published tours, and tours the sync drafted that are back
 				// in WETU. Leave tours an editor keeps as drafts alone.
-				$synced_by_us = 'publish' === $tour['post_status'] || self::STATUS_REMOVED === $tour['sync_status'];
+				$synced_by_us = 'publish' === $tour['post_status'] || self::STATUS_REMOVED === $tour['sync_status'] || ! empty( $tour['republish'] );
 				$modified     = isset( $wetu[ $key ]['last_modified'] ) ? $wetu[ $key ]['last_modified'] : '';
 
 				if ( $synced_by_us && self::needs_sync( $tour['modified'], $modified, $tour['sync_status'] ) ) {

@@ -21,6 +21,8 @@
 - Sentry release workflow (TO-271). Tour Operator reports this plugin's errors from developers' local sites with the release `wetu-importer@<version>+<short commit>`. Each push now creates that release in the `tour-operator-server` and `tour-operator-frontend` projects, with linked commits for suspect commits. The workflow skips itself until the `TO_EXTENSIONS_ACTIONS` secret is set.
 
 ### Updated
+- Importing accommodation again replaces its spoken languages, visitor types and special interests instead of repeating them. ([#268](https://github.com/lightspeedwp/wetu-importer/pull/268))
+- Importing or syncing a draft, pending, private or scheduled tour keeps its status. The automatic sync still publishes a tour it moved to draft itself once the tour is back in WETU, unless someone has changed its status since. ([#268](https://github.com/lightspeedwp/wetu-importer/pull/268))
 - Accommodation rating types are saved as Tour Operator's options, so they show in the editor. ([#267](https://github.com/lightspeedwp/wetu-importer/pull/267))
 - Tour searches find every imported tour, and itinerary days keep their photos and any field you leave unticked. ([#267](https://github.com/lightspeedwp/wetu-importer/pull/267))
 - The importers now share their search, import, WETU request and import screen code. When WETU can't be reached, accommodation and destination show an error or no results, not a PHP error. ([#266](https://github.com/lightspeedwp/wetu-importer/pull/266))

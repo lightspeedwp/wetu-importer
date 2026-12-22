@@ -93,6 +93,14 @@ class WETU_Automation {
 	const META_SYNCED = 'lsx_wetu_last_synced';
 
 	/**
+	 * Post meta: set while a tour the sync moved to draft waits to be synced
+	 * again, because its "removed" status is replaced by "queued" or "failed".
+	 *
+	 * @var string
+	 */
+	const META_REPUBLISH = 'lsx_wetu_sync_republish';
+
+	/**
 	 * Holds class instance
 	 *
 	 * @since 1.0.0
@@ -137,6 +145,7 @@ class WETU_Automation {
 	 */
 	public function init() {
 		add_action( self::MASTER_HOOK, array( $this, 'run_main_actions' ), 10 );
+		add_action( 'transition_post_status', array( $this, 'forget_sync_draft' ), 10, 3 );
 
 		if ( function_exists( 'as_enqueue_async_action' ) ) {
 			add_action( 'lsx_wetu_sync_tour', array( $this, 'tour_sync_action' ), 10, 2 );
@@ -285,7 +294,7 @@ class WETU_Automation {
 	/**
 	 * Every tour with a WETU ID, in any status except trash and auto-draft.
 	 *
-	 * @return array<int, array{id: int, wetu_id: string, post_status: string, modified: mixed, sync_status: string}>
+	 * @return array<int, array{id: int, wetu_id: string, post_status: string, modified: mixed, sync_status: string, republish: bool}>
 	 */
 	public function get_site_tours() {
 		$ids = get_posts(
@@ -319,6 +328,7 @@ class WETU_Automation {
 				'post_status' => (string) get_post_status( $id ),
 				'modified'    => get_post_meta( $id, 'lsx_wetu_modified_date', true ),
 				'sync_status' => (string) get_post_meta( $id, self::META_STATUS, true ),
+				'republish'   => $this->was_drafted_by_sync( $id ),
 			);
 		}
 
@@ -486,6 +496,39 @@ class WETU_Automation {
 	}
 
 	/**
+	 * Whether a tour is a draft because the sync moved it there, not an editor.
+	 *
+	 * @param int $tour_id The tour ID.
+	 * @return bool
+	 */
+	private function was_drafted_by_sync( $tour_id ) {
+		return 'draft' === get_post_status( $tour_id )
+			&& ( WETU_Sync_Rules::STATUS_REMOVED === get_post_meta( $tour_id, self::META_STATUS, true ) || '' !== get_post_meta( $tour_id, self::META_REPUBLISH, true ) );
+	}
+
+	/**
+	 * Forget that the sync moved a tour to draft, once it has another status.
+	 * If it becomes a draft again, that is an editor's choice.
+	 *
+	 * @param string   $new_status The new status.
+	 * @param string   $old_status The old status.
+	 * @param \WP_Post $post       The post.
+	 * @return void
+	 */
+	public function forget_sync_draft( $new_status, $old_status, $post ) {
+		if ( 'draft' !== $old_status || 'draft' === $new_status || 'tour' !== $post->post_type ) {
+			return;
+		}
+
+		delete_post_meta( $post->ID, self::META_REPUBLISH );
+
+		if ( WETU_Sync_Rules::STATUS_REMOVED === get_post_meta( $post->ID, self::META_STATUS, true ) ) {
+			delete_post_meta( $post->ID, self::META_STATUS );
+			delete_post_meta( $post->ID, self::META_ERROR );
+		}
+	}
+
+	/**
 	 * The fields the tour sync overwrites. Images are left to the image job,
 	 * which only sets a featured or banner image when the tour has none, so a
 	 * tour's images are set once, when it is new. Fields the importer
@@ -604,6 +647,20 @@ class WETU_Automation {
 			$id = (int) $id;
 			$importer->save_queue();
 			$this->schedule_linked_items();
+
+			// The import keeps drafts as drafts, but this one was the sync's.
+			if ( $this->was_drafted_by_sync( $id ) ) {
+				$published = wp_update_post(
+					array(
+						'ID'          => $id,
+						'post_status' => 'publish',
+					),
+					true
+				);
+				if ( is_wp_error( $published ) ) {
+					throw new \RuntimeException( $published->get_error_message() );
+				}
+			}
 
 			$modified = WETU_Sync_Rules::to_timestamp( isset( $data['last_modified'] ) ? $data['last_modified'] : '' );
 			update_post_meta( $id, 'lsx_wetu_modified_date', 0 !== $modified ? $modified : time() );
@@ -1029,6 +1086,12 @@ class WETU_Automation {
 	 * @return void
 	 */
 	public function set_status( $item_id, $status, $error = '' ) {
+		if ( WETU_Sync_Rules::STATUS_OK === $status ) {
+			delete_post_meta( $item_id, self::META_REPUBLISH );
+		} elseif ( $this->was_drafted_by_sync( $item_id ) ) {
+			update_post_meta( $item_id, self::META_REPUBLISH, '1' );
+		}
+
 		update_post_meta( $item_id, self::META_STATUS, $status );
 
 		if ( '' !== $error ) {
