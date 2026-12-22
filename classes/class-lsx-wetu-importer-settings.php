@@ -124,86 +124,13 @@ class LSX_WETU_Importer_Settings {
 				<h1><?php esc_html_e( 'Tours', 'lsx-wetu-importer' ); ?></h1>
 				<table class="form-table">
 					<tbody>
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="disable_tour_title"><?php esc_html_e( 'Enable Custom Titles', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['disable_tour_title'] ) && '' !== $options['disable_tour_title'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="disable_tour_title" />
-
-								<small><?php esc_html_e( 'If you are going to manage your tour descriptions on this site and not on WETU then enable this setting.', 'lsx-wetu-importer' ); ?></small>
-							</td>
-						</tr>
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="disable_tour_descriptions"><?php esc_html_e( 'Disable Descriptions', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['disable_tour_descriptions'] ) && '' !== $options['disable_tour_descriptions'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="disable_tour_descriptions" />
-
-								<small><?php esc_html_e( 'If you are going to manage your tour descriptions on this site and not on WETU then enable this setting.', 'lsx-wetu-importer' ); ?></small>
-							</td>
-						</tr>
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="disable_tour_tags"><?php esc_html_e( 'Disable Tags / Travel Styles', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['disable_tour_tags'] ) && '' !== $options['disable_tour_tags'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="disable_tour_tags" />
-
-								<small><?php esc_html_e( 'Disable this is you dont want the option available on the import screen.', 'lsx-wetu-importer' ); ?></small>
-							</td>
-						</tr>
-
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="enable_tour_ref_column"><?php esc_html_e( 'Enable Reference Column', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['enable_tour_ref_column'] ) && '' !== $options['enable_tour_ref_column'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="enable_tour_ref_column" />
-								<small><?php esc_html_e( 'Enables the use of the WETU Reference Column for better tours management.', 'lsx-wetu-importer' ); ?></small>
-							</td>
-						</tr>
-
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="enable_tour_featured_random"><?php esc_html_e( 'Randomize Featured Image', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['enable_tour_featured_random'] ) && '' !== $options['enable_tour_featured_random'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="enable_tour_featured_random" />
-								<small><?php esc_html_e( 'This will randomize the featured image from the destination gallery.', 'lsx-wetu-importer' ); ?></small>
-							</td>
-						</tr>
+						<?php
+						$this->render_checkbox_row( $options, 'disable_tour_title', __( 'Enable Custom Titles', 'lsx-wetu-importer' ), __( 'If you are going to manage your tour descriptions on this site and not on WETU then enable this setting.', 'lsx-wetu-importer' ) );
+						$this->render_checkbox_row( $options, 'disable_tour_descriptions', __( 'Disable Descriptions', 'lsx-wetu-importer' ), __( 'If you are going to manage your tour descriptions on this site and not on WETU then enable this setting.', 'lsx-wetu-importer' ) );
+						$this->render_checkbox_row( $options, 'disable_tour_tags', __( 'Disable Tags / Travel Styles', 'lsx-wetu-importer' ), __( 'Disable this is you dont want the option available on the import screen.', 'lsx-wetu-importer' ) );
+						$this->render_checkbox_row( $options, 'enable_tour_ref_column', __( 'Enable Reference Column', 'lsx-wetu-importer' ), __( 'Enables the use of the WETU Reference Column for better tours management.', 'lsx-wetu-importer' ) );
+						$this->render_checkbox_row( $options, 'enable_tour_featured_random', __( 'Randomize Featured Image', 'lsx-wetu-importer' ), __( 'This will randomize the featured image from the destination gallery.', 'lsx-wetu-importer' ) );
+						?>
 					</tbody>
 				</table>
 
@@ -211,68 +138,12 @@ class LSX_WETU_Importer_Settings {
 
 				<table class="form-table">
 					<tbody>
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="disable_accommodation_title"><?php esc_html_e( 'Enable Custom Titles', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['disable_accommodation_title'] ) && '' !== $options['disable_accommodation_title'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="disable_accommodation_title" />
-
-								<small><?php esc_html_e( 'If you are going to manage your tour descriptions on this site and not on WETU then enable this setting.', 'lsx-wetu-importer' ); ?></small>
-							</td>
-						</tr>
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="disable_accommodation_descriptions"><?php esc_html_e( 'Disable Descriptions', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['disable_accommodation_descriptions'] ) && '' !== $options['disable_accommodation_descriptions'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="disable_accommodation_descriptions" />
-								<small><?php esc_html_e( 'If you are going to edit the accommodation descriptions imported then enable this setting.', 'lsx-wetu-importer' ); ?></small>
-							</td>
-						</tr>
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="disable_accommodation_filtering"><?php esc_html_e( 'Disable Description Filtering', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['disable_accommodation_filtering'] ) && '' !== $options['disable_accommodation_filtering'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="disable_accommodation_filtering" />
-								<small><?php esc_html_e( 'This will stop the HTML from being stripped out of the description.', 'lsx-wetu-importer' ); ?></small>
-							</td>
-						</tr>
-
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="disable_accommodation_excerpts"><?php esc_html_e( 'Disable Excerpts', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['disable_accommodation_excerpts'] ) && '' !== $options['disable_accommodation_excerpts'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="disable_accommodation_excerpts" />
-								<small><?php esc_html_e( 'If you are going to edit the accommodation excerpts then enable this setting.', 'lsx-wetu-importer' ); ?></small>
-							</td>
-						</tr>
+						<?php
+						$this->render_checkbox_row( $options, 'disable_accommodation_title', __( 'Enable Custom Titles', 'lsx-wetu-importer' ), __( 'If you are going to manage your tour descriptions on this site and not on WETU then enable this setting.', 'lsx-wetu-importer' ) );
+						$this->render_checkbox_row( $options, 'disable_accommodation_descriptions', __( 'Disable Descriptions', 'lsx-wetu-importer' ), __( 'If you are going to edit the accommodation descriptions imported then enable this setting.', 'lsx-wetu-importer' ) );
+						$this->render_checkbox_row( $options, 'disable_accommodation_filtering', __( 'Disable Description Filtering', 'lsx-wetu-importer' ), __( 'This will stop the HTML from being stripped out of the description.', 'lsx-wetu-importer' ) );
+						$this->render_checkbox_row( $options, 'disable_accommodation_excerpts', __( 'Disable Excerpts', 'lsx-wetu-importer' ), __( 'If you are going to edit the accommodation excerpts then enable this setting.', 'lsx-wetu-importer' ) );
+						?>
 					</tbody>
 				</table>
 
@@ -280,67 +151,12 @@ class LSX_WETU_Importer_Settings {
 
 				<table class="form-table">
 					<tbody>
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="disable_destination_title"><?php esc_html_e( 'Enable Custom Titles', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['disable_destination_title'] ) && '' !== $options['disable_destination_title'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="disable_destination_title" />
-
-								<small><?php esc_html_e( 'If you are going to manage your tour descriptions on this site and not on WETU then enable this setting.', 'lsx-wetu-importer' ); ?></small>
-							</td>
-						</tr>
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="disable_destination_descriptions"><?php esc_html_e( 'Disable Descriptions', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['disable_destination_descriptions'] ) && '' !== $options['disable_destination_descriptions'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="disable_destination_descriptions" />
-								<small><?php esc_html_e( 'If you are going to edit the destination descriptions on this site then enable this setting.', 'lsx-wetu-importer' ); ?></small>
-							</td>
-						</tr>
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="disable_destination_image_featured"><?php esc_html_e( 'Disable Featured Image', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['disable_destination_image_featured'] ) && '' !== $options['disable_destination_image_featured'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="disable_destination_image_featured" />
-								<small><?php esc_html_e( 'If you are going to manage the featured images manually.', 'lsx-wetu-importer' ); ?></small>
-							</td>
-						</tr>
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="disable_destination_image_banner"><?php esc_html_e( 'Disable Banner Image', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['disable_destination_image_banner'] ) && '' !== $options['disable_destination_image_banner'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="disable_destination_image_banner" />
-								<small><?php esc_html_e( 'If you are going to manage the banner images manually.', 'lsx-wetu-importer' ); ?></small>
-							</td>
-						</tr>
+						<?php
+						$this->render_checkbox_row( $options, 'disable_destination_title', __( 'Enable Custom Titles', 'lsx-wetu-importer' ), __( 'If you are going to manage your tour descriptions on this site and not on WETU then enable this setting.', 'lsx-wetu-importer' ) );
+						$this->render_checkbox_row( $options, 'disable_destination_descriptions', __( 'Disable Descriptions', 'lsx-wetu-importer' ), __( 'If you are going to edit the destination descriptions on this site then enable this setting.', 'lsx-wetu-importer' ) );
+						$this->render_checkbox_row( $options, 'disable_destination_image_featured', __( 'Disable Featured Image', 'lsx-wetu-importer' ), __( 'If you are going to manage the featured images manually.', 'lsx-wetu-importer' ) );
+						$this->render_checkbox_row( $options, 'disable_destination_image_banner', __( 'Disable Banner Image', 'lsx-wetu-importer' ), __( 'If you are going to manage the banner images manually.', 'lsx-wetu-importer' ) );
+						?>
 					</tbody>
 				</table>
 
@@ -348,18 +164,9 @@ class LSX_WETU_Importer_Settings {
 
 				<table class="form-table">
 					<tbody>
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="image_replacing"><?php esc_html_e( 'Replace Images', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox" <?php
-								if ( isset( $options['image_replacing'] ) && '' !== $options['image_replacing'] ) {
-									echo esc_attr( 'checked="checked"' );
-								} ?> name="image_replacing" />
-								<p><?php esc_html_e( 'Do you want your images to be replaced on each import.', 'lsx-wetu-importer' ); ?></p>
-							</td>
-						</tr>
+						<?php
+						$this->render_checkbox_row( $options, 'image_replacing', __( 'Replace Images', 'lsx-wetu-importer' ), __( 'Do you want your images to be replaced on each import.', 'lsx-wetu-importer' ), 'p' );
+						?>
 						<tr class="form-field -wrap">
 							<th scope="row">
 								<label for="image_limit"> <?php esc_html_e( 'Limit the amount of images imported to the gallery', 'lsx-wetu-importer' ); ?></label>
@@ -373,20 +180,9 @@ class LSX_WETU_Importer_Settings {
 							</td>
 						</tr>
 
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="image_scaling"><?php esc_html_e( 'Enable Image Scaling', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['image_scaling'] ) && '' !== $options['image_scaling'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="image_scaling" />
-							</td>
-						</tr>
+						<?php
+						$this->render_checkbox_row( $options, 'image_scaling', __( 'Enable Image Scaling', 'lsx-wetu-importer' ) );
+						?>
 						<tr class="form-field -wrap">
 							<th scope="row">
 								<label for="width"> <?php esc_html_e( 'Width (px)', 'lsx-wetu-importer' ); ?></label>
@@ -568,42 +364,44 @@ class LSX_WETU_Importer_Settings {
 								<p><?php esc_html_e( 'What happens to a published tour imported from WETU when it is no longer in WETU with a sync tag. If WETU returns no tours at all, nothing is changed.', 'lsx-wetu-importer' ); ?></p>
 							</td>
 						</tr>
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="accommodation_images_cron"><?php esc_html_e( 'Accommodation Images', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['accommodation_images_cron'] ) && '' !== $options['accommodation_images_cron'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="accommodation_images_cron" />
-								<p><?php esc_html_e( 'Update the accommodation images accodring to the schedule above.', 'lsx-wetu-importer' ); ?></p>
-							</td>
-						</tr>
-						<tr class="form-field -wrap">
-							<th scope="row">
-								<label for="accommodation_images_cron_featured"><?php esc_html_e( 'Featured Images', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td>
-								<input type="checkbox"
-								<?php
-								if ( isset( $options['accommodation_images_cron_featured'] ) && '' !== $options['accommodation_images_cron_featured'] ) {
-									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="accommodation_images_cron_featured" />
-								<p><?php esc_html_e( 'Set the featured image when the gallery is created.', 'lsx-wetu-importer' ); ?></p>
-							</td>
-						</tr>
+						<?php
+						$this->render_checkbox_row( $options, 'accommodation_images_cron', __( 'Accommodation Images', 'lsx-wetu-importer' ), __( 'Update the accommodation images accodring to the schedule above.', 'lsx-wetu-importer' ), 'p' );
+						$this->render_checkbox_row( $options, 'accommodation_images_cron_featured', __( 'Featured Images', 'lsx-wetu-importer' ), __( 'Set the featured image when the gallery is created.', 'lsx-wetu-importer' ), 'p' );
+						?>
 					</tbody>
 				</table>
 
 				<p class="submit"><input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_html_e( 'Save Changes', 'lsx-wetu-importer' ); ?>"></p>
 			</form>
 		</div>
+		<?php
+	}
+
+	/**
+	 * Prints a settings row with a checkbox.
+	 *
+	 * @param array  $options  The saved options.
+	 * @param string $key      The option name.
+	 * @param string $label    The translated label.
+	 * @param string $help     The translated help text, if any.
+	 * @param string $help_tag The element for the help text: small or p.
+	 * @return void
+	 */
+	private function render_checkbox_row( array $options, $key, $label, $help = '', $help_tag = 'small' ) {
+		?>
+		<tr class="form-field -wrap">
+			<th scope="row">
+				<label for="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label>
+			</th>
+			<td>
+				<input type="checkbox" <?php checked( isset( $options[ $key ] ) && '' !== $options[ $key ] ); ?> name="<?php echo esc_attr( $key ); ?>" />
+				<?php
+				if ( '' !== $help ) {
+					printf( '<%1$s>%2$s</%1$s>', tag_escape( $help_tag ), esc_html( $help ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- tag_escape() escapes the element name.
+				}
+				?>
+			</td>
+		</tr>
 		<?php
 	}
 
