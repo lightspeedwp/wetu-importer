@@ -9,6 +9,8 @@
 
 class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
+	use LSX_WETU_Importer_Pins;
+
 	/**
 	 * Seconds after which a room sync lock is treated as abandoned.
 	 *
@@ -78,14 +80,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	public function set_variables() {
 		parent::set_variables();
 
-		$this->url    = 'https://wetu.com/API/Pins/' . $this->api_key;
-		$this->url_qs = 'all=include';
-
-		$temp_options = get_option( '_lsx-to_settings', false );
-
-		if ( false !== $temp_options && isset( $temp_options[ $this->plugin_slug ] ) ) {
-			$this->options = lsx_wetu_merge_legacy_options( $this->options, $temp_options[ $this->plugin_slug ] );
-		}
+		$this->set_pin_variables();
 
 		$accommodation_options = get_option( 'lsx_wetu_importer_accommodation_settings', false );
 
@@ -98,287 +93,92 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * Display the importer administration screen
 	 */
 	public function display_page() {
+		$content = $this->filter_content_options(
+			array(
+				'title'             => __( 'Title', 'lsx-wetu-importer' ),
+				'description'       => __( 'Description', 'lsx-wetu-importer' ),
+				'excerpt'           => __( 'Excerpt', 'lsx-wetu-importer' ),
+				'gallery'           => __( 'Main Gallery', 'lsx-wetu-importer' ),
+				'category'          => __( 'Category', 'lsx-wetu-importer' ),
+				'location'          => __( 'Location', 'lsx-wetu-importer' ),
+				'destination'       => __( 'Connect Destinations', 'lsx-wetu-importer' ),
+				'rating'            => __( 'Rating', 'lsx-wetu-importer' ),
+				'rooms'             => __( 'Rooms', 'lsx-wetu-importer' ),
+				'checkin'           => __( 'Check In / Check Out', 'lsx-wetu-importer' ),
+				'facilities'        => __( 'Facilities', 'lsx-wetu-importer' ),
+				'friendly'          => __( 'Friendly', 'lsx-wetu-importer' ),
+				'special_interests' => __( 'Special Interests', 'lsx-wetu-importer' ),
+				'spoken_languages'  => __( 'Spoken Languages', 'lsx-wetu-importer' ),
+				'videos'            => __( 'Videos', 'lsx-wetu-importer' ),
+			),
+			array(
+				'title'       => 'disable_accommodation_title',
+				'description' => 'disable_accommodation_descriptions',
+				'excerpt'     => 'disable_accommodation_excerpts',
+			)
+		);
+		$images  = array(
+			'featured_image' => __( 'Set Featured Image', 'lsx-wetu-importer' ),
+			'banner_image'   => __( 'Set Banner Image', 'lsx-wetu-importer' ),
+		);
+
+		$this->render_import_screen(
+			array(
+				fn() => $this->render_content_column(
+					array(
+						__( 'What content to Sync from WETU', 'lsx-wetu-importer' ) => $content,
+						__( 'Additional Content', 'lsx-wetu-importer' )             => $images,
+					)
+				),
+				fn() => $this->render_team_column( $this->accommodation_options ),
+				fn() => $this->render_brand_column(),
+			),
+			fn() => $this->render_next_import_link( 'destination', __( 'destinations', 'lsx-wetu-importer' ) )
+		);
+	}
+
+	/**
+	 * Prints the column of safari brands.
+	 *
+	 * @return void
+	 */
+	private function render_brand_column() {
 		?>
-		<div class="wrap to-wrapper">
-
-			<div class="tablenav top">
-				<div class="actions">
-					<?php $this->search_form(); ?>
-				</div>
-			</div>
-
-			<form method="get" action="" id="posts-filter">
-				<input type="hidden" name="post_type" class="post_type" value="<?php echo esc_attr( $this->tab_slug ); ?>" />
-
-				<table class="wp-list-table widefat fixed posts">
-					<?php $this->table_header(); ?>
-
-					<tbody id="the-list">
-						<tr class="post-0 type-tour status-none" id="post-0">
-							<th class="check-column" scope="row">
-								<label for="cb-select-0" class="screen-reader-text"><?php esc_html_e( 'Enter a title to search for and press enter', 'lsx-wetu-importer' ); ?></label>
-							</th>
-							<td class="post-title page-title column-title">
-								<strong>
-									<?php esc_html_e( 'Enter a title to search for', 'lsx-wetu-importer' ); ?>
-								</strong>
-							</td>
-							<td class="date column-date">
-							</td>
-							<td class="ssid column-ssid">
-							</td>
-						</tr>
-					</tbody>
-
-					<?php $this->table_footer(); ?>
-
-				</table>
-
-				<p><input class="button button-primary add" type="button" value="<?php esc_attr_e( 'Add to List', 'lsx-wetu-importer' ); ?>" />
-					<input class="button button-primary clear" type="button" value="<?php esc_attr_e( 'Clear', 'lsx-wetu-importer' ); ?>" />
-				</p>
-			</form>
-
-			<div style="display:none;" class="import-list-wrapper">
-				<br />
-				<form method="get" action="" id="import-list">
-
-					<div class="row">
-						<div class="settings-all" style="width:30%;display:block;float:left;">
-							<h3><?php esc_html_e( 'What content to Sync from WETU', 'lsx-wetu-importer' ); ?></h3>
-							<ul>
-								<?php if ( isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'] ) { ?>
-									<li><input class="content" checked="checked" type="checkbox" name="content[]" value="title" /> <?php esc_html_e( 'Title', 'lsx-wetu-importer' ); ?></li>
-								<?php } ?>
-								<?php if ( isset( $this->options['disable_accommodation_descriptions'] ) && 'on' !== $this->options['disable_accommodation_descriptions'] ) { ?>
-									<li><input class="content" checked="checked" type="checkbox" name="content[]" value="description" /> <?php esc_html_e( 'Description', 'lsx-wetu-importer' ); ?></li>
-								<?php } ?>
-								<?php if ( isset( $this->options['disable_accommodation_excerpts'] ) && 'on' !== $this->options['disable_accommodation_excerpts'] ) { ?>
-									<li><input class="content" checked="checked" type="checkbox" name="content[]" value="excerpt" /> <?php esc_html_e( 'Excerpt', 'lsx-wetu-importer' ); ?></li>
-								<?php } ?>
-
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="gallery" /> <?php esc_html_e( 'Main Gallery', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="category" /> <?php esc_html_e( 'Category', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="location" /> <?php esc_html_e( 'Location', 'lsx-wetu-importer' ); ?></li>
-
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="destination" /> <?php esc_html_e( 'Connect Destinations', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="rating" /> <?php esc_html_e( 'Rating', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="rooms" /> <?php esc_html_e( 'Rooms', 'lsx-wetu-importer' ); ?></li>
-
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="checkin" /> <?php esc_html_e( 'Check In / Check Out', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="facilities" /> <?php esc_html_e( 'Facilities', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="friendly" /> <?php esc_html_e( 'Friendly', 'lsx-wetu-importer' ); ?></li>
-
-
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="special_interests" /> <?php esc_html_e( 'Special Interests', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="spoken_languages" /> <?php esc_html_e( 'Spoken Languages', 'lsx-wetu-importer' ); ?></li>
-
-									<li><input class="content" checked="checked" type="checkbox" name="content[]" value="videos" /> <?php esc_html_e( 'Videos', 'lsx-wetu-importer' ); ?></li>
-							</ul>
-							<h4><?php esc_html_e( 'Additional Content', 'lsx-wetu-importer' ); ?></h4>
-							<ul>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="featured_image" /> <?php esc_html_e( 'Set Featured Image', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="banner_image" /> <?php esc_html_e( 'Set Banner Image', 'lsx-wetu-importer' ); ?></li>
-							</ul>
-						</div>
-						<div style="width:30%;display:block;float:left;">
-							<h3><?php esc_html_e( 'Assign a Team Member', 'lsx-wetu-importer' ); ?></h3>
-							<?php $this->team_member_checkboxes( $this->accommodation_options ); ?>
-						</div>
-
-						<div style="width:30%;display:block;float:left;">
-							<h3><?php esc_html_e( 'Assign a Safari Brand', 'lsx-wetu-importer' ); ?></h3>
-							<?php
-								echo wp_kses_post( $this->taxonomy_checkboxes( 'accommodation-brand', $this->accommodation_options ) );
-							?>
-						</div>
-
-						<br clear="both" />
-					</div>
-
-					<h3><?php esc_html_e( 'Your List', 'lsx-wetu-importer' ); ?></h3>
-					<p><input class="button button-primary" type="submit" value="<?php esc_attr_e( 'Sync', 'lsx-wetu-importer' ); ?>" /></p>
-					<table class="wp-list-table widefat fixed posts">
-						<?php $this->table_header(); ?>
-
-						<tbody>
-
-						</tbody>
-
-						<?php $this->table_footer(); ?>
-
-					</table>
-
-					<p><input class="button button-primary" type="submit" value="<?php esc_attr_e( 'Sync', 'lsx-wetu-importer' ); ?>" /></p>
-				</form>
-			</div>
-
-			<div style="display:none;" class="completed-list-wrapper">
-				<h3><?php esc_html_e( 'Completed', 'lsx-wetu-importer' ); ?> - <small><?php esc_html_e( 'Import your', 'lsx-wetu-importer' ); ?> <a href="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>?import=<?php echo esc_attr( $this->plugin_slug ); ?>&tab=destination"><?php esc_html_e( 'destinations', 'lsx-wetu-importer' ); ?></a> <?php esc_html_e( 'next', 'lsx-wetu-importer' ); ?></small></h3>
-				<ul>
-				</ul>
-			</div>
+		<div style="width:30%;display:block;float:left;">
+			<h3><?php esc_html_e( 'Assign a Safari Brand', 'lsx-wetu-importer' ); ?></h3>
+			<?php echo wp_kses_post( $this->taxonomy_checkboxes( 'accommodation-brand', $this->accommodation_options ) ); ?>
 		</div>
 		<?php
 	}
 
 	/**
-	 * Run through the accommodation grabbed from the DB.
+	 * Lists the accommodation a search finds, here or on WETU.
 	 */
 	public function process_ajax_search() {
-		$return = false;
-		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
-		$this->require_import_permission();
-		if ( isset( $_POST['action'] ) && 'lsx_tour_importer' === $_POST['action'] && isset( $_POST['type'] ) && 'accommodation' === $_POST['type'] ) {
-
-			$searched_items = false;
-			if ( isset( $_POST['keyword'] ) ) {
-				$keyphrases = array_map( 'sanitize_text_field', wp_unslash( $_POST['keyword'] ) );
-			} else {
-				$keyphrases = array( 0 );
-			}
-
-			if ( ! is_array( $keyphrases ) ) {
-				$keyphrases = array( $keyphrases );
-			}
-			foreach ( $keyphrases as &$keyword ) {
-				$keyword = ltrim( rtrim( $keyword ) );
-			}
-
-			$post_status = false;
-
-			if ( in_array( 'publish', $keyphrases ) ) {
-				$post_status = 'publish';
-			}
-			if ( in_array( 'pending', $keyphrases ) ) {
-				$post_status = 'pending';
-			}
-			if ( in_array( 'draft', $keyphrases ) ) {
-				$post_status = 'draft';
-			}
-			if ( in_array( 'import', $keyphrases ) ) {
-				$post_status = 'import';
-			}
-
-			// If there is a post status use it.
-			if ( false !== $post_status ) {
-
-				$accommodation         = array();
-				$current_accommodation = $this->find_current_accommodation();
-				if ( ! empty( $current_accommodation ) ) {
-					foreach ( $current_accommodation as $cs_key => $ccs_id ) {
-						$accommodation[] = $this->prepare_row_attributes( $cs_key, $ccs_id );
-					}
-				}
-
-				// Run through each accommodation and use it.
-				if ( ! empty( $accommodation ) ) {
-					foreach ( $accommodation as $row_key => $row ) {
-						$row['post_title'] = $row['name'];
-						if ( 'import' === $post_status ) {
-							if ( is_array( $this->queued_imports ) && in_array( $row['post_id'], $this->queued_imports ) ) {
-								$current_status = get_post_status( $row['post_id'] );
-								if ( 'draft' === $current_status ) {
-									$searched_items[ sanitize_title( $row['name'] ) . '-' . $row['id'] ] = $this->format_row( $row );
-								}
-							} else {
-								continue;
-							}
-						} else {
-							if ( 0 === $row['post_id'] ) {
-								continue;
-							} else {
-								$current_status = get_post_status( $row['post_id'] );
-								if ( $current_status !== $post_status ) {
-									continue;
-								}
-							}
-							$searched_items[ sanitize_title( $row['name'] ) . '-' . $row['id'] ] = $this->format_row( $row, $row_key );
-						}
-					}
-				}
-			} else {
-				$key_string_search = implode( '+', $keyphrases );
-				$search_data       = wp_remote_get( $this->url . '/Search/' . $key_string_search );
-				if ( ! empty( $search_data ) && isset( $search_data['response'] ) && isset( $search_data['response']['code'] ) && 200 === $search_data['response']['code'] ) {
-
-					$search_data = json_decode( $search_data['body'], true );
-					foreach ( $search_data as $sdata_key => $sdata ) {
-
-						if ( 'Destination' === trim( $sdata['type'] ) || 'Activity' === trim( $sdata['type'] ) || 'Restaurant' === trim( $sdata['type'] ) || 'None' === trim( $sdata['type'] ) || 'Site / Attraction' === trim( $sdata['type'] ) || '' === trim( $sdata['type'] ) ) {
-							continue;
-						}
-
-						$temp_id = $this->get_post_id_by_key_value( $sdata['id'] );
-						if ( false === $temp_id ) {
-							$sdata['post_id']    = 0;
-							$sdata['post_title'] = $sdata['name'];
-						} else {
-							$sdata['post_id']    = $temp_id;
-							$sdata['post_title'] = get_the_title( $temp_id );
-						}
-						$searched_items[ sanitize_title( $sdata['name'] ) . '-' . $sdata['id'] ] = $this->format_row( $sdata, $sdata_key );
-					}
-				}
-			}
-
-			if ( false !== $searched_items ) {
-				$return = implode( $searched_items );
-			}
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- AJAX response output; no WP JSON API available for raw HTML rows.
-			print_r( $return );
+		$request = $this->read_search_request( 'accommodation' );
+		if ( false === $request ) {
+			return;
 		}
+
+		if ( false !== $request['status'] ) {
+			$this->print_rows( $this->list_imported_pins( 'accommodation', $request['status'] ) );
+			return;
+		}
+
+		$skipped_types = array( 'Destination', 'Activity', 'Restaurant', 'None', 'Site / Attraction', '' );
+		$this->print_rows(
+			$this->search_pins(
+				$this->url . '/Search/' . implode( '+', $request['keywords'] ),
+				fn( $pin ) => ! in_array( trim( isset( $pin['type'] ) ? $pin['type'] : '' ), $skipped_types, true )
+			)
+		);
 	}
 
 	/**
-	 * Connect to wetu
+	 * Imports an accommodation from WETU.
 	 */
 	public function process_ajax_import() {
-		$return = false;
-		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
-		$this->require_import_permission();
-
-		if ( isset( $_POST['action'] ) && 'lsx_import_items' === $_POST['action'] && isset( $_POST['type'] ) && 'accommodation' === $_POST['type'] && isset( $_POST['wetu_id'] ) ) {
-
-			$wetu_id = sanitize_text_field( $_POST['wetu_id'] );
-			if ( isset( $_POST['post_id'] ) ) {
-				$post_id = sanitize_text_field( $_POST['post_id'] );
-			} else {
-				$post_id = 0;
-			}
-
-			if ( isset( $_POST['team_members'] ) ) {
-				$team_members = array_map( 'sanitize_text_field', wp_unslash( $_POST['team_members'] ) );
-			} else {
-				$team_members = false;
-			}
-
-			if ( isset( $_POST['safari_brands'] ) ) {
-				$safari_brands = array_map( 'sanitize_text_field', wp_unslash( $_POST['safari_brands'] ) );
-			} else {
-				$safari_brands = false;
-			}
-			delete_option( 'lsx_wetu_importer_accommodation_settings' );
-
-			if ( isset( $_POST['content'] ) && is_array( $_POST['content'] ) && ! empty( $_POST['content'] ) ) {
-				$content = array_map( 'sanitize_text_field', wp_unslash( $_POST['content'] ) );
-				add_option( 'lsx_wetu_importer_accommodation_settings', $content );
-			} else {
-				$content = false;
-			}
-
-			$lang_path = apply_filters( 'lsx_wetu_language', $this->url . '/Get?' . $this->url_qs . '&ids=' . $wetu_id );
-			$jdata = wp_remote_get( $lang_path );
-
-			if ( ! empty( $jdata ) && isset( $jdata['response'] ) && isset( $jdata['response']['code'] ) && 200 === $jdata['response']['code'] ) {
-				$adata  = json_decode( $jdata['body'], true );
-				$return = $this->import_row( $adata, $wetu_id, $post_id, $team_members, $content, $safari_brands );
-				$this->format_completed_row( $return );
-				$this->remove_from_queue( $return );
-			} else {
-				$this->format_error( esc_html__( 'There was a problem importing your accommodation, please try refreshing the page.', 'lsx-wetu-importer' ) );
-			}
-		}
+		$this->import_requested_pin( 'accommodation', esc_html__( 'There was a problem importing your accommodation, please try refreshing the page.', 'lsx-wetu-importer' ) );
 	}
 
 	/**
@@ -408,7 +208,6 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * Connect to wetu
 	 */
 	public function import_row( $data, $wetu_id, $id = 0, $team_members = false, $importable_content = array(), $safari_brands = false ) {
-		$post_name         = '';
 		$data_post_content = '';
 		$data_post_excerpt = '';
 
@@ -446,36 +245,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 			$post['post_excerpt'] = $data_post_excerpt;
 		}
 
-		if ( false !== $id && '0' !== $id ) {
-			$post['ID'] = $id;
-
-			if ( isset( $data[0]['name'] ) && $this->should_import_title( $id, $wetu_id, $importable_content ) ) {
-				$post['post_title'] = $data[0]['name'];
-				$post['post_name']  = wp_unique_post_slug( sanitize_title( $data[0]['name'] ), $id, 'draft', 'accommodation', 0 );
-			}
-
-			$post['post_status'] = lsx_wetu_get_synced_post_status( $id );
-
-			$id        = wp_update_post( $post );
-			$prev_date = get_post_meta( $id, 'lsx_wetu_modified_date', true );
-			update_post_meta( $id, 'lsx_wetu_modified_date', strtotime( $data[0]['last_modified'] ), $prev_date );
-		} else {
-			// Set the name.
-			if ( isset( $data[0]['name'] ) ) {
-				$post_name = wp_unique_post_slug( sanitize_title( $data[0]['name'] ), $id, 'draft', 'accommodation', 0 );
-			}
-
-			$post['post_name']   = $post_name;
-			$post['post_title']  = $data[0]['name'];
-			$post['post_status'] = 'publish';
-			$id                  = wp_insert_post( $post );
-
-			// Save the WETU ID and the Last date it was modified.
-			if ( false !== $id ) {
-				add_post_meta( $id, 'lsx_wetu_id', $wetu_id );
-				add_post_meta( $id, 'lsx_wetu_modified_date', strtotime( $data[0]['last_modified'] ) );
-			}
-		}
+		$id = $this->save_pin_post( $post, $data, $wetu_id, $id, $this->should_import_title( $id, $wetu_id, $importable_content ) );
 
 		// Setup some default for use in the import.
 		if ( false !== $importable_content && ( in_array( 'gallery', $importable_content ) || in_array( 'banner_image', $importable_content ) || in_array( 'featured_image', $importable_content ) ) ) {

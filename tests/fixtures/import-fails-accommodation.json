@@ -4,7 +4,8 @@
         "<span class=\"dashicons dashicons-no\">"
     ],
     "no connection": [
-        "Stopped by: Cannot use object of type WP_Error as array"
+        "<li class=\"post-error\"> There was a problem importing your accommodation, please try refreshing the page.",
+        "<span class=\"dashicons dashicons-no\">"
     ],
     "no WETU ID": [
         ""

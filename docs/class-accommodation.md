@@ -34,14 +34,14 @@
 
 - **Visibility:** public, non-static.
 - **Description:** Renders the full admin screen markup for the Accommodation import tab: search form, results table, an "import list" form with checkboxes for which content types to sync (title, description, excerpt, gallery, category, location, destination, rating, rooms, checkin/checkout, facilities, friendly, special interests, spoken languages, videos, featured/banner image), team-member checkboxes, and safari-brand taxonomy checkboxes. Also shows a "Completed" panel linking to the Destination import tab.
-- **Side effects:** None (pure output/echo). Calls helper methods from the base class: `search_form()`, `table_header()`, `table_footer()`, `team_member_checkboxes()`, `taxonomy_checkboxes()`.
+- **Side effects:** None (pure output/echo). The layout comes from the [shared screen trait](class-lsx-wetu-importer.md#shared-traits): this method only lists the content options and columns.
 
 #### `process_ajax_search()`
 
 - **Visibility:** public, non-static.
 - **Description:** AJAX handler (action `lsx_tour_importer`, type `accommodation`) that either (a) filters previously-imported/queued accommodation posts by status (`publish`, `pending`, `draft`, `import`) using locally stored post data, or (b) if no status keyword is recognized, performs a live keyword search against the WETU `/Search/{keywords}` endpoint, filtering out non-accommodation types (Destination, Activity, Restaurant, None, Site/Attraction). Builds HTML table rows via `format_row()` and prints them for the admin JS to inject.
 - **Hooks:** None registered/fired directly, but checks the `lsx_wetu_ajax_action` nonce and the `import` capability via `check_ajax_referer()` and `require_import_permission()`.
-- **Side effects:** Remote GET to WETU Search API (`wp_remote_get`). Reads `$_POST['keyword']`, `$_POST['type']`. Outputs via `print_r()`. The base class ends the request. No DB writes.
+- **Side effects:** Remote GET to WETU Search API. The request is read, and the rows are found and printed, by the [shared traits](class-lsx-wetu-importer.md#shared-traits). The base class ends the request. No DB writes.
 
 #### Shared list and queue methods
 
@@ -52,7 +52,7 @@
 - **Visibility:** public, non-static.
 - **Description:** AJAX handler (action `lsx_import_items`, type `accommodation`) that reads `wetu_id`, `post_id`, `team_members`, `safari_brands`, and `content` (checked content-type checkboxes) from `$_POST`, persists the selected content settings, fetches the full WETU record via the `/Get` endpoint, and delegates to `import_row()` to perform the actual import. On success it formats a "completed" row and removes the item from the queue; on failure, it emits an error message.
 - **Hooks:** Fires the filter `lsx_wetu_language` on the request URL (`apply_filters( 'lsx_wetu_language', ... )`) allowing other code to localize/modify the WETU fetch URL.
-- **Side effects:** `delete_option( 'lsx_wetu_importer_accommodation_settings' )` then `add_option()` with the new content selection. Remote GET to WETU `/Get` endpoint. Calls `import_row()`, `format_completed_row()`, `remove_from_queue()` (all of which have further side effects, see below/base class).
+- **Side effects:** `delete_option( 'lsx_wetu_importer_accommodation_settings' )` then `add_option()` with the new content selection. Remote GET to WETU `/Get` endpoint. `import_requested_pin()`, from the shared pins trait, does the work. It calls `import_row()`, `format_completed_row()`, `remove_from_queue()` (all of which have further side effects, see below/base class).
 
 #### `import_row( $data, $wetu_id, $id = 0, $team_members = false, $importable_content = array(), $safari_brands = false )`
 
