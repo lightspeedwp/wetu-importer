@@ -1380,6 +1380,8 @@ class LSX_WETU_Importer {
 
 	/**
 	 * Grab all the current accommodation posts via the lsx_wetu_id field.
+	 *
+	 * When several posts share a WETU ID, the published one is used, then the newest.
 	 */
 	public function find_current_accommodation( $post_type = 'accommodation' ) {
 		global $wpdb;
@@ -1397,13 +1399,16 @@ class LSX_WETU_Importer {
 			AND key2.post_type = '{$post_type}'
 			AND key2.post_status IN ('publish','draft','pending','private','future')
 
+			ORDER BY ( key2.post_status = 'publish' ) DESC, key1.post_id DESC
 			LIMIT 0,5000
 		");
 		// @codingStandardsIgnoreEnd
 
 		if ( null !== $current_accommodation && ! empty( $current_accommodation ) ) {
 			foreach ( $current_accommodation as $accom ) {
-				$return[ $accom->meta_value ] = $accom->post_id;
+				if ( ! isset( $return[ $accom->meta_value ] ) ) {
+					$return[ $accom->meta_value ] = $accom->post_id;
+				}
 			}
 		}
 
