@@ -111,122 +111,88 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	 * Display the importer administration screen
 	 */
 	public function display_page() {
+		$content    = $this->filter_content_options(
+			array(
+				'title'           => __( 'Title', 'lsx-wetu-importer' ),
+				'description'     => __( 'Description', 'lsx-wetu-importer' ),
+				'price'           => __( 'Price', 'lsx-wetu-importer' ),
+				'duration'        => __( 'Duration', 'lsx-wetu-importer' ),
+				'group_size'      => __( 'Group Size', 'lsx-wetu-importer' ),
+				'category'        => __( 'Category', 'lsx-wetu-importer' ),
+				'itineraries'     => __( 'Itinerary Days', 'lsx-wetu-importer' ),
+				'start_end_point' => __( 'Departs from / Ends in', 'lsx-wetu-importer' ),
+			),
+			array(
+				'title'       => 'disable_tour_title',
+				'description' => 'disable_tour_descriptions',
+				'category'    => 'disable_tour_tags',
+			)
+		);
+		$itinerary  = array(
+			'itinerary_description'    => __( 'Description', 'lsx-wetu-importer' ),
+			'itinerary_included'       => __( 'Included', 'lsx-wetu-importer' ),
+			'itinerary_excluded'       => __( 'Excluded', 'lsx-wetu-importer' ),
+			'room_basis'               => __( 'Room Basis', 'lsx-wetu-importer' ),
+			'drinks_basis'             => __( 'Drink Bases', 'lsx-wetu-importer' ),
+			'replace_itinerary_images' => __( 'Replace Custom Images', 'lsx-wetu-importer' ),
+		);
+		$additional = array(
+			'accommodation'  => __( 'Sync Accommodation', 'lsx-wetu-importer' ),
+			'destination'    => __( 'Sync Destinations', 'lsx-wetu-importer' ),
+			'featured_image' => __( 'Featured Image', 'lsx-wetu-importer' ),
+			'banner_image'   => __( 'Banner Image', 'lsx-wetu-importer' ),
+		);
+
+		$columns = array(
+			fn() => $this->render_content_column( array( __( 'What content to Sync from WETU', 'lsx-wetu-importer' ) => $content ) ),
+			fn() => $this->render_content_column(
+				array(
+					__( 'Itinerary Info', 'lsx-wetu-importer' )     => $itinerary,
+					__( 'Additional Content', 'lsx-wetu-importer' ) => $additional,
+				),
+				array( 'replace_itinerary_images' )
+			),
+		);
+		if ( class_exists( 'LSX_TO_Team' ) ) {
+			$columns[] = fn() => $this->render_team_column( $this->tour_options );
+		}
+
+		$this->render_import_screen(
+			$columns,
+			fn() => $this->render_next_import_link( 'accommodation', __( 'accommodation', 'lsx-wetu-importer' ) )
+		);
+	}
+
+	/**
+	 * Prints the search form, and the form that fetches the list of tours again.
+	 *
+	 * @return void
+	 */
+	protected function render_toolbar() {
 		?>
-		<div class="wrap to-wrapper">
-
-			<div class="tablenav top">
-				<div class="alignleft actions">
-					<?php $this->search_form(); ?>
-				</div>
-
-				<div class="alignleft actions">
-					<?php $this->update_options_form(); ?>
-				</div>
-				<br clear="both" />
-			</div>
-
-			<form method="get" action="" id="posts-filter">
-				<input type="hidden" name="post_type" class="post_type" value="<?php echo esc_attr( $this->tab_slug ); ?>" />
-
-				<table class="wp-list-table widefat fixed posts">
-					<?php $this->table_header(); ?>
-
-					<tbody id="the-list">
-						<tr class="post-0 type-tour status-none" id="post-0">
-							<td class="date column-date column-ref" colspan="5">
-								<strong>
-									<?php esc_html_e( 'Search for tours using the search form above', 'lsx-wetu-importer' ); ?>
-								</strong>
-							</td>
-						</tr>
-					</tbody>
-
-					<?php $this->table_footer(); ?>
-
-				</table>
-
-				<p><input class="button button-primary add" type="button" value="<?php esc_html_e( 'Add to List', 'lsx-wetu-importer' ); ?>" />
-					<input class="button button-primary clear" type="button" value="<?php esc_html_e( 'Clear', 'lsx-wetu-importer' ); ?>" />
-				</p>
-			</form>
-
-			<div style="display:none;" class="import-list-wrapper">
-				<br />
-				<form method="get" action="" id="import-list">
-
-					<div class="row">
-						<div class="settings-all" style="width:30%;display:block;float:left;">
-							<h3><?php esc_html_e( 'What content to Sync from WETU', 'lsx-wetu-importer' ); ?></h3>
-							<ul>
-								<?php if ( isset( $this->options ) && isset( $this->options['disable_tour_title'] ) && 'on' === $this->options['disable_tour_title'] ) { ?>
-									<li><input class="content" checked="checked" type="checkbox" name="content[]" value="title" /> <?php esc_html_e( 'Title', 'lsx-wetu-importer' ); ?></li>
-								<?php } ?>
-								<?php if ( isset( $this->options ) && isset( $this->options['disable_tour_descriptions'] ) && 'on' !== $this->options['disable_tour_descriptions'] ) { ?>
-									<li><input class="content" checked="checked" type="checkbox" name="content[]" value="description" /> <?php esc_html_e( 'Description', 'lsx-wetu-importer' ); ?></li>
-								<?php } ?>
-
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="price" /> <?php esc_html_e( 'Price', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="duration" /> <?php esc_html_e( 'Duration', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="group_size" /> <?php esc_html_e( 'Group Size', 'lsx-wetu-importer' ); ?></li>
-								<?php if ( isset( $this->options ) && isset( $this->options['disable_tour_tags'] ) && 'on' !== $this->options['disable_tour_tags'] ) { ?>
-									<li><input class="content" checked="checked" type="checkbox" name="content[]" value="category" /> <?php esc_html_e( 'Category', 'lsx-wetu-importer' ); ?></li>
-								<?php } ?>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="itineraries" /> <?php esc_html_e( 'Itinerary Days', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="start_end_point" /> <?php esc_html_e( 'Departs from / Ends in', 'lsx-wetu-importer' ); ?></li>
-							</ul>
-						</div>
-						<div class="settings-all" style="width:30%;display:block;float:left;">
-							<h3><?php esc_html_e( 'Itinerary Info', 'lsx-wetu-importer' ); ?></h3>
-							<ul>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="itinerary_description" /> <?php esc_html_e( 'Description', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="itinerary_included" /> <?php esc_html_e( 'Included', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="itinerary_excluded" /> <?php esc_html_e( 'Excluded', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="room_basis" /> <?php esc_html_e( 'Room Basis', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="drinks_basis" /> <?php esc_html_e( 'Drink Bases', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" type="checkbox" name="content[]" value="replace_itinerary_images" /> <?php esc_html_e( 'Replace Custom Images', 'lsx-wetu-importer' ); ?></li>
-							</ul>
-
-							<h4><?php esc_html_e( 'Additional Content', 'lsx-wetu-importer' ); ?></h4>
-							<ul>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="accommodation" /> <?php esc_html_e( 'Sync Accommodation', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="destination" /> <?php esc_html_e( 'Sync Destinations', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="featured_image" /> <?php esc_html_e( 'Featured Image', 'lsx-wetu-importer' ); ?></li>
-								<li><input class="content" checked="checked" type="checkbox" name="content[]" value="banner_image" /> <?php esc_html_e( 'Banner Image', 'lsx-wetu-importer' ); ?></li>
-							</ul>
-						</div>
-						<?php if ( class_exists( 'LSX_TO_Team' ) ) { ?>
-							<div style="width:30%;display:block;float:left;">
-								<h3><?php esc_html_e( 'Assign a Team Member', 'lsx-wetu-importer' ); ?></h3>
-								<?php $this->team_member_checkboxes( $this->tour_options ); ?>
-							</div>
-						<?php } ?>
-
-						<br clear="both" />
-					</div>
-
-					<h3><?php esc_html_e( 'Your List', 'lsx-wetu-importer' ); ?></h3>
-					<p><input class="button button-primary" type="submit" value="<?php esc_html_e( 'Sync', 'lsx-wetu-importer' ); ?>" /></p>
-					<table class="wp-list-table widefat fixed posts">
-						<?php $this->table_header(); ?>
-
-						<tbody>
-
-						</tbody>
-
-						<?php $this->table_footer(); ?>
-
-					</table>
-
-					<p><input class="button button-primary" type="submit" value="<?php esc_html_e( 'Sync', 'lsx-wetu-importer' ); ?>" /></p>
-				</form>
-			</div>
-
-			<div style="display:none;" class="completed-list-wrapper">
-				<h3><?php esc_html_e( 'Completed', 'lsx-wetu-importer' ); ?> - <small><?php esc_html_e( 'Import your', 'lsx-wetu-importer' ); ?> <a href="<?php echo esc_attr( admin_url( 'admin.php' ) ); ?>?import=<?php echo esc_attr( $this->plugin_slug ); ?>&tab=accommodation"><?php esc_html_e( 'accommodation', 'lsx-wetu-importer' ); ?></a> <?php esc_html_e( 'next', 'lsx-wetu-importer' ); ?></small></h3>
-				<ul>
-				</ul>
-			</div>
+		<div class="alignleft actions">
+			<?php $this->search_form(); ?>
 		</div>
+
+		<div class="alignleft actions">
+			<?php $this->update_options_form(); ?>
+		</div>
+		<br clear="both" />
+		<?php
+	}
+
+	/**
+	 * Prints the cell shown before the first search.
+	 *
+	 * @return void
+	 */
+	protected function render_empty_row() {
+		?>
+		<td class="date column-date column-ref" colspan="5">
+			<strong>
+				<?php esc_html_e( 'Search for tours using the search form above', 'lsx-wetu-importer' ); ?>
+			</strong>
+		</td>
 		<?php
 	}
 
@@ -298,137 +264,57 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	}
 
 	/**
-	 * Run through the accommodation grabbed from the DB.
+	 * Lists the tours a search finds in the saved list of WETU tours.
 	 */
 	public function process_ajax_search() {
-		$return = false;
-		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
-		$this->require_import_permission();
+		$request = $this->read_search_request( 'tour' );
+		$tours   = get_transient( 'lsx_ti_tours' );
+		if ( false === $request || empty( $tours ) ) {
+			return;
+		}
 
-		if ( isset( $_POST['action'] ) && 'lsx_tour_importer' === $_POST['action'] && isset( $_POST['type'] ) && $_POST['type'] === $this->tab_slug ) {
-			$tours = get_transient( 'lsx_ti_tours' );
+		$rows          = array();
+		$current_tours = $this->find_current_tours();
 
-			if ( false !== $tours ) {
-				$searched_items = false;
-				if ( isset( $_POST['keyword'] ) ) {
-					$keyphrases = array_map( 'sanitize_text_field', wp_unslash( $_POST['keyword'] ) );
-				} else {
-					$keyphrases = array( 0 );
-				}
+		foreach ( $tours as $position => $tour ) {
+			$current            = isset( $current_tours[ $tour['identifier'] ] ) ? $current_tours[ $tour['identifier'] ] : null;
+			$tour['post_id']    = $current ? $current->post_id : 0;
+			$tour['post_title'] = $current ? $current->post_title : $tour['name'];
 
-				if ( isset( $_POST['logic'] ) ) {
-					$logic = sanitize_text_field( $_POST['logic'] );
-				}
+			if ( false === $request['status'] ) {
+				$listed = $this->tour_matches( $tour, $request['keywords'], $request['logic'] );
+			} elseif ( 'import' === $request['status'] ) {
+				$listed = ! $current;
+			} else {
+				$listed = $current && get_post_status( $current->post_id ) === $request['status'];
+			}
 
-				if ( ! is_array( $keyphrases ) ) {
-					$keyphrases = array( $keyphrases );
-				}
-				foreach ( $keyphrases as &$keyword ) {
-					$keyword = ltrim( rtrim( $keyword ) );
-				}
+			if ( $listed ) {
+				$rows[ sanitize_title( $tour['name'] ) . '-' . $tour['identifier'] ] = $this->format_row( $tour, $position );
+			}
+		}
 
-				$post_status = false;
-				if ( in_array( 'publish', $keyphrases ) ) {
-					$post_status = 'publish';
-				}
-				if ( in_array( 'pending', $keyphrases ) ) {
-					$post_status = 'pending';
-				}
-				if ( in_array( 'draft', $keyphrases ) ) {
-					$post_status = 'draft';
-				}
-				if ( in_array( 'import', $keyphrases ) ) {
-					$post_status = 'import';
-				}
+		$this->print_rows( $rows );
+	}
 
-				if ( ! empty( $tours ) ) {
-					$current_tours = $this->find_current_tours();
-
-					foreach ( $tours as $row_key => $row ) {
-						// If this is a current tour, add its ID to the row.
-						$row['post_id']    = 0;
-						$row['post_title'] = $row['name'];
-
-						if ( false !== $current_tours && array_key_exists( $row['identifier'], $current_tours ) ) {
-							$row['post_id']    = $current_tours[ $row['identifier'] ]->post_id;
-							$row['post_title'] = $current_tours[ $row['identifier'] ]->post_title;
-						}
-
-						// If we are searching for.
-						if ( false !== $post_status ) {
-							if ( 'import' === $post_status ) {
-
-								if ( 0 !== $row['post_id'] ) {
-									continue;
-								} else {
-									$searched_items[ sanitize_title( $row['name'] ) . '-' . $row['identifier'] ] = $this->format_row( $row, $row_key );
-								}
-							} else {
-								if ( 0 === $row['post_id'] ) {
-									continue;
-								} else {
-									$current_status = get_post_status( $row['post_id'] );
-
-									if ( $current_status !== $post_status ) {
-										continue;
-									}
-								}
-
-								$searched_items[ sanitize_title( $row['name'] ) . '-' . $row['identifier'] ] = $this->format_row( $row, $row_key );
-							}
-						} else {
-							// Search through the keyphrase.
-
-							// Search through each keyword.
-							foreach ( $keyphrases as $keyphrase ) {
-
-								if ( '' === $keyphrase ) {
-									continue;
-								}
-
-								if ( 'and' === $logic ) {
-
-									if ( stripos( ltrim( rtrim( $row['name'] ) ), $keyphrase ) !== false ) {
-										$searched_items[ sanitize_title( $row['name'] ) . '-' . $row['identifier'] ] = $this->format_row( $row, $row_key );
-									} elseif ( stripos( ltrim( rtrim( strtolower( $row['reference_number'] ) ) ), $keyphrase ) !== false ) {
-										$searched_items[ sanitize_title( $row['name'] ) . '-' . $row['identifier'] ] = $this->format_row( $row, $row_key );
-									} elseif ( stripos( ltrim( rtrim( strtolower( $row['identifier_key'] ) ) ), $keyphrase ) !== false ) {
-										$searched_items[ sanitize_title( $row['name'] ) . '-' . $row['identifier'] ] = $this->format_row( $row, $row_key );
-									} elseif ( stripos( ltrim( rtrim( strtolower( $row['identifier'] ) ) ), $keyphrase ) !== false ) {
-										$searched_items[ sanitize_title( $row['name'] ) . '-' . $row['identifier'] ] = $this->format_row( $row, $row_key );
-									}
-
-
-								} else {
-
-									// Make sure the keyphrase is turned into an array.
-									$keywords = explode( ' ', $keyphrase );
-									if ( ! is_array( $keywords ) ) {
-										$keywords = array( $keywords );
-									}
-
-									if ( $this->multineedle_stripos( ltrim( rtrim( strtolower( $row['name'] ) ) ), $keywords ) !== false ) {
-										$searched_items[ sanitize_title( $row['name'] ) . '-' . $row['identifier'] ] = $this->format_row( $row, $row_key );
-									} elseif ( $this->multineedle_stripos( ltrim( rtrim( strtolower( $row['reference_number'] ) ) ), $keywords ) !== false ) {
-										$searched_items[ sanitize_title( $row['name'] ) . '-' . $row['identifier'] ] = $this->format_row( $row, $row_key );
-									} elseif ( $this->multineedle_stripos( ltrim( rtrim( strtolower( $row['identifier_key'] ) ) ), $keywords ) !== false ) {
-										$searched_items[ sanitize_title( $row['name'] ) . '-' . $row['identifier'] ] = $this->format_row( $row, $row_key );
-									} elseif ( $this->multineedle_stripos( ltrim( rtrim( strtolower( $row['identifier'] ) ) ), $keywords ) !== false ) {
-										$searched_items[ sanitize_title( $row['name'] ) . '-' . $row['identifier'] ] = $this->format_row( $row, $row_key );
-									}
-								}
-							}
-						}
-					}
-				}
-
-				if ( false !== $searched_items ) {
-					$return = implode( $searched_items );
+	/**
+	 * Whether a tour's name, reference or WETU ID matches one of the keyphrases.
+	 *
+	 * @param array    $tour       A tour from the saved list.
+	 * @param string[] $keyphrases Keyphrases.
+	 * @param string   $logic      "and" looks for the whole phrase. Anything else looks for all its words, in any order.
+	 * @return bool
+	 */
+	private function tour_matches( $tour, array $keyphrases, $logic ) {
+		foreach ( array_diff( $keyphrases, array( '' ) ) as $keyphrase ) {
+			$needles = 'and' === $logic ? array( $keyphrase ) : explode( ' ', $keyphrase );
+			foreach ( array( 'name', 'reference_number', 'identifier_key', 'identifier' ) as $field ) {
+				if ( $this->multineedle_stripos( $tour[ $field ], $needles ) ) {
+					return true;
 				}
 			}
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- AJAX response output; no WP JSON API available for raw HTML rows.
-			print_r( $return );
 		}
+		return false;
 	}
 
 	/**
@@ -469,50 +355,25 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	}
 
 	/**
-	 * Connect to wetu
+	 * Imports a tour from WETU.
 	 */
 	public function process_ajax_import( $force = false ) {
-		$return = false;
-		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
-		$this->require_import_permission();
-		if ( isset( $_POST['action'] ) && 'lsx_import_items' === $_POST['action'] && isset( $_POST['type'] ) && $_POST['type'] === $this->tab_slug && isset( $_POST['wetu_id'] ) ) {
-
-			$wetu_id = sanitize_text_field( $_POST['wetu_id'] );
-			if ( isset( $_POST['post_id'] ) ) {
-				$post_id = sanitize_text_field( $_POST['post_id'] );
-			} else {
-				$post_id = 0;
-			}
-
-			delete_option( 'lsx_wetu_importer_tour_settings' );
-
-			if ( isset( $_POST['team_members'] ) ) {
-				$team_members = array_map( 'sanitize_text_field', wp_unslash( $_POST['team_members'] ) );
-			} else {
-				$team_members = false;
-			}
-
-			if ( isset( $_POST['content'] ) && is_array( $_POST['content'] ) && ! empty( $_POST['content'] ) ) {
-				$content = array_map( 'sanitize_text_field', wp_unslash( $_POST['content'] ) );
-				add_option( 'lsx_wetu_importer_tour_settings', $content );
-			} else {
-				$content = false;
-			}
-
-			$lang_path = apply_filters( 'lsx_wetu_language', 'https://wetu.com/API/Itinerary/V8/Get?id=' . $wetu_id );
-			$jdata = wp_remote_get( $lang_path );
-
-			if ( ! is_wp_error( $jdata ) && ! empty( $jdata ) && isset( $jdata['response'] ) && isset( $jdata['response']['code'] ) && 200 === $jdata['response']['code'] ) {
-				$jdata  = json_decode( $jdata['body'], true );
-				$return = $this->import_row( $jdata, $wetu_id, $post_id, $team_members, $content );
-				$this->format_completed_row( $return );
-				$this->save_queue();
-				$this->attach_destination_images( $content );
-				$this->clean_attached_destinations( $return );
-			} else {
-				$this->format_error( esc_html__( 'There was a problem importing ', 'lsx-wetu-importer' ) . get_the_title( $post_id ) . esc_html__( ', please try again.', 'lsx-wetu-importer' ) );
-			}
+		$request = $this->read_import_request( 'tour' );
+		if ( false === $request ) {
+			return;
 		}
+
+		$data = $this->fetch_from_wetu( apply_filters( 'lsx_wetu_language', 'https://wetu.com/API/Itinerary/V8/Get?id=' . $request['wetu_id'] ) );
+		if ( false === $data ) {
+			$this->format_error( esc_html__( 'There was a problem importing ', 'lsx-wetu-importer' ) . get_the_title( $request['post_id'] ) . esc_html__( ', please try again.', 'lsx-wetu-importer' ) );
+			return;
+		}
+
+		$post_id = $this->import_row( $data, $request['wetu_id'], $request['post_id'], $request['team_members'], $request['content'] );
+		$this->format_completed_row( $post_id );
+		$this->save_queue();
+		$this->attach_destination_images( $request['content'] );
+		$this->clean_attached_destinations( $post_id );
 	}
 
 	/**
@@ -619,220 +480,141 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	 * A loop which runs through each leg on the tour.
 	 */
 	public function process_itineraries( $data, $id, $importable_content ) {
+		$ticked      = is_array( $importable_content ) ? $importable_content : array();
+		$images      = $this->get_current_itinerary_images( $id );
 		$day_counter = 1;
 		$leg_counter = 0;
 		$days        = array();
-
-		// Change this to check for a parameter
-		if ( true ) {
-			$current_featured_images = $this->get_current_itinerary_images( $id );
-		}
+		$day         = null;
 
 		delete_post_meta( $id, 'itinerary' );
-		
-		if ( false !== $importable_content && in_array( 'destination', $importable_content ) ) {
-			delete_post_meta( $id, 'destination_to_tour' );
-		}
 
-		if ( false !== $importable_content && in_array( 'accommodation', $importable_content ) ) {
-			delete_post_meta( $id, 'accommodation_to_tour' );
+		foreach ( array( 'destination', 'accommodation' ) as $connection ) {
+			if ( in_array( $connection, $ticked, true ) ) {
+				delete_post_meta( $id, $connection . '_to_tour' );
+			}
 		}
 
 		foreach ( $data['legs'] as $leg ) {
-
-			// Itinerary Accommodation.
-			$current_accommodation = false;
-			$current_destination   = false;
-			
-			if ( false !== $importable_content && in_array( 'accommodation', $importable_content ) ) {
-				$current_accommodation = $this->set_accommodation( $leg, $id );
-			}
-
-			if ( 'Mobile' !== $leg['type'] ) {
-				if ( false !== $importable_content && in_array( 'destination', $importable_content ) ) {
-					$current_destination = $this->set_destination( $leg, $id, $leg_counter );
-				}
-			}
+			$is_mobile     = 'Mobile' === $leg['type'];
+			$accommodation = in_array( 'accommodation', $ticked, true ) ? $this->set_accommodation( $leg, $id ) : false;
+			$destination   = ! $is_mobile && in_array( 'destination', $ticked, true ) ? $this->set_destination( $leg, $id, $leg_counter ) : false;
 
 			// If the Nights are the same mount of days in the array,  then it isnt "By Destination".
 			if ( ( 1 <= (int) $leg['nights'] && isset( $leg['periods'] ) ) || 0 === $leg['itinerary_leg_id'] ) {
 
-				foreach ( $leg['periods'] as $day_key => $day ) {
-					$current_day = array();
-
-					// If this is a moble tented solution.
+				foreach ( $leg['periods'] as $day ) {
 					$next_day_count = $day_counter + (int) $day['days'];
+					$is_range       = ( isset( $leg['stops'] ) && ! $is_mobile ) || 1 < (int) $day['days'];
 
-					if ( ( isset( $leg['stops'] ) && 'Mobile' !== $leg['type'] ) || ( 1 < (int) $day['days'] ) ) {
-						$day_count_label = ' - ' . ( $next_day_count - 1 );
-					} else {
-						$day_count_label = '';
-					}
-					$current_day['title'] = esc_attr__( 'Day ', 'lsx-wetu-importer' ) . $day_counter . $day_count_label;
-
-					// Description.
-					if ( false !== $importable_content && in_array( 'itinerary_description', $importable_content ) && isset( $day['notes'] ) ) {
-						$current_day['description'] = $day['notes'];
-					} else {
-						$current_day['description'] = '';
+					// A mobile safari has its destinations in the stops.
+					if ( $is_mobile ) {
+						$destination = $this->get_mobile_destination( $day, $leg, $id );
 					}
 
-					// Itinerary Gallery.
-					if ( false !== $importable_content && in_array( 'replace_itinerary_images', $importable_content ) ) {
-						$current_day['featured_image']    = '';
-						$current_day['featured_image_id'] = '';
-					} else if ( isset( $current_featured_images[ $day_counter ] ) ) {
-						$current_day['featured_image']    = $current_featured_images[ $day_counter ]['url'];
-						$current_day['featured_image_id'] = $current_featured_images[ $day_counter ]['id'];
-					}
-
-					// Accommodation.
-					if ( false !== $current_accommodation ) {
-						$current_day['accommodation_to_tour'] = array( $current_accommodation );
-					} else {
-						$current_day['accommodation_to_tour'] = array();
-					}
-
-					// If its a mobile safari, we need to get the destination and accommodation data from the stops.
-					if ( 'Mobile' === $leg['type'] ) {
-						$current_destination   = $this->get_mobile_destination( $day, $leg, $id );
-					}
-
-					// Destination.
-					if ( false !== $current_destination ) {
-						$current_day['destination_to_tour'] = array( $current_destination );
-					} else {
-						$current_day['destination_to_tour'] = array();
-					}
-
-					// Included.
-					if ( false !== $importable_content && in_array( 'itinerary_included', $importable_content ) && isset( $day['included'] ) && '' !== $day['included'] ) {
-						$current_day['included'] = $day['included'];
-					} else {
-						$current_day['included'] = '';
-					}
-
-					// Excluded.
-					if ( false !== $importable_content && in_array( 'itinerary_excluded', $importable_content ) && isset( $day['excluded'] ) && '' !== $day['excluded'] ) {
-						$current_day['excluded'] = $day['excluded'];
-					} else {
-						$current_day['excluded'] = '';
-					}
-
-					// Excluded.
-					if ( false !== $importable_content && in_array( 'room_basis', $importable_content ) && isset( $day['room_basis'] ) && '' !== $day['room_basis'] ) {
-						$current_day['room_basis'] = $day['room_basis'];
-					} else {
-						$current_day['room_basis'] = '';
-					}
-
-					// Excluded.
-					if ( false !== $importable_content && in_array( 'drinks_basis', $importable_content ) && isset( $day['drinks_basis'] ) && '' !== $day['drinks_basis'] ) {
-						$current_day['drinks_basis'] = $day['drinks_basis'];
-					} else {
-						$current_day['drinks_basis'] = '';
-					}
-
-					$days[] = $current_day;
+					$days[]      = $this->build_itinerary_day(
+						$this->get_day_title( $day_counter, $is_range ? $next_day_count - 1 : null ),
+						$day,
+						$ticked,
+						$this->get_day_image( $images, $day_counter, $ticked ),
+						$accommodation,
+						$destination
+					);
 					$day_counter = $next_day_count;
 				}
 			} else {
 				// This is for the by destination.
+				$next_day_count = $day_counter + (int) $leg['nights'];
 
-				$current_day     = array();
-				$next_day_count  = $day_counter + (int) $leg['nights'];
-				$day_count_label = $next_day_count - 1;
-
-				$current_day['title'] = esc_attr__( 'Day ', 'lsx-wetu-importer' ) . $day_counter;
-
-				if ( 0 !== (int) $leg['nights'] ) {
-					$current_day['title'] .= ' - ' . $day_count_label;
+				if ( $is_mobile ) {
+					$destination = $this->get_mobile_destination( $day, $leg, $id );
 				}
 
-				// Description.
-				if ( false !== $importable_content && in_array( 'itinerary_description', $importable_content ) && isset( $leg['notes'] ) ) {
-					$current_day['description'] = $leg['notes'];
-				} else {
-					$current_day['description'] = '';
-				}
-
-				// Itinerary Gallery.
-				if ( false !== $importable_content && in_array( 'itinerary_gallery', $importable_content ) && isset( $leg['images'] ) ) {
-					$current_day['featured_image']    = '';
-					$current_day['featured_image_id'] = '';
-				} else {
-					$current_day['featured_image']    = '';
-					$current_day['featured_image_id'] = '';
-				}
-
-				// Accommodation.
-				if ( false !== $current_accommodation ) {
-					$current_day['accommodation_to_tour'] = array( $current_accommodation );
-				} else {
-					$current_day['accommodation_to_tour'] = array();
-				}
-
-				// If its a mobile safari, we need to get the destination and accommodation data from the stops.
-				if ( 'Mobile' === $leg['type'] ) {
-					$current_destination   = $this->get_mobile_destination( $day, $leg, $id );
-				}
-
-				// Destination.
-				if ( false !== $current_destination ) {
-					$current_day['destination_to_tour'] = array( $current_destination );
-				} else {
-					$current_day['destination_to_tour'] = array();
-				}
-
-				// Itinerary Gallery.
-				if ( false !== $importable_content && in_array( 'replace_itinerary_images', $importable_content ) ) {
-					$current_day['featured_image']    = '';
-					$current_day['featured_image_id'] = '';
-				} else if ( isset( $current_featured_images[ $day_counter ] ) ) {
-					$current_day['featured_image']    = $current_featured_images[ $day_counter ]['url'];
-					$current_day['featured_image_id'] = $current_featured_images[ $day_counter ]['id'];
-				}
-
-				// Included.
-				if ( false !== $importable_content && in_array( 'itinerary_included', $importable_content ) && isset( $leg['included'] ) && '' !== $leg['included'] ) {
-					$current_day['included'] = $leg['included'];
-				} else {
-					$current_day['included'] = '';
-				}
-
-				// Excluded.
-				if ( false !== $importable_content && in_array( 'itinerary_excluded', $importable_content ) && isset( $leg['excluded'] ) && '' !== $leg['excluded'] ) {
-					$current_day['excluded'] = $leg['excluded'];
-				} else {
-					$current_day['excluded'] = '';
-				}
-
-				// Excluded.
-				if ( false !== $importable_content && in_array( 'room_basis', $importable_content ) && isset( $leg['room_basis'] ) && '' !== $leg['room_basis'] ) {
-					$current_day['room_basis'] = $leg['room_basis'];
-				} else {
-					$current_day['room_basis'] = '';
-				}
-
-				// Excluded.
-				if ( false !== $importable_content && in_array( 'drinks_basis', $importable_content ) && isset( $leg['drinks_basis'] ) && '' !== $leg['drinks_basis'] ) {
-					$current_day['drinks_basis'] = $leg['drinks_basis'];
-				} else {
-					$current_day['drinks_basis'] = '';
-				}
-
-				$days[] = $current_day;
+				$days[]      = $this->build_itinerary_day(
+					$this->get_day_title( $day_counter, 0 !== (int) $leg['nights'] ? $next_day_count - 1 : null ),
+					$leg,
+					$ticked,
+					$this->get_day_image( $images, $day_counter, $ticked ) + array(
+						'featured_image'    => '',
+						'featured_image_id' => '',
+					),
+					$accommodation,
+					$destination
+				);
 				$day_counter = $next_day_count;
 			}
-			$leg_counter++;
+			++$leg_counter;
 
 			if ( ! empty( $days ) ) {
 				$this->set_itinerary_day( $days, $id );
 			}
-			
 		}
 
 		apply_filters( 'lsx_wetu_itinerary_complete', $id );
+	}
+
+	/**
+	 * The title of an itinerary entry, such as "Day 1" or "Day 2 - 4".
+	 *
+	 * @param int      $first The first day.
+	 * @param int|null $last  The last day, or null for a single day.
+	 * @return string
+	 */
+	private function get_day_title( $first, $last = null ) {
+		return esc_attr__( 'Day ', 'lsx-wetu-importer' ) . $first . ( null === $last ? '' : ' - ' . $last );
+	}
+
+	/**
+	 * The image to keep for an itinerary entry.
+	 *
+	 * @param array    $images The current images, by day.
+	 * @param int      $day    The day.
+	 * @param string[] $ticked The ticked content options.
+	 * @return string[] The image fields, or an empty array without an image.
+	 */
+	private function get_day_image( array $images, $day, array $ticked ) {
+		if ( in_array( 'replace_itinerary_images', $ticked, true ) ) {
+			$images = array(
+				$day => array(
+					'url' => '',
+					'id'  => '',
+				),
+			);
+		}
+		if ( ! isset( $images[ $day ] ) ) {
+			return array();
+		}
+		return array(
+			'featured_image'    => $images[ $day ]['url'],
+			'featured_image_id' => $images[ $day ]['id'],
+		);
+	}
+
+	/**
+	 * Builds an itinerary entry.
+	 *
+	 * @param string           $title         The title.
+	 * @param array            $source        The WETU data of the period or leg.
+	 * @param string[]         $ticked        The ticked content options.
+	 * @param string[]         $image         The image fields.
+	 * @param int|string|false $accommodation The accommodation's post ID, or false.
+	 * @param int|string|false $destination   The destination's post ID, or false.
+	 * @return array
+	 */
+	private function build_itinerary_day( $title, array $source, array $ticked, array $image, $accommodation, $destination ) {
+		$field = fn( $option, $key ) => in_array( $option, $ticked, true ) && isset( $source[ $key ] ) ? $source[ $key ] : '';
+
+		return array(
+			'title'       => $title,
+			'description' => $field( 'itinerary_description', 'notes' ),
+		) + $image + array(
+			'accommodation_to_tour' => false !== $accommodation ? array( $accommodation ) : array(),
+			'destination_to_tour'   => false !== $destination ? array( $destination ) : array(),
+			'included'              => $field( 'itinerary_included', 'included' ),
+			'excluded'              => $field( 'itinerary_excluded', 'excluded' ),
+			'room_basis'            => $field( 'room_basis', 'room_basis' ),
+			'drinks_basis'          => $field( 'drinks_basis', 'drinks_basis' ),
+		);
 	}
 
 	/**
@@ -1147,52 +929,38 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	}
 
 	/**
-	 * Connects the destinations post type
+	 * Gives each tour a featured image and a banner from one of its destinations, chosen at random.
 	 *
-	 * @param $dest_id string
-	 * @param $country_id array
-	 * @param $id string
-	 *
-	 * @return string
+	 * @param array|false $importable_content The ticked content options.
+	 * @return void
 	 */
 	public function attach_destination_images( $importable_content = array() ) {
-		if ( false !== $this->destination_images ) {
-			$this->shuffle_assoc( $this->destination_images );
-			foreach ( $this->destination_images as $tour => $destinations ) {
-				shuffle( $destinations );
-				$image_set = false;
-				$forced    = false;
+		$ticked       = is_array( $importable_content ) ? $importable_content : array();
+		$set_featured = in_array( 'featured_image', $ticked, true );
+		$set_banner   = in_array( 'banner_image', $ticked, true );
 
-				foreach ( $destinations as $destination ) {
-					if ( false === $image_set && false === $forced ) {
-						$url = 'https://wetu.com/API/Pins/' . $this->api_key;
+		if ( false === $this->destination_images || ( ! $set_featured && ! $set_banner ) ) {
+			return;
+		}
 
-						$url_qs = '';
-						$jdata  = wp_remote_get( $url . '/Get?' . $url_qs . '&ids=' . $destination[1] );
+		$this->shuffle_assoc( $this->destination_images );
+		foreach ( $this->destination_images as $tour => $destinations ) {
+			shuffle( $destinations );
 
-						if ( ! is_wp_error( $jdata ) && ! empty( $jdata ) && isset( $jdata['response'] ) && isset( $jdata['response']['code'] ) && 200 === $jdata['response']['code'] ) {
-							$adata = json_decode( $jdata['body'], true );
+			foreach ( $destinations as $destination ) {
+				$data = $this->fetch_from_wetu( 'https://wetu.com/API/Pins/' . $this->api_key . '/Get?&ids=' . $destination[1] );
+				if ( empty( $data[0]['content']['images'] ) ) {
+					continue;
+				}
 
-							if ( ! empty( $adata ) && ! empty( $adata[0]['content']['images'] ) ) {
-								$this->find_attachments( $destination[0] );
+				$this->find_attachments( $destination[0] );
 
-								// Set the featured image.
-								if ( false !== $importable_content && in_array( 'featured_image', $importable_content ) ) {
-									$image_set = $this->set_featured_image( $adata, $tour );
-									if ( false !== $importable_content && in_array( 'banner_image', $importable_content ) ) {
-										$image_set = $this->set_banner_image( $adata, $tour );
-										$forced    = true;
-									}
-									continue;
-								}
-								if ( false !== $importable_content && in_array( 'banner_image', $importable_content ) ) {
-									$image_set = $this->set_banner_image( $adata, $tour );
-								}
-							}
-						}
-					} else {
-						continue;
-					}
+				$image_set = $set_featured && $this->set_featured_image( $data, $tour );
+				if ( $set_banner ) {
+					$image_set = $this->set_banner_image( $data, $tour ) || $set_featured;
+				}
+				if ( $image_set ) {
+					break;
 				}
 			}
 		}

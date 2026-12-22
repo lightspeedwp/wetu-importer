@@ -37,7 +37,7 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 | `$current_importer` | public | no | `object\|false`, default `false` | Instance of the currently active tab-specific importer class. |
 | `$queued_imports` | public | no | `array`, default `array()` | Items previously queued for import, loaded from the `lsx_wetu_importer_que` option. |
 | `$import_queue` | public | no | `array`, default `array()` | Items queued during the current request, to be persisted via `save_queue()`. |
-| `$current_post` | public | no | `int\|false`, default `false` | Holds the post currently being imported (for content/excerpt checks). |
+| `$current_post` | public | no | `int\|false`, default `false` | No longer set. Kept for other code that reads it. |
 | `$post_columns` | public | no | `object\|false`, default `false` | Instance of `LSX_WETU_Importer_Post_Columns`, if the "enable tour ref column" option is on. |
 
 ## Methods
@@ -328,11 +328,15 @@ This creates the plugin's single global instance when the plugin is loaded, trig
 
 ## Shared traits
 
-The importers share code through three traits that this class uses. Unit tests can load a trait on its own, but not this class, because it starts the plugin when it is loaded.
+The importers share code through these traits. This class uses all of them except `LSX_WETU_Importer_Pins`, which only the accommodation and destination importers use.
 
 ### `LSX_WETU_Importer_Ajax` (`trait-lsx-wetu-importer-ajax.php`)
 
-- `require_import_permission()` stops an AJAX request with a 403 unless the user has the `import` capability.
+- `require_import_permission()`: stops an AJAX request with a 403 unless the user has the `import` capability.
+- `read_search_request( $type )` / `read_import_request( $type )`: check the nonce and the permission, and return the cleaned request, or `false` when it is for another type. Reading an import request also saves the ticked content options.
+- `fetch_from_wetu( $url )`: returns WETU's decoded data, or `false` when WETU can't be reached or answers with an error. The scheduled sync has its own requests, because it reports why each one failed.
+- `fetch_pin( $wetu_id )`: fetches one accommodation, destination or country.
+- `print_rows( array $rows )`: prints the rows of a search.
 
 ### `LSX_WETU_Importer_Images` (`trait-lsx-wetu-importer-images.php`)
 
@@ -351,3 +355,20 @@ To add a content option, add its name and step to the `$steps` list in the impor
 - `format_row( $row = false, $row_key = 0 )`: returns the HTML of one result. Tours has its own version, because its rows show a reference.
 - `table_header()` / `table_footer()`: print the list's header and footer. Tours has its own versions, with a Ref column.
 - `render_table_row( array $columns, $checkbox_class = '' )`: prints a header or footer row from a list of columns, after the "Select All" box.
+
+### `LSX_WETU_Importer_Pins` (`trait-lsx-wetu-importer-pins.php`)
+
+WETU calls accommodation and destinations "pins".
+
+- `set_pin_variables()`: sets the WETU address, and adds the settings an old version of Tour Operator saved.
+- `list_imported_pins( $type, $status )`: the rows of the imported posts with a status.
+- `search_pins( $url, callable $is_listed )`: the rows of a WETU search. `$is_listed` decides which pins are shown.
+- `import_requested_pin( $type, $error )`: handles an import request.
+- `save_pin_post( array $post, $data, $wetu_id, $id, $update_title )`: creates or updates the post, with its title, slug, status and WETU dates.
+
+### `LSX_WETU_Importer_Screen` (`trait-lsx-wetu-importer-screen.php`)
+
+- `render_import_screen( array $columns, callable $completed_note )`: prints a whole import screen. Tours replaces `render_toolbar()` and `render_empty_row()` with its own.
+- `render_content_column( array $lists, array $unticked = array() )`: prints a column of tick boxes from lists of option names and labels.
+- `filter_content_options( array $options, array $settings )`: leaves out the options that the plugin's settings turn off.
+- `render_team_column( $selected )` / `render_next_import_link( $tab, $label )`: print the other parts the screens share.

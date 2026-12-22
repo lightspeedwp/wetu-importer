@@ -54,7 +54,7 @@
             "<th class=\"check-column\" scope=\"row\">",
             "<label class=\"screen-reader-text\" for=\"cb-select-101\"> Site draft",
             "<input data-identifier=\"101\" id=\"cb-select-101\" name=\"post[]\" type=\"checkbox\" value=\"101\">",
-            "<td class=\"column-order\"> 1",
+            "<td class=\"column-order\"> 4",
             "<td class=\"post-title page-title column-title\"> -",
             "<strong> Site draft",
             "<a href=\"https://example.test/wp-admin/post.php?post=101&action=edit\" target=\"_blank\"> draft",
@@ -146,7 +146,8 @@
             "https://wetu.com/API/Pins/KEY/Search/blue"
         ],
         "no connection": [
-            "Stopped by: Cannot use object of type WP_Error as array"
+            "",
+            "https://wetu.com/API/Pins/KEY/Search/blue"
         ],
         "a request for another": [
             ""
@@ -277,7 +278,8 @@
             "https://wetu.com/API/Pins/KEY/Search/blue/?all=include"
         ],
         "no connection": [
-            "Stopped by: Cannot use object of type WP_Error as array"
+            "",
+            "https://wetu.com/API/Pins/KEY/Search/blue/?all=include"
         ],
         "a request for another": [
             "None found"
