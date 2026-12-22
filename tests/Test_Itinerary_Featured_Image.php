@@ -156,27 +156,12 @@ class Test_Itinerary_Featured_Image extends PHPUnit\Framework\TestCase {
 		$GLOBALS['test_fake_attachments'][945]  = 'https://example.com/wp-content/uploads/mkuze.jpg';
 		$GLOBALS['test_fake_attachments'][8076] = 'https://example.com/wp-content/uploads/kosi-bay.jpg';
 
-		global $wpdb; // Unused by the fake below, but keeps get_post_meta's real signature familiar to a reader.
-		unset( $wpdb );
-
 		// get_current_itinerary_images() calls get_post_meta( $id, 'itinerary', false ),
-		// so the fake must return an array of itinerary arrays (one per day),
-		// each shaped like the real stored value.
-		global $test_post_meta;
-		$test_post_meta = array(
-			31766 => array(
-				array( 'featured_image' => 'https://945' ),   // corrupted.
-				array( 'featured_image' => '8076' ),          // bare ID, never corrupted.
-				array( 'featured_image' => '' ),              // never set -- must stay absent, not become an entry.
-			),
-		);
-
-		if ( ! function_exists( 'get_post_meta' ) ) {
-			function get_post_meta( $post_id, $key, $single ) {
-				global $test_post_meta;
-				return $test_post_meta[ $post_id ] ?? array();
-			}
-		}
+		// which returns one row per day, each shaped like the real stored value.
+		wetu_test_reset_store();
+		add_post_meta( 31766, 'itinerary', array( 'featured_image' => 'https://945' ) ); // corrupted.
+		add_post_meta( 31766, 'itinerary', array( 'featured_image' => '8076' ) );        // bare ID, never corrupted.
+		add_post_meta( 31766, 'itinerary', array( 'featured_image' => '' ) );            // never set -- must stay absent, not become an entry.
 
 		$result = $this->tours->get_current_itinerary_images( 31766 );
 
