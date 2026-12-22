@@ -277,16 +277,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 			}
 
 			if ( '' !== $continent_label ) {
-				$term = term_exists( trim( $continent_label ), 'continent' );
-				if ( ! $term ) {
-					$term = wp_insert_term( trim( $continent_label ), 'continent' );
-
-					if ( is_wp_error( $term ) ) {
-						echo wp_kses_post( $term->get_error_message() );
-					}
-				} else {
-					wp_set_object_terms( $id, sanitize_title( $continent_label ), 'continent', true );
-				}
+				$this->set_term( $id, trim( $continent_label ), 'continent' );
 			}
 		}
 	}
@@ -294,7 +285,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 	/**
 	 * Save the list of Accommodation into an option
 	 */
-	public function check_for_parent( $data = array(), $id ) {
+	public function check_for_parent( $data, $id ) {
 		$country_id = 0;
 
 		if ( $data[0]['position']['country_content_entity_id'] !== $data[0]['position']['destination_content_entity_id'] ) {

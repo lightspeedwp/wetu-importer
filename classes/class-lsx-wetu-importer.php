@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/class-wpml-compat.php';
 require_once __DIR__ . '/trait-lsx-wetu-importer-ajax.php';
 require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
 require_once __DIR__ . '/trait-lsx-wetu-importer-import-steps.php';
@@ -388,7 +389,7 @@ class LSX_WETU_Importer {
 					'lsx-wetu-importers-script',
 					'lsx_tour_importer_params',
 					array(
-						'ajax_url'   => admin_url( 'admin-ajax.php' ),
+						'ajax_url'   => \lsx\wetu_importer\classes\WPML_Compat::add_language_to_url( admin_url( 'admin-ajax.php' ) ),
 						'ajax_nonce' => wp_create_nonce( 'lsx_wetu_ajax_action' ),
 					)
 				);
@@ -710,26 +711,27 @@ class LSX_WETU_Importer {
 	 * @param boolean $name
 	 * @param boolean $taxonomy
 	 * @param boolean $parent
-	 * @return void
+	 * @return int|string The term's ID, or 0 when it can't be created.
 	 */
 	public function set_term( $id = false, $name = false, $taxonomy = false, $parent = false ) {
-		$term = term_exists( $name, $taxonomy );
-		if ( ! $term ) {
-			if ( false !== $parent ) {
-				$parent = array(
-					'parent' => $parent,
-				);
+		$term = \lsx\wetu_importer\classes\WPML_Compat::find_term( $name, $taxonomy );
+		if ( ! isset( $term['term_id'] ) ) {
+			$source = $term['source'] ?? 0;
+			$args   = false !== $parent ? array( 'parent' => $parent ) : array();
+			if ( $source ) {
+				// The same name in two languages needs its own slug.
+				$args['slug'] = sanitize_title( $name . '-' . \lsx\wetu_importer\classes\WPML_Compat::get_language() );
 			}
-			$term = wp_insert_term( trim( $name ), $taxonomy, $parent );
+			$term = wp_insert_term( trim( $name ), $taxonomy, $args );
 
 			if ( is_wp_error( $term ) ) {
 				echo wp_kses_post( $term->get_error_message() );
-			} else {
-				wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
+				return 0;
 			}
-		} else {
-			wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
+			\lsx\wetu_importer\classes\WPML_Compat::register_term( $term, $taxonomy, $source );
 		}
+
+		wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
 
 		return $term['term_id'];
 	}
@@ -1138,7 +1140,7 @@ class LSX_WETU_Importer {
 		delete_post_meta( $id, 'team_to_' . $this->tab_slug );
 
 		foreach ( $team_members as $team ) {
-			add_post_meta( $id, 'team_to_' . $this->tab_slug, $team );
+			add_post_meta( $id, 'team_to_' . $this->tab_slug, \lsx\wetu_importer\classes\WPML_Compat::translate_id( $team, 'team' ) );
 		}
 	}
 
@@ -1164,7 +1166,8 @@ class LSX_WETU_Importer {
 	/**
 	 * Grab all the current accommodation posts via the lsx_wetu_id field.
 	 *
-	 * When several posts share a WETU ID, the published one is used, then the newest.
+	 * When several posts share a WETU ID, the published one is used, then the newest. With WPML, only posts
+	 * in the language that is imported into are used.
 	 */
 	public function find_current_accommodation( $post_type = 'accommodation' ) {
 		global $wpdb;
@@ -1189,8 +1192,12 @@ class LSX_WETU_Importer {
 
 		if ( null !== $current_accommodation && ! empty( $current_accommodation ) ) {
 			foreach ( $current_accommodation as $accom ) {
-				if ( ! isset( $return[ $accom->meta_value ] ) ) {
-					$return[ $accom->meta_value ] = $accom->post_id;
+				if ( isset( $return[ $accom->meta_value ] ) ) {
+					continue;
+				}
+				$post_id = \lsx\wetu_importer\classes\WPML_Compat::get_post_in_language( $accom->post_id, $post_type );
+				if ( $post_id ) {
+					$return[ $accom->meta_value ] = $post_id;
 				}
 			}
 		}
@@ -1339,6 +1346,7 @@ class LSX_WETU_Importer {
 		}
 
 		$this->save_custom_field( $wetu_id, 'lsx_wetu_id', $post_id );
+		\lsx\wetu_importer\classes\WPML_Compat::register_post( $post_id, $wetu_id, true );
 
 		if ( \lsx\wetu_importer\classes\WETU_Placeholder_Titles::is_placeholder( $title, $wetu_id ) ) {
 			\lsx\wetu_importer\classes\WETU_Placeholder_Titles::schedule( $post_id );
@@ -1423,7 +1431,7 @@ class LSX_WETU_Importer {
 	}
 
 	/**
-	 * Gets the post_id from the key
+	 * Gets the post_id from the key. With WPML, only from posts in the language that is imported into.
 	 *
 	 * @param boolean $wetu_id
 	 * @return string
@@ -1431,7 +1439,16 @@ class LSX_WETU_Importer {
 	public function get_post_id_by_key_value( $wetu_id = false ) {
 		global $wpdb;
 		$id = false;
-		if ( false !== $wetu_id && '' !== $wetu_id ) {
+		if ( false !== $wetu_id && '' !== $wetu_id && \lsx\wetu_importer\classes\WPML_Compat::is_active() ) {
+			foreach ( array( 'tour', 'accommodation', 'destination' ) as $post_type ) {
+				foreach ( \lsx\wetu_importer\classes\WPML_Compat::get_posts_by_wetu_id( $wetu_id, $post_type ) as $post_id ) {
+					$post_id = \lsx\wetu_importer\classes\WPML_Compat::get_post_in_language( $post_id, $post_type );
+					if ( $post_id ) {
+						return $post_id;
+					}
+				}
+			}
+		} elseif ( false !== $wetu_id && '' !== $wetu_id ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$result = $wpdb->get_var( $wpdb->prepare( "SELECT post_id FROM `{$wpdb->postmeta}` WHERE `meta_key` = 'lsx_wetu_id' AND `meta_value` = %s", $wetu_id ) );
 			if ( false !== $result && ! empty( $result ) ) {

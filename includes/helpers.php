@@ -9,6 +9,8 @@
  * @copyright 2019 LightSpeed
  **/
 
+use lsx\wetu_importer\classes\WPML_Compat;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -56,7 +58,7 @@ function lsx_wetu_get_post_count( $post_type = '', $post_status = '' ) {
 					$result_count = 0;
 					$tour_wetu_ids = array();
 					foreach ( $wetu_tours as $wetu_tour ) {
-						$tour_wetu_ids[] = $wetu_tour['identifier'];
+						$tour_wetu_ids[] = strtolower( $wetu_tour['identifier'] );
 					}
 
 					if ( ! empty( $results ) ) {
@@ -64,7 +66,7 @@ function lsx_wetu_get_post_count( $post_type = '', $post_status = '' ) {
 							$current_wetu_id = strtolower( get_post_meta( $tour->ID, 'lsx_wetu_id', true ) );
 
 							// Check if the current Wetu ID is in the list of Wetu tour IDs.
-							if ( in_array( $current_wetu_id, $tour_wetu_ids ) ) {
+							if ( in_array( $current_wetu_id, $tour_wetu_ids ) && (int) WPML_Compat::get_post_in_language( $tour->ID, 'tour' ) === (int) $tour->ID ) {
 								$result_count++;
 							}
 						}
@@ -73,6 +75,11 @@ function lsx_wetu_get_post_count( $post_type = '', $post_status = '' ) {
 				} else {
 					$result = 0;
 				}
+			} elseif ( WPML_Compat::is_active() ) {
+				// Count the posts the list shows, which are those in one language.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$results = $wpdb->get_results( $wpdb->prepare( "SELECT `ID` FROM {$wpdb->posts} WHERE `post_status` = %s AND `post_type` = %s", trim( $post_status ), $post_type ) );
+				$result  = count( array_filter( $results, fn( $row ) => (int) WPML_Compat::get_post_in_language( $row->ID, $post_type ) === (int) $row->ID ) );
 			}
 			$count = $result;
 		}

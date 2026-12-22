@@ -74,10 +74,10 @@
 #### `set_continent( $data, $id )`
 
 - **Visibility:** public, non-static.
-- **Description:** Determines the destination's continent by resolving the WETU `position.country` to a country code (`to_country_data()`), then a continent code (`to_continent_code()`), then a human-readable continent label (`to_continent_label()`, or `to_continent_region_label()` if the Tour Operator option `enable_search_region_filter` is enabled). Only applies when the destination's `map_object_id` matches its own `position.country_content_entity_id` (i.e., the record itself represents the country-level entity). Creates the `continent` term if it doesn't exist, or assigns the existing term to the post.
-- **Side effects:** Taxonomy `continent` — may call `wp_insert_term()` (creating a new term) and/or `wp_set_object_terms()` (assigning it to the post). Depends on the global `tour_operator()->options['display']['enable_search_region_filter']` setting from the Tour Operator plugin. Echoes an error message directly via `echo wp_kses_post( $term->get_error_message() )` if term creation fails (a minor code smell — error is printed inline rather than via `format_error()`).
+- **Description:** Determines the destination's continent by resolving the WETU `position.country` to a country code (`to_country_data()`), then a continent code (`to_continent_code()`), then a human-readable continent label (`to_continent_label()`, or `to_continent_region_label()` if the Tour Operator option `enable_search_region_filter` is enabled). Only applies when the destination's `map_object_id` matches its own `position.country_content_entity_id` (i.e., the record itself represents the country-level entity). Assigns the `continent` term with `set_term()`, which creates it when it doesn't exist.
+- **Side effects:** Taxonomy `continent`, via `set_term()`. Depends on the global `tour_operator()->options['display']['enable_search_region_filter']` setting from the Tour Operator plugin.
 
-#### `check_for_parent( $data = array(), $id )`
+#### `check_for_parent( $data, $id )`
 
 - **Visibility:** public, non-static.
 - **Params:** `$data` (array, default `array()`), `$id` (int, note: no default — PHP will warn/error if omitted, and having a required param after an optional one is also a code smell).
