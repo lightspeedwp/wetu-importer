@@ -40,7 +40,7 @@
 
 - **Visibility:** public, non-static.
 - **Description:** AJAX handler (action `lsx_tour_importer`, type `destination`) mirroring the accommodation version: either filters already-imported destination posts by status/queue membership (via `find_current_accommodation( 'destination' )`), or performs a live WETU search (`/Search/{keywords}/?all=include`), restricting results to `type` of `Destination` or `Area`. Builds and prints HTML rows via `format_row()`.
-- **Side effects:** Remote GET to WETU search endpoint. Reads `$_POST['keyword']`/`$_POST['type']`. Outputs via `print_r()`/`esc_attr()`. The base class ends the request. No DB writes.
+- **Side effects:** Remote GET to WETU search endpoint. The request is read, and the rows are found and printed, by the [shared traits](class-lsx-wetu-importer.md#shared-traits). The base class ends the request. No DB writes.
 
 #### Shared list and queue methods
 
@@ -49,14 +49,14 @@
 #### `process_ajax_import()`
 
 - **Visibility:** public, non-static.
-- **Description:** AJAX handler (action `lsx_import_items`, type `destination`) that reads `wetu_id`, `post_id` (also sets `$this->current_post = get_post( $post_id )` when provided), `team_members`, and `content` from `$_POST`; persists selected content settings; fetches the full record from the WETU `/Get` endpoint; delegates to `import_row()`; on success removes from queue and formats a completed row; on failure emits an error message.
+- **Description:** AJAX handler (action `lsx_import_items`, type `destination`) that reads `wetu_id`, `post_id`, `team_members`, and `content` from `$_POST`; persists selected content settings; fetches the full record from the WETU `/Get` endpoint; delegates to `import_row()`; on success removes from queue and formats a completed row; on failure emits an error message.
 - **Hooks:** Fires filter `lsx_wetu_language` on the fetch URL, same as the accommodation class.
-- **Side effects:** `delete_option( 'lsx_wetu_importer_destination_settings' )` then `add_option()` with new selection. Remote GET to WETU. Sets `$this->current_post` (instance state) when a post ID is supplied. Calls `import_row()`, `remove_from_queue()`, `format_completed_row()`.
+- **Side effects:** `delete_option( 'lsx_wetu_importer_destination_settings' )` then `add_option()` with new selection. Remote GET to WETU. `import_requested_pin()`, from the shared pins trait, does the work. It calls `import_row()`, `remove_from_queue()`, `format_completed_row()`.
 
 #### `import_row( $data, $wetu_id, $id = 0, $team_members = false, $importable_content = array(), $safari_brands = false )`
 
 - **Visibility:** public, non-static.
-- **Params:** Same signature shape as the accommodation class (though `$safari_brands` is unused here, always passed `false` from the caller).
+- **Params:** Same signature shape as the accommodation class (though `$safari_brands` is unused here, the importer screen has no brands for destinations).
 - **Description:** Core destination import routine, only proceeding if the WETU record's `type` is `Destination` or `Area`. If `country` content is selected, calls `check_for_parent()` to determine and set `post_parent` (linking a destination to its country). Builds `post_content` from `general_description` (optionally stripped of tags if `strip_tags` is selected). Inserts or updates the `destination` CPT post (respecting `disable_destination_title` option similarly to accommodation). Then conditionally: finds/attaches media, sets team member, sets map/location data, imports videos, imports each "travel information" field (electricity, cuisine, banking, transport, dress, climate, health, safety, visa, additional_info) via `set_travel_info()`, sets featured/banner image and main gallery (all gated behind attachment discovery via `find_attachments()`), and sets the continent taxonomy via `set_continent()`.
 - **Side effects:**
   - **CPT:** `destination` post created/updated, with `post_parent` potentially set to a country destination post ID.

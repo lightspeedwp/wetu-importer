@@ -17,6 +17,8 @@ require_once __DIR__ . '/trait-lsx-wetu-importer-ajax.php';
 require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
 require_once __DIR__ . '/trait-lsx-wetu-importer-import-steps.php';
 require_once __DIR__ . '/trait-lsx-wetu-importer-list-table.php';
+require_once __DIR__ . '/trait-lsx-wetu-importer-pins.php';
+require_once __DIR__ . '/trait-lsx-wetu-importer-screen.php';
 
 /**
  * The Main plugin class.
@@ -27,6 +29,7 @@ class LSX_WETU_Importer {
 	use LSX_WETU_Importer_Images;
 	use LSX_WETU_Importer_Import_Steps;
 	use LSX_WETU_Importer_List_Table;
+	use LSX_WETU_Importer_Screen;
 
 	/**
 	 * Holds class instance
@@ -1085,23 +1088,15 @@ class LSX_WETU_Importer {
 	}
 
 	/**
-	 * Does a multine search
+	 * Whether a text contains every one of the needles, ignoring case.
 	 */
 	public function multineedle_stripos( $haystack, $needles, $offset = 0 ) {
-		$found        = false;
-		$needle_count = count( $needles );
-
 		foreach ( $needles as $needle ) {
-			if ( false !== stripos( $haystack, $needle, $offset ) ) {
-				$found[] = true;
+			if ( false === stripos( $haystack, $needle, $offset ) ) {
+				return false;
 			}
 		}
-
-		if ( false !== $found && count( $found ) === $needle_count ) {
-			return true;
-		} else {
-			return false;
-		}
+		return ! empty( $needles );
 	}
 
 	/**
@@ -1240,51 +1235,16 @@ class LSX_WETU_Importer {
 					$country_id = $this->set_country( $country_wetu_id, $id );
 				}
 			} else {
-				$destination_json = wp_remote_get( 'https://wetu.com/API/Pins/' . $this->api_key . '/Get?ids=' . $day['destination_content_entity_id'] );
+				$destination_data = $this->fetch_pin( $day['destination_content_entity_id'] );
 
-				if ( ! is_wp_error( $destination_json ) && ! empty( $destination_json ) && isset( $destination_json['response'] ) && isset( $destination_json['response']['code'] ) && 200 === $destination_json['response']['code'] ) {
+				if ( ! empty( $destination_data ) && ! isset( $destination_data['error'] ) ) {
+					if ( isset( $destination_data[0]['map_object_id'] ) && isset( $destination_data[0]['position']['country_content_entity_id'] )
+						&& $destination_data[0]['map_object_id'] !== $destination_data[0]['position']['country_content_entity_id'] ) {
 
-					$destination_data = json_decode( $destination_json['body'], true );
-
-					if ( ! empty( $destination_data ) && ! isset( $destination_data['error'] ) ) {
-						$destination_title = $day['destination_content_entity_id'];
-
-						if ( isset( $destination_data[0]['name'] ) ) {
-							$destination_title = $destination_data[0]['name'];
-						}
-
-						if ( isset( $destination_data[0]['map_object_id'] ) && isset( $destination_data[0]['position']['country_content_entity_id'] )
-							&& $destination_data[0]['map_object_id'] !== $destination_data[0]['position']['country_content_entity_id'] ) {
-
-							$country_id = $this->set_country( $destination_data[0]['position']['country_content_entity_id'], $id );
-							// Save the destination so we can grab the tour featured image and banner from them.
-						}
-
-						$dest_post = array(
-							'post_type'   => 'destination',
-							'post_status' => 'draft',
-							'post_title'  => $destination_title,
-						);
-
-						if ( false !== $country_id ) {
-							$dest_post['post_parent'] = $country_id;
-						}
-						$dest_id = wp_insert_post( $dest_post );
-
-						// Make sure we register the.
-						$this->current_destinations[ $day['destination_content_entity_id'] ] = $dest_id;
-
-						// If there are images attached then use the destination.
-						if ( isset( $destination_data[0]['content']['images'] ) && ! empty( $destination_data[0]['content']['images'] ) ) {
-							$this->destination_images[ $id ][] = array( $dest_id, $day['destination_content_entity_id'] );
-						}
-
-						$this->save_custom_field( $day['destination_content_entity_id'], 'lsx_wetu_id', $dest_id );
-
-						if ( $destination_title === $day['destination_content_entity_id'] ) {
-							\lsx\wetu_importer\classes\WETU_Placeholder_Titles::schedule( $dest_id );
-						}
+						$country_id = $this->set_country( $destination_data[0]['position']['country_content_entity_id'], $id );
 					}
+
+					$dest_id = $this->create_draft_destination( $day['destination_content_entity_id'], $destination_data, $id, $country_id );
 				}
 			}
 		}
@@ -1328,40 +1288,9 @@ class LSX_WETU_Importer {
 			$country_id                        = $this->current_destinations[ $country_wetu_id ];
 			$this->destination_images[ $id ][] = array( $country_id, $country_wetu_id );
 		} else {
-			$country_json = wp_remote_get( 'https://wetu.com/API/Pins/' . $this->api_key . '/Get?ids=' . $country_wetu_id );
-
-			if ( ! is_wp_error( $country_json ) && ! empty( $country_json ) && isset( $country_json['response'] ) && isset( $country_json['response']['code'] ) && 200 === $country_json['response']['code'] ) {
-				$country_data = json_decode( $country_json['body'], true );
-
-				// Format the title of the destination if its available,  otherwise default to the WETU ID.
-				$country_title = $country_wetu_id;
-
-				if ( isset( $country_data[0]['name'] ) ) {
-					$country_title = $country_data[0]['name'];
-				}
-
-				$country_id = wp_insert_post(
-					array(
-						'post_type'   => 'destination',
-						'post_status' => 'draft',
-						'post_title'  => $country_title,
-					)
-				);
-
-				// add the country to the current destination stack
-				$this->current_destinations[ $country_wetu_id ] = $country_id;
-
-				// Check if there are images and save fore use later.
-				if ( isset( $country_data[0]['content']['images'] ) && ! empty( $country_data[0]['content']['images'] ) ) {
-					$this->destination_images[ $id ][] = array( $country_id, $country_wetu_id );
-				}
-
-				// Save the wetu field
-				$this->save_custom_field( $country_wetu_id, 'lsx_wetu_id', $country_id );
-
-				if ( \lsx\wetu_importer\classes\WETU_Placeholder_Titles::is_placeholder( $country_title, $country_wetu_id ) ) {
-					\lsx\wetu_importer\classes\WETU_Placeholder_Titles::schedule( $country_id );
-				}
+			$country_data = $this->fetch_pin( $country_wetu_id );
+			if ( false !== $country_data ) {
+				$country_id = $this->create_draft_destination( $country_wetu_id, $country_data, $id );
 			}
 		}
 
@@ -1378,6 +1307,44 @@ class LSX_WETU_Importer {
 			$this->queue_item( $country_id );
 			return $country_id;
 		}
+	}
+
+	/**
+	 * Creates a draft for a destination or country that is not imported yet.
+	 *
+	 * @param string|int $wetu_id   The destination's WETU ID.
+	 * @param mixed      $data      The WETU data.
+	 * @param int|string $id        The post being imported, which can use the destination's images.
+	 * @param int|false  $parent_id The country's post ID, or false without one.
+	 * @return int The new post's ID.
+	 */
+	private function create_draft_destination( $wetu_id, $data, $id, $parent_id = false ) {
+		// Without a name, the title is the WETU ID until the name can be fetched.
+		$title = isset( $data[0]['name'] ) ? $data[0]['name'] : $wetu_id;
+		$post  = array(
+			'post_type'   => 'destination',
+			'post_status' => 'draft',
+			'post_title'  => $title,
+		);
+		if ( false !== $parent_id ) {
+			$post['post_parent'] = $parent_id;
+		}
+		$post_id = wp_insert_post( $post );
+
+		$this->current_destinations[ $wetu_id ] = $post_id;
+
+		// The tour can take its featured image and banner from the destination.
+		if ( ! empty( $data[0]['content']['images'] ) ) {
+			$this->destination_images[ $id ][] = array( $post_id, $wetu_id );
+		}
+
+		$this->save_custom_field( $wetu_id, 'lsx_wetu_id', $post_id );
+
+		if ( \lsx\wetu_importer\classes\WETU_Placeholder_Titles::is_placeholder( $title, $wetu_id ) ) {
+			\lsx\wetu_importer\classes\WETU_Placeholder_Titles::schedule( $post_id );
+		}
+
+		return $post_id;
 	}
 
 	/**

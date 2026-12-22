@@ -64,11 +64,7 @@ class Test_Search extends PHPUnit\Framework\TestCase {
 			$GLOBALS['wetu_test_http']                = array( 'response' => array( 'code' => 200 ), 'body' => '[]' );
 			$actual[ $type ]['no results']            = $this->search( $type, array( 'keyword' => array( 'blue' ) ) );
 			$GLOBALS['wetu_test_http']                = new WP_Error( 'http', 'Timed out' );
-			try {
-				$actual[ $type ]['no connection'] = $this->search( $type, array( 'keyword' => array( 'blue' ) ) );
-			} catch ( Error $error ) {
-				$actual[ $type ]['no connection'] = array( 'Stopped by: ' . $error->getMessage() );
-			}
+			$actual[ $type ]['no connection']         = $this->search( $type, array( 'keyword' => array( 'blue' ) ) );
 			$actual[ $type ]['a request for another'] = $this->search( $type, array( 'type' => 'other' ) );
 		}
 		wetu_test_assert_baseline( 'search-pins', $actual );

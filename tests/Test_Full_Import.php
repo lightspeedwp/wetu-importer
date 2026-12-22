@@ -70,20 +70,6 @@ class Test_Full_Import extends PHPUnit\Framework\TestCase {
 		return array( 'printed' => $printed ) + wetu_test_describe_store();
 	}
 
-	/**
-	 * What was printed, or the PHP error that stopped it.
-	 *
-	 * @param callable $send Sends a request.
-	 * @return string[]
-	 */
-	private function printed_or_error( callable $send ) {
-		try {
-			return $send();
-		} catch ( Error $error ) {
-			return array( 'Stopped by: ' . $error->getMessage() );
-		}
-	}
-
 	public static function types() {
 		return array( array( 'tour' ), array( 'accommodation' ), array( 'destination' ) );
 	}
@@ -125,7 +111,7 @@ class Test_Full_Import extends PHPUnit\Framework\TestCase {
 
 			$GLOBALS['wetu_test_http'] = $response;
 			$before                    = $GLOBALS['wetu_test_store']['posts'];
-			$actual[ $case ]           = $this->printed_or_error( fn() => $this->import( $type, $id )['printed'] );
+			$actual[ $case ]           = $this->import( $type, $id )['printed'];
 			$this->assertSame( $before, $GLOBALS['wetu_test_store']['posts'] );
 		}
 		$actual['no WETU ID'] = wetu_test_send( $type, 'process_ajax_import', array( 'post_id' => '0' ) );
