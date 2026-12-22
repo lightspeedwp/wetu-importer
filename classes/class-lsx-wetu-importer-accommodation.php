@@ -559,67 +559,26 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 		$this->set_map_data( $data, $id, 9 );
 
-		if ( post_type_exists( 'destination' ) && false !== $importable_content && in_array( 'destination', $importable_content ) ) {
-			$this->connect_destinations( $data, $id );
+		$steps = array();
+		if ( post_type_exists( 'destination' ) ) {
+			$steps['destination'] = fn() => $this->connect_destinations( $data, $id );
 		}
-
-		if ( false !== $importable_content && in_array( 'category', $importable_content ) ) {
-			$this->set_taxonomy_style( $data, $id );
-		}
-
-		// Set the Room Data.
-		if ( false !== $importable_content && in_array( 'rooms', $importable_content ) ) {
-			$this->set_room_data( $data, $id );
-		}
-
-		// Set the rating.
-		if ( false !== $importable_content && in_array( 'rating', $importable_content ) ) {
-			$this->set_rating( $data, $id );
-		}
-
-		// Set the checkin checkout data.
-		if ( false !== $importable_content && in_array( 'checkin', $importable_content ) ) {
-			$this->set_checkin_checkout( $data, $id );
-		}
-
-		// Set the Spoken Languages.
-		if ( false !== $importable_content && in_array( 'spoken_languages', $importable_content ) ) {
-			$this->set_spoken_languages( $data, $id );
-		}
-
-		// Set the friendly options.
-		if ( false !== $importable_content && in_array( 'friendly', $importable_content ) ) {
-			$this->set_friendly( $data, $id );
-		}
-
-		// Set the special_interests.
-		if ( false !== $importable_content && in_array( 'special_interests', $importable_content ) ) {
-			$this->set_special_interests( $data, $id );
-		}
-
-		// Import the videos.
-		if ( false !== $importable_content && in_array( 'videos', $importable_content ) ) {
-			$this->set_video_data( $data, $id );
-		}
-
-		// Import the facilities.
-		if ( false !== $importable_content && in_array( 'facilities', $importable_content ) ) {
-			$this->set_facilities( $data, $id );
-		}
-
-		// Set the featured image.
-		if ( false !== $importable_content && in_array( 'featured_image', $importable_content ) ) {
-			$this->set_featured_image( $data, $id );
-		}
-
-		if ( false !== $importable_content && in_array( 'banner_image', $importable_content ) ) {
-			$this->set_banner_image( $data, $id );
-		}
-
-		// Import the main gallery.
-		if ( false !== $importable_content && in_array( 'gallery', $importable_content ) ) {
-			$this->create_main_gallery( $data, $id );
-		}
+		$steps += array(
+			'category'          => fn() => $this->set_taxonomy_style( $data, $id ),
+			'rooms'             => fn() => $this->set_room_data( $data, $id ),
+			'rating'            => fn() => $this->set_rating( $data, $id ),
+			'checkin'           => fn() => $this->set_checkin_checkout( $data, $id ),
+			'spoken_languages'  => fn() => $this->set_spoken_languages( $data, $id ),
+			'friendly'          => fn() => $this->set_friendly( $data, $id ),
+			'special_interests' => fn() => $this->set_special_interests( $data, $id ),
+			'videos'            => fn() => $this->set_video_data( $data, $id ),
+			'facilities'        => fn() => $this->set_facilities( $data, $id ),
+			// The gallery skips the featured and banner images, so it comes last.
+			'featured_image'    => fn() => $this->set_featured_image( $data, $id ),
+			'banner_image'      => fn() => $this->set_banner_image( $data, $id ),
+			'gallery'           => fn() => $this->create_main_gallery( $data, $id ),
+		);
+		$this->run_import_steps( $importable_content, $steps );
 
 		return $id;
 	}
