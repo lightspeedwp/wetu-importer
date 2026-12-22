@@ -36,21 +36,22 @@ class Test_List_Table extends PHPUnit\Framework\TestCase {
 			$this->assertNull( $importer->format_row( false ) );
 		}
 
-		$tours                    = wetu_test_importer( LSX_WETU_Importer_Tours::class );
-		$actual['Tours, header'] = wetu_test_list_printed_elements(
-			function () use ( $tours ) {
-				echo '<table>';
-				$tours->table_header();
-				echo '</table>';
-			}
+		$tables = array(
+			'Tours'  => LSX_WETU_Importer_Tours::class,
+			'Shared' => LSX_WETU_Importer_Accommodation::class,
 		);
-		$actual['Tours, footer'] = wetu_test_list_printed_elements(
-			function () use ( $tours ) {
-				echo '<table>';
-				$tours->table_footer();
-				echo '</table>';
+		foreach ( $tables as $name => $class_name ) {
+			$importer = wetu_test_importer( $class_name );
+			foreach ( array( 'header', 'footer' ) as $part ) {
+				$actual[ $name . ', ' . $part ] = wetu_test_list_printed_elements(
+					function () use ( $importer, $part ) {
+						echo '<table>';
+						$importer->{ 'table_' . $part }();
+						echo '</table>';
+					}
+				);
 			}
-		);
+		}
 
 		wetu_test_assert_baseline( 'list-table', $actual );
 	}
