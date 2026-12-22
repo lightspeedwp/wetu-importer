@@ -18,10 +18,6 @@ class Test_Tour_Images_Importer extends LSX_WETU_Importer_Tours {
 		$this->attached[] = $v['url_fragment'];
 		return in_array( $v['url_fragment'], $this->failing, true ) ? false : 500 + count( $this->attached );
 	}
-
-	public function check_if_image_is_used( $v ) {
-		return false;
-	}
 }
 
 class Test_Tour_Images extends PHPUnit\Framework\TestCase {

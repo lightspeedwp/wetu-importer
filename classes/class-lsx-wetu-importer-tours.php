@@ -1019,28 +1019,6 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	}
 
 	/**
-	 * Gets the accommodation for the mobile camp.
-	 *
-	 * @param $day
-	 * @param $leg
-	 * @return void
-	 */
-	public function get_mobile_accommodation( $day, $leg, $id ) {
-		$current_accommodation = false;
-		$current_day           = (int) $day['period_start_day'];
-		if ( isset( $leg['stops'] ) ) {
-			foreach ( $leg['stops'] as $stop ) {
-				$arrival_day   = (int) $stop['arrival_day'];
-				$departure_day = (int) $stop['departure_day'];
-				if ( $arrival_day <= $current_day && $current_day < $departure_day ) {
-					$current_accommodation = $this->set_accommodation( $stop, $id, 0 );
-				}
-			}
-		}
-		return $current_accommodation;
-	}
-
-	/**
 	 * Run through your routes and save the points as a KML file.
 	 */
 	public function set_map_data( $data, $id, $zoom = 9 ) {
@@ -1262,15 +1240,13 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 					continue;
 				}
 
-				if ( ! $this->check_if_image_is_used( $v ) ) {
-					$temp_featured_image = $this->attach_image( $v, $id );
+				$temp_featured_image = $this->attach_image( $v, $id );
 
-					if ( false !== $temp_featured_image ) {
-						$this->featured_image = $temp_featured_image;
-						delete_post_meta( $id, '_thumbnail_id' );
-						add_post_meta( $id, '_thumbnail_id', $this->featured_image, true );
-						$image_set = true;
-					}
+				if ( false !== $temp_featured_image ) {
+					$this->featured_image = $temp_featured_image;
+					delete_post_meta( $id, '_thumbnail_id' );
+					add_post_meta( $id, '_thumbnail_id', $this->featured_image, true );
+					$image_set = true;
 				}
 
 				$counter++;
@@ -1299,68 +1275,34 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 					continue;
 				}
 
-				if ( ! $this->check_if_image_is_used( $v ) ) {
-					$temp_banner = $this->attach_image(
-						$v,
-						$id,
-						array(
-							'width'    => '1920',
-							'height'   => '600',
-							'cropping' => 'c',
-						)
+				$temp_banner = $this->attach_image(
+					$v,
+					$id,
+					array(
+						'width'    => '1920',
+						'height'   => '600',
+						'cropping' => 'c',
+					)
+				);
+
+				if ( false !== $temp_banner ) {
+					$this->banner_image = $temp_banner;
+
+					delete_post_meta( $id, 'image_group' );
+
+					$new_banner = array(
+						'banner_image' => array(
+							'cmb-field-0' => $this->banner_image,
+						),
 					);
-
-					if ( false !== $temp_banner ) {
-						$this->banner_image = $temp_banner;
-
-						delete_post_meta( $id, 'image_group' );
-
-						$new_banner = array(
-							'banner_image' => array(
-								'cmb-field-0' => $this->banner_image,
-							),
-						);
-						add_post_meta( $id, 'image_group', $new_banner, true );
-						$image_set = true;
-					}
+					add_post_meta( $id, 'image_group', $new_banner, true );
+					$image_set = true;
 				}
 				$counter++;
 			}
 		}
 
 		return $image_set;
-	}
-
-	/**
-	 * Grabs all of the current used featured images on the site.
-	 */
-	public function check_if_image_is_used( $v ) {
-		global $wpdb;
-		$return = false;
-
-		$results        = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->prepare(
-				"SELECT post_id
-				 FROM {$wpdb->postmeta}
-				 WHERE meta_value = %s
-				 AND meta_key = 'lsx_wetu_id'
-				",
-				$v
-			),
-			'ARRAY_A'
-		);
-		$attached_tours = array();
-		if ( ! empty( $results ) ) {
-			foreach ( $results as $result ) {
-				if ( 'tour' === get_post_type( $result['post_id'] ) ) {
-					$attached_tours[] = $result['post_id'];
-				}
-			}
-		}
-		if ( ! empty( $attached_tours ) ) {
-			$return = true;
-		}
-		return $return;
 	}
 
 	/**
