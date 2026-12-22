@@ -596,38 +596,20 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 			$this->set_team_member( $id, $team_members );
 		}
 
-		// Set the price.
-		if ( false !== $importable_content && in_array( 'price', $importable_content ) ) {
-			$this->set_price( $data, $id );
+		$steps = array(
+			'price'           => fn() => $this->set_price( $data, $id ),
+			'duration'        => fn() => $this->set_duration( $data, $id ),
+			'group_size'      => fn() => $this->set_group_size( $data, $id ),
+			'category'        => fn() => $this->set_travel_styles( $id, $data ),
+			'start_end_point' => fn() => $this->set_start_end_point( $data, $id ),
+		);
+		if ( ! empty( $data['legs'] ) ) {
+			$steps['itineraries'] = fn() => $this->process_itineraries( $data, $id, $importable_content );
 		}
-
-		// Set the Duration.
-		if ( false !== $importable_content && in_array( 'duration', $importable_content ) ) {
-			$this->set_duration( $data, $id );
+		if ( ! empty( $data['routes'] ) ) {
+			$steps['map'] = fn() => $this->set_map_data( $data, $id );
 		}
-
-		// Set the Group Size.
-		if ( false !== $importable_content && in_array( 'group_size', $importable_content ) ) {
-			$this->set_group_size( $data, $id );
-		}
-
-		// Set the Group Size.
-		if ( false !== $importable_content && in_array( 'category', $importable_content ) ) {
-			$this->set_travel_styles( $id, $data );
-		}
-
-		// Set the Start and End Point Destinations.
-		if ( false !== $importable_content && in_array( 'start_end_point', $importable_content ) ) {
-			$this->set_start_end_point( $data, $id );
-		}
-
-		if ( false !== $importable_content && in_array( 'itineraries', $importable_content ) && isset( $data['legs'] ) && ! empty( $data['legs'] ) ) {
-			$this->process_itineraries( $data, $id, $importable_content );
-		}
-
-		if ( false !== $importable_content && in_array( 'map', $importable_content ) && isset( $data['routes'] ) && ! empty( $data['routes'] ) ) {
-			$this->set_map_data( $data, $id );
-		}
+		$this->run_import_steps( $importable_content, $steps );
 
 		return $id;
 	}
@@ -1300,41 +1282,33 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	 * The header of the item list
 	 */
 	public function table_header() {
-		?>
-		<thead>
-		<tr>
-			<th class="manage-column column-cb check-column" id="cb" scope="col">
-				<label for="cb-select-all-1" class="screen-reader-text"><?php esc_attr_e( 'Select All', 'lsx-wetu-importer' ); ?></label>
-				<input type="checkbox" id="cb-select-all-1">
-			</th>
-			<th class="manage-column column-order " id="order" scope="col"><?php esc_attr_e( 'Order', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-title " id="title" scope="col"><?php esc_attr_e( 'Title', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-date" id="ref" scope="col"><?php esc_attr_e( 'Ref', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-date" id="date" scope="col"><?php esc_attr_e( 'Date', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-ssid" id="ssid" scope="col"><?php esc_attr_e( 'WETU ID', 'lsx-wetu-importer' ); ?></th>
-		</tr>
-		</thead>
-		<?php
+		echo '<thead>';
+		$this->render_table_row(
+			array(
+				array( 'column-order', 'order', __( 'Order', 'lsx-wetu-importer' ) ),
+				array( 'column-title', 'title', __( 'Title', 'lsx-wetu-importer' ) ),
+				array( 'column-date', 'ref', __( 'Ref', 'lsx-wetu-importer' ) ),
+				array( 'column-date', 'date', __( 'Date', 'lsx-wetu-importer' ) ),
+				array( 'column-ssid', 'ssid', __( 'WETU ID', 'lsx-wetu-importer' ) ),
+			)
+		);
+		echo '</thead>';
 	}
 
 	/**
 	 * The footer of the item list
 	 */
 	public function table_footer() {
-		?>
-		<tfoot>
-		<tr>
-			<th class="manage-column column-cb check-column" id="cb" scope="col">
-				<label for="cb-select-all-1" class="screen-reader-text"><?php esc_attr_e( 'Select All', 'lsx-wetu-importer' ); ?></label>
-				<input type="checkbox" id="cb-select-all-1">
-			</th>
-			<th class="manage-column column-order " id="order" scope="col"><?php esc_attr_e( 'Order', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-title" scope="col"><?php esc_attr_e( 'Title', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-date" id="ref" scope="col"><?php esc_attr_e( 'Ref', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-date" scope="col"><?php esc_attr_e( 'Date', 'lsx-wetu-importer' ); ?></th>
-			<th class="manage-column column-ssid" scope="col"><?php esc_attr_e( 'WETU ID', 'lsx-wetu-importer' ); ?></th>
-		</tr>
-		</tfoot>
-		<?php
+		echo '<tfoot>';
+		$this->render_table_row(
+			array(
+				array( 'column-order', 'order', __( 'Order', 'lsx-wetu-importer' ) ),
+				array( 'column-title', '', __( 'Title', 'lsx-wetu-importer' ) ),
+				array( 'column-date', 'ref', __( 'Ref', 'lsx-wetu-importer' ) ),
+				array( 'column-date', '', __( 'Date', 'lsx-wetu-importer' ) ),
+				array( 'column-ssid', '', __( 'WETU ID', 'lsx-wetu-importer' ) ),
+			)
+		);
+		echo '</tfoot>';
 	}
 }

@@ -79,7 +79,7 @@ Within each pull request, use one commit per finding or closely related group, s
 | M2 | `run_import_steps( $importable, array $steps )` in a new trait. Each importer lists its steps in order: option name to callable ([data-model.md](./data-model.md)). Steps that always run, or have extra conditions, keep them |
 | M3 | `format_row()`, `prepare_row_attributes()` and `remove_from_queue()` move to the traits. The type label comes from `$tab_slug`. Tours keeps its own `format_row()` |
 | M4 | `render_table_row( $columns )` prints the header and footer from a column list. Tours supplies its own list |
-| M1 | `render_checkbox_row( $key, $label, $help, $help_tag )` in the settings class. Labels stay as literal translation calls where the helper is used, so translations are still found |
+| M1 | `render_checkbox_row( $options, $key, $label, $help, $help_tag )` in the settings class. Labels stay as literal translation calls where the helper is used, so translations are still found |
 | M5 | One private block helper in the welcome class, with the queue link optional |
 | M6 | `save_feature_list( $data, $id, $feature )` in the accommodation class. The feature name and saved field name are the same for all three |
 

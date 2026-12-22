@@ -117,60 +117,78 @@ class LSX_WETU_Importer_Welcome {
 	 * @return void
 	 */
 	public function tour_block() {
-		?>
-			<h2 class="title"><?php esc_html_e( 'Importing tours', 'lsx-wetu-importer' ); ?></h2>
-			<p class="excerpt"><?php esc_html_e( 'Search for tours, select the ones you want to import and choose the data you want to sync on import. All connected accommodadtions will be imported as drafts to be pubished after completing the tour import.', 'lsx-wetu-importer' ); ?></p>
-			<p><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=tour' ); ?>" class="button button-primary"><?php esc_html_e( 'Sync tours', 'lsx-wetu-importer' ); ?></a></p>
-			<p>
-				<ul class="link-list">
-					<li><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=tour' ); ?>#publish"><?php esc_html_e( 'Published', 'lsx-wetu-importer' ); ?>  (<?php echo esc_attr( lsx_wetu_get_post_count( 'tour', 'publish ' ) ); ?>)</a></li>
-					<li><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=tour' ); ?>#pending"><?php esc_html_e( 'Pending', 'lsx-wetu-importer' ); ?>  (<?php echo esc_attr( lsx_wetu_get_post_count( 'tour', 'pending ' ) ); ?>)</a></li>
-					<li><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=tour' ); ?>#draft"><?php esc_html_e( 'Draft', 'lsx-wetu-importer' ); ?>  (<?php echo esc_attr( lsx_wetu_get_post_count( 'tour', 'draft ' ) ); ?>)</a></li>
-				</ul>
-			</p>			
-		<?php
+		$this->render_content_block(
+			'tour',
+			__( 'Importing tours', 'lsx-wetu-importer' ),
+			__( 'Search for tours, select the ones you want to import and choose the data you want to sync on import. All connected accommodadtions will be imported as drafts to be pubished after completing the tour import.', 'lsx-wetu-importer' ),
+			__( 'Sync tours', 'lsx-wetu-importer' )
+		);
 	}
+
 	/**
 	 * Outputs the Accommodation Block.
 	 *
 	 * @return void
 	 */
 	public function accommodation_block() {
-		?>
-			<h2 class="title"><?php esc_html_e( 'Import and publish accommodation', 'lsx-wetu-importer' ); ?></h2>
-			<p class="excerpt"><?php esc_html_e( 'All accommodations connnected to your tours have been imported as drafts. Review the imported accommodations, sync selected data and publish.', 'lsx-wetu-importer' ); ?></p>
-			<p><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=accommodation' ); ?>" class="button button-primary"><?php esc_html_e( 'Sync accommodation', 'lsx-wetu-importer' ); ?></a></p>
-
-			<p>
-				<ul class="link-list">
-					<li><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=accommodation' ); ?>#publish"><?php esc_html_e( 'Published', 'lsx-wetu-importer' ); ?> (<?php echo esc_attr( lsx_wetu_get_post_count( 'accommodation', 'publish ' ) ); ?>)</a></li>
-					<li><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=accommodation' ); ?>#pending"><?php esc_html_e( 'Pending', 'lsx-wetu-importer' ); ?> (<?php echo esc_attr( lsx_wetu_get_post_count( 'accommodation', 'pending ' ) ); ?>)</a></li>
-					<li><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=accommodation' ); ?>#draft"><?php esc_html_e( 'Draft', 'lsx-wetu-importer' ); ?> (<?php echo esc_attr( lsx_wetu_get_post_count( 'accommodation', 'draft ' ) ); ?>)</a></li>
-					<li><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=accommodation' ); ?>#import"><?php esc_html_e( 'Wetu Queue', 'lsx-wetu-importer' ); ?>  (<?php echo esc_attr( lsx_wetu_get_queue_count( 'accommodation' ) ); ?>)</a></li>
-				</ul>
-			</p>			
-		<?php
+		$this->render_content_block(
+			'accommodation',
+			__( 'Import and publish accommodation', 'lsx-wetu-importer' ),
+			__( 'All accommodations connnected to your tours have been imported as drafts. Review the imported accommodations, sync selected data and publish.', 'lsx-wetu-importer' ),
+			__( 'Sync accommodation', 'lsx-wetu-importer' ),
+			true
+		);
 	}
+
 	/**
 	 * Outputs the Destination Block.
 	 *
 	 * @return void
 	 */
 	public function destination_block() {
+		$this->render_content_block(
+			'destination',
+			__( 'Import and publish destinations', 'lsx-wetu-importer' ),
+			__( 'All destinations and regions connnected to your tours & accommodations have been imported as drafts. Review the imported accommodations, sync selected data and publish.', 'lsx-wetu-importer' ),
+			__( 'Sync destinations', 'lsx-wetu-importer' ),
+			true
+		);
+	}
+
+	/**
+	 * Outputs a block with a sync button, and the number of posts with each status.
+	 *
+	 * @param string $post_type The post type, which is also the name of its import tab.
+	 * @param string $title     The translated title.
+	 * @param string $excerpt   The translated description.
+	 * @param string $button    The translated button text.
+	 * @param bool   $has_queue Whether to link to the items waiting in the WETU queue.
+	 * @return void
+	 */
+	private function render_content_block( $post_type, $title, $excerpt, $button, $has_queue = false ) {
+		$url   = admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=' . $post_type;
+		$links = array(
+			'publish' => array( __( 'Published', 'lsx-wetu-importer' ), lsx_wetu_get_post_count( $post_type, 'publish ' ) ),
+			'pending' => array( __( 'Pending', 'lsx-wetu-importer' ), lsx_wetu_get_post_count( $post_type, 'pending ' ) ),
+			'draft'   => array( __( 'Draft', 'lsx-wetu-importer' ), lsx_wetu_get_post_count( $post_type, 'draft ' ) ),
+		);
+		if ( $has_queue ) {
+			$links['import'] = array( __( 'Wetu Queue', 'lsx-wetu-importer' ), lsx_wetu_get_queue_count( $post_type ) );
+		}
 		?>
-			<h2 class="title"><?php esc_html_e( 'Import and publish destinations', 'lsx-wetu-importer' ); ?></h2>
-			<p class="excerpt"><?php esc_html_e( 'All destinations and regions connnected to your tours & accommodations have been imported as drafts. Review the imported accommodations, sync selected data and publish.', 'lsx-wetu-importer' ); ?></p>
-			<p><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=destination' ); ?>" class="button button-primary"><?php esc_html_e( 'Sync destinations', 'lsx-wetu-importer' ); ?></a></p>
+			<h2 class="title"><?php echo esc_html( $title ); ?></h2>
+			<p class="excerpt"><?php echo esc_html( $excerpt ); ?></p>
+			<p><a href="<?php echo esc_attr( $url ); ?>" class="button button-primary"><?php echo esc_html( $button ); ?></a></p>
 			<p>
 				<ul class="link-list">
-					<li><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=destination' ); ?>#publish"><?php esc_html_e( 'Published', 'lsx-wetu-importer' ); ?> (<?php echo esc_attr( lsx_wetu_get_post_count( 'destination', 'publish ' ) ); ?>)</a></li>
-					<li><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=destination' ); ?>#pending"><?php esc_html_e( 'Pending', 'lsx-wetu-importer' ); ?> (<?php echo esc_attr( lsx_wetu_get_post_count( 'destination', 'pending ' ) ); ?>)</a></li>
-					<li><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=destination' ); ?>#draft"><?php esc_html_e( 'Draft', 'lsx-wetu-importer' ); ?> (<?php echo esc_attr( lsx_wetu_get_post_count( 'destination', 'draft ' ) ); ?>)</a></li>
-					<li><a href="<?php echo esc_attr( admin_url( 'admin.php' ) . '?import=lsx-wetu-importer&tab=destination' ); ?>#import"><?php esc_html_e( 'Wetu Queue', 'lsx-wetu-importer' ); ?>  (<?php echo esc_attr( lsx_wetu_get_queue_count( 'destination' ) ); ?>)</a></li>
+					<?php foreach ( $links as $anchor => list( $label, $count ) ) : ?>
+						<li><a href="<?php echo esc_attr( $url . '#' . $anchor ); ?>"><?php echo esc_html( $label ); ?> (<?php echo esc_attr( $count ); ?>)</a></li>
+					<?php endforeach; ?>
 				</ul>
 			</p>
 		<?php
 	}
+
 	/**
 	 * Outputs the last welcome block
 	 *

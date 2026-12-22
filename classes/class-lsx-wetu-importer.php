@@ -14,6 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
+require_once __DIR__ . '/trait-lsx-wetu-importer-import-steps.php';
+require_once __DIR__ . '/trait-lsx-wetu-importer-list-table.php';
 
 /**
  * The Main plugin class.
@@ -21,6 +23,8 @@ require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
 class LSX_WETU_Importer {
 
 	use LSX_WETU_Importer_Images;
+	use LSX_WETU_Importer_Import_Steps;
+	use LSX_WETU_Importer_List_Table;
 
 	/**
 	 * Holds class instance
@@ -466,46 +470,6 @@ class LSX_WETU_Importer {
 				<label><input type="radio" name="search-logic" value="and" /> <?php esc_html_e( 'Match All Keywords', 'lsx-wetu-importer' ); ?></label>
 			</div>
 		</form>
-		<?php
-	}
-
-	/**
-	 * The header of the item list
-	 */
-	public function table_header() {
-		?>
-		<thead>
-		<tr>
-			<th style="" class="manage-column column-cb check-column no-sort" id="cb" scope="col">
-				<label for="cb-select-all-1" class="screen-reader-text"><?php esc_attr_e( 'Select All', 'lsx-wetu-importer' ); ?></label>
-				<input type="checkbox" id="cb-select-all-1">
-			</th>
-			<th style="" class="manage-column column-order " id="order"><?php esc_attr_e( 'Order', 'lsx-wetu-importer' ); ?></th>
-			<th style="" class="manage-column column-title " id="title" style="width:50%;" scope="col"><?php esc_attr_e( 'Title', 'lsx-wetu-importer' ); ?></th>
-			<th style="" class="manage-column column-date" id="date" scope="col"><?php esc_attr_e( 'Date', 'lsx-wetu-importer' ); ?></th>
-			<th style="" class="manage-column column-ssid" id="ssid" scope="col"><?php esc_attr_e( 'WETU ID', 'lsx-wetu-importer' ); ?></th>
-		</tr>
-		</thead>
-		<?php
-	}
-
-	/**
-	 * The footer of the item list
-	 */
-	public function table_footer() {
-		?>
-		<tfoot>
-		<tr>
-			<th style="" class="manage-column column-cb check-column" id="cb" scope="col">
-				<label for="cb-select-all-1" class="screen-reader-text"><?php esc_attr_e( 'Select All', 'lsx-wetu-importer' ); ?></label>
-				<input type="checkbox" id="cb-select-all-1">
-			</th>
-			<th style="" class="manage-column column-order "><?php esc_attr_e( 'Order', 'lsx-wetu-importer' ); ?></th>
-			<th style="" class="manage-column column-title" scope="col"><?php esc_attr_e( 'Title', 'lsx-wetu-importer' ); ?></th>
-			<th style="" class="manage-column column-date" scope="col"><?php esc_attr_e( 'Date', 'lsx-wetu-importer' ); ?></th>
-			<th style="" class="manage-column column-ssid" scope="col"><?php esc_attr_e( 'WETU ID', 'lsx-wetu-importer' ); ?></th>
-		</tr>
-		</tfoot>
 		<?php
 	}
 

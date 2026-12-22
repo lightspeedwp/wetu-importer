@@ -331,71 +331,6 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 		die();
 	}
 
-	public function prepare_row_attributes( $cs_key, $ccs_id ) {
-		$row_item = array(
-			'id'            => $cs_key,
-			'type'          => 'Accommodation',
-			'name'          => get_the_title( $ccs_id ),
-			'last_modified' => gmdate( 'Y-m-d', strtotime( 'now' ) ),
-			'post_id'       => $ccs_id,
-		);
-		return $row_item;
-	}
-
-	/**
-	 * Formats the row for output on the screen.
-	 *
-	 * @param boolean $row the current row to format.
-	 * @return void
-	 */
-	public function format_row( $row = false, $row_key = 0 ) {
-		if ( false !== $row ) {
-
-			$row_key = (int) $row_key;
-
-			$status = 'import';
-			if ( 0 !== $row['post_id'] ) {
-				$status = '<a href="' . admin_url( '/post.php?post=' . $row['post_id'] . '&action=edit' ) . '" target="_blank">' . get_post_status( $row['post_id'] ) . '</a>';
-			}
-
-			$row_html = '
-			<tr class="post-' . $row['post_id'] . ' type-tour" id="post-' . $row['post_id'] . '">
-				<th class="check-column" scope="row">
-					<label for="cb-select-' . $row['id'] . '" class="screen-reader-text">' . $row['name'] . '</label>
-					<input type="checkbox" data-identifier="' . $row['id'] . '" value="' . $row['post_id'] . '" name="post[]" id="cb-select-' . $row['id'] . '">
-				</th>
-				<td class="column-order">
-					' . ( (int) $row_key + 1 ) . '
-				</td>
-				<td class="post-title page-title column-title">
-					<strong>' . $row['post_title'] . '</strong> - ' . $status . '
-				</td>
-				<td class="date column-date">
-					<abbr title="' . gmdate( 'Y/m/d', strtotime( $row['last_modified'] ) ) . '">' . gmdate( 'Y/m/d', strtotime( $row['last_modified'] ) ) . '</abbr><br>Last Modified
-				</td>
-				<td class="ssid column-ssid">
-					' . $row['id'] . '
-				</td>
-			</tr>';
-			return $row_html;
-		}
-	}
-
-	/**
-	 * Saves the queue to the option.
-	 */
-	public function remove_from_queue( $id ) {
-		if ( ! empty( $this->queued_imports ) ) {
-			$key = array_search( $id, $this->queued_imports );
-			if ( false !== $key ) {
-				unset( $this->queued_imports[ $key ] );
-
-				delete_option( 'lsx_wetu_importer_que' );
-				update_option( 'lsx_wetu_importer_que', $this->queued_imports );
-			}
-		}
-	}
-
 	/**
 	 * Connect to wetu
 	 */
@@ -559,67 +494,26 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 		$this->set_map_data( $data, $id, 9 );
 
-		if ( post_type_exists( 'destination' ) && false !== $importable_content && in_array( 'destination', $importable_content ) ) {
-			$this->connect_destinations( $data, $id );
+		$steps = array();
+		if ( post_type_exists( 'destination' ) ) {
+			$steps['destination'] = fn() => $this->connect_destinations( $data, $id );
 		}
-
-		if ( false !== $importable_content && in_array( 'category', $importable_content ) ) {
-			$this->set_taxonomy_style( $data, $id );
-		}
-
-		// Set the Room Data.
-		if ( false !== $importable_content && in_array( 'rooms', $importable_content ) ) {
-			$this->set_room_data( $data, $id );
-		}
-
-		// Set the rating.
-		if ( false !== $importable_content && in_array( 'rating', $importable_content ) ) {
-			$this->set_rating( $data, $id );
-		}
-
-		// Set the checkin checkout data.
-		if ( false !== $importable_content && in_array( 'checkin', $importable_content ) ) {
-			$this->set_checkin_checkout( $data, $id );
-		}
-
-		// Set the Spoken Languages.
-		if ( false !== $importable_content && in_array( 'spoken_languages', $importable_content ) ) {
-			$this->set_spoken_languages( $data, $id );
-		}
-
-		// Set the friendly options.
-		if ( false !== $importable_content && in_array( 'friendly', $importable_content ) ) {
-			$this->set_friendly( $data, $id );
-		}
-
-		// Set the special_interests.
-		if ( false !== $importable_content && in_array( 'special_interests', $importable_content ) ) {
-			$this->set_special_interests( $data, $id );
-		}
-
-		// Import the videos.
-		if ( false !== $importable_content && in_array( 'videos', $importable_content ) ) {
-			$this->set_video_data( $data, $id );
-		}
-
-		// Import the facilities.
-		if ( false !== $importable_content && in_array( 'facilities', $importable_content ) ) {
-			$this->set_facilities( $data, $id );
-		}
-
-		// Set the featured image.
-		if ( false !== $importable_content && in_array( 'featured_image', $importable_content ) ) {
-			$this->set_featured_image( $data, $id );
-		}
-
-		if ( false !== $importable_content && in_array( 'banner_image', $importable_content ) ) {
-			$this->set_banner_image( $data, $id );
-		}
-
-		// Import the main gallery.
-		if ( false !== $importable_content && in_array( 'gallery', $importable_content ) ) {
-			$this->create_main_gallery( $data, $id );
-		}
+		$steps += array(
+			'category'          => fn() => $this->set_taxonomy_style( $data, $id ),
+			'rooms'             => fn() => $this->set_room_data( $data, $id ),
+			'rating'            => fn() => $this->set_rating( $data, $id ),
+			'checkin'           => fn() => $this->set_checkin_checkout( $data, $id ),
+			'spoken_languages'  => fn() => $this->set_spoken_languages( $data, $id ),
+			'friendly'          => fn() => $this->set_friendly( $data, $id ),
+			'special_interests' => fn() => $this->set_special_interests( $data, $id ),
+			'videos'            => fn() => $this->set_video_data( $data, $id ),
+			'facilities'        => fn() => $this->set_facilities( $data, $id ),
+			// The gallery skips the featured and banner images, so it comes last.
+			'featured_image'    => fn() => $this->set_featured_image( $data, $id ),
+			'banner_image'      => fn() => $this->set_banner_image( $data, $id ),
+			'gallery'           => fn() => $this->create_main_gallery( $data, $id ),
+		);
+		$this->run_import_steps( $importable_content, $steps );
 
 		return $id;
 	}
@@ -962,31 +856,35 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * Set the spoken_languages
 	 */
 	public function set_spoken_languages( $data, $id ) {
-		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['spoken_languages'] ) && ! empty( $data[0]['features']['spoken_languages'] ) ) {
-			foreach ( $data[0]['features']['spoken_languages'] as $spoken_language ) {
-				$this->save_custom_field( sanitize_title( $spoken_language ), 'spoken_languages', $id, false, false );
-			}
-		}
+		$this->save_feature_list( $data, $id, 'spoken_languages' );
 	}
 
 	/**
 	 * Set the friendly
 	 */
 	public function set_friendly( $data, $id ) {
-		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['suggested_visitor_types'] ) && ! empty( $data[0]['features']['suggested_visitor_types'] ) ) {
-			foreach ( $data[0]['features']['suggested_visitor_types'] as $visitor_type ) {
-				$this->save_custom_field( sanitize_title( $visitor_type ), 'suggested_visitor_types', $id, false, false );
-			}
-		}
+		$this->save_feature_list( $data, $id, 'suggested_visitor_types' );
 	}
 
 	/**
 	 * Set the special interests
 	 */
 	public function set_special_interests( $data, $id ) {
-		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['special_interests'] ) && ! empty( $data[0]['features']['special_interests'] ) ) {
-			foreach ( $data[0]['features']['special_interests'] as $special_interest ) {
-				$this->save_custom_field( sanitize_title( $special_interest ), 'special_interests', $id, false, false );
+		$this->save_feature_list( $data, $id, 'special_interests' );
+	}
+
+	/**
+	 * Saves each item of a WETU feature list in the custom field with the same name.
+	 *
+	 * @param array  $data    The WETU data.
+	 * @param int    $id      The accommodation's post ID.
+	 * @param string $feature The feature list, such as spoken_languages.
+	 * @return void
+	 */
+	private function save_feature_list( $data, $id, $feature ) {
+		if ( ! empty( $data[0]['features'][ $feature ] ) ) {
+			foreach ( $data[0]['features'][ $feature ] as $item ) {
+				$this->save_custom_field( sanitize_title( $item ), $feature, $id, false, false );
 			}
 		}
 	}

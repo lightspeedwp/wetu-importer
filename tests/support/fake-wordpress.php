@@ -629,6 +629,12 @@ if ( ! function_exists( 'wp_timezone_string' ) ) {
 		return 'Africa/Johannesburg';
 	}
 }
+if ( ! function_exists( 'tag_escape' ) ) {
+	function tag_escape( $tag_name ) {
+		return strtolower( preg_replace( '/[^a-zA-Z0-9-_:]/', '', $tag_name ) );
+	}
+}
+
 if ( ! function_exists( 'checked' ) ) {
 	function checked( $checked, $current = true, $display = true ) {
 		$result = (string) $checked === (string) $current ? " checked='checked'" : '';

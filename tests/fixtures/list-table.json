@@ -117,5 +117,29 @@
         "<th class=\"manage-column column-date\" id=\"ref\" scope=\"col\"> Ref",
         "<th class=\"manage-column column-date\" scope=\"col\"> Date",
         "<th class=\"manage-column column-ssid\" scope=\"col\"> WETU ID"
+    ],
+    "Shared, header": [
+        "<table>",
+        "<thead>",
+        "<tr>",
+        "<th class=\"manage-column column-cb check-column no-sort\" id=\"cb\" scope=\"col\">",
+        "<label class=\"screen-reader-text\" for=\"cb-select-all-1\"> Select All",
+        "<input id=\"cb-select-all-1\" type=\"checkbox\">",
+        "<th class=\"manage-column column-order\" id=\"order\"> Order",
+        "<th class=\"manage-column column-title\" id=\"title\" scope=\"col\"> Title",
+        "<th class=\"manage-column column-date\" id=\"date\" scope=\"col\"> Date",
+        "<th class=\"manage-column column-ssid\" id=\"ssid\" scope=\"col\"> WETU ID"
+    ],
+    "Shared, footer": [
+        "<table>",
+        "<tfoot>",
+        "<tr>",
+        "<th class=\"manage-column column-cb check-column\" id=\"cb\" scope=\"col\">",
+        "<label class=\"screen-reader-text\" for=\"cb-select-all-1\"> Select All",
+        "<input id=\"cb-select-all-1\" type=\"checkbox\">",
+        "<th class=\"manage-column column-order\"> Order",
+        "<th class=\"manage-column column-title\" scope=\"col\"> Title",
+        "<th class=\"manage-column column-date\" scope=\"col\"> Date",
+        "<th class=\"manage-column column-ssid\" scope=\"col\"> WETU ID"
     ]
 }
