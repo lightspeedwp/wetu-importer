@@ -921,31 +921,35 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * Set the spoken_languages
 	 */
 	public function set_spoken_languages( $data, $id ) {
-		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['spoken_languages'] ) && ! empty( $data[0]['features']['spoken_languages'] ) ) {
-			foreach ( $data[0]['features']['spoken_languages'] as $spoken_language ) {
-				$this->save_custom_field( sanitize_title( $spoken_language ), 'spoken_languages', $id, false, false );
-			}
-		}
+		$this->save_feature_list( $data, $id, 'spoken_languages' );
 	}
 
 	/**
 	 * Set the friendly
 	 */
 	public function set_friendly( $data, $id ) {
-		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['suggested_visitor_types'] ) && ! empty( $data[0]['features']['suggested_visitor_types'] ) ) {
-			foreach ( $data[0]['features']['suggested_visitor_types'] as $visitor_type ) {
-				$this->save_custom_field( sanitize_title( $visitor_type ), 'suggested_visitor_types', $id, false, false );
-			}
-		}
+		$this->save_feature_list( $data, $id, 'suggested_visitor_types' );
 	}
 
 	/**
 	 * Set the special interests
 	 */
 	public function set_special_interests( $data, $id ) {
-		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['special_interests'] ) && ! empty( $data[0]['features']['special_interests'] ) ) {
-			foreach ( $data[0]['features']['special_interests'] as $special_interest ) {
-				$this->save_custom_field( sanitize_title( $special_interest ), 'special_interests', $id, false, false );
+		$this->save_feature_list( $data, $id, 'special_interests' );
+	}
+
+	/**
+	 * Saves each item of a WETU feature list in the custom field with the same name.
+	 *
+	 * @param array  $data    The WETU data.
+	 * @param int    $id      The accommodation's post ID.
+	 * @param string $feature The feature list, such as spoken_languages.
+	 * @return void
+	 */
+	private function save_feature_list( $data, $id, $feature ) {
+		if ( ! empty( $data[0]['features'][ $feature ] ) ) {
+			foreach ( $data[0]['features'][ $feature ] as $item ) {
+				$this->save_custom_field( sanitize_title( $item ), $feature, $id, false, false );
 			}
 		}
 	}
