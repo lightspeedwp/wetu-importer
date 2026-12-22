@@ -1004,7 +1004,7 @@
             "post 100": {
                 "post_content": "<p>Tour summary</p>",
                 "post_parent": 0,
-                "post_status": "publish",
+                "post_status": "draft",
                 "post_title": "WETU tour",
                 "post_type": "tour",
                 "meta": {
@@ -1474,7 +1474,7 @@
             "post 100": {
                 "post_content": "Edited content",
                 "post_parent": 0,
-                "post_status": "publish",
+                "post_status": "draft",
                 "post_title": "WETU tour",
                 "post_type": "tour",
                 "meta": {
@@ -1540,7 +1540,7 @@
             "post 100": {
                 "post_content": "<p>Tour summary</p>",
                 "post_parent": 0,
-                "post_status": "publish",
+                "post_status": "private",
                 "post_title": "WETU tour",
                 "post_type": "tour",
                 "meta": {
@@ -1609,7 +1609,7 @@
             "post 100": {
                 "post_content": "<p>Tour summary</p>",
                 "post_parent": 0,
-                "post_status": "publish",
+                "post_status": "draft",
                 "post_title": "Edited title",
                 "post_type": "tour",
                 "meta": {

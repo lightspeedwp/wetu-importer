@@ -304,20 +304,6 @@
                         "7",
                         "8"
                     ],
-                    "spoken_languages": [
-                        "english",
-                        "isizulu",
-                        "english",
-                        "isizulu"
-                    ],
-                    "suggested_visitor_types": [
-                        "families",
-                        "families"
-                    ],
-                    "special_interests": [
-                        "birding-nature",
-                        "birding-nature"
-                    ],
                     "lsx_wetu_modified_date": [
                         "1770112800"
                     ],
@@ -370,6 +356,16 @@
                     ],
                     "checkout_time": [
                         "10:30am"
+                    ],
+                    "spoken_languages": [
+                        "english",
+                        "isizulu"
+                    ],
+                    "suggested_visitor_types": [
+                        "families"
+                    ],
+                    "special_interests": [
+                        "birding-nature"
                     ],
                     "videos": [
                         [

@@ -63,6 +63,7 @@ require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-tours.php';
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-accommodation.php';
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-destination.php';
 require_once dirname( __DIR__ ) . '/classes/class-wetu-sync-rules.php';
+require_once dirname( __DIR__ ) . '/classes/class-wetu-automation.php';
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-settings.php';
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-welcome.php';
 require_once __DIR__ . '/support/ajax.php';

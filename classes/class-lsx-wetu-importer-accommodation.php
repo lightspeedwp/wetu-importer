@@ -652,7 +652,9 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	}
 
 	/**
-	 * Saves each item of a WETU feature list in the custom field with the same name.
+	 * Replaces the custom field with the same name as a WETU feature list with the list's items.
+	 *
+	 * A list WETU doesn't send, or sends empty, leaves the field as it is.
 	 *
 	 * @param array  $data    The WETU data.
 	 * @param int    $id      The accommodation's post ID.
@@ -661,8 +663,9 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 */
 	private function save_feature_list( $data, $id, $feature ) {
 		if ( ! empty( $data[0]['features'][ $feature ] ) ) {
-			foreach ( $data[0]['features'][ $feature ] as $item ) {
-				$this->save_custom_field( sanitize_title( $item ), $feature, $id, false, false );
+			delete_post_meta( $id, $feature );
+			foreach ( array_unique( array_map( 'sanitize_title', (array) $data[0]['features'][ $feature ] ) ) as $item ) {
+				$this->save_custom_field( $item, $feature, $id, false, false );
 			}
 		}
 	}

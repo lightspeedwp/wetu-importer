@@ -106,7 +106,7 @@
 #### `set_spoken_languages( $data, $id )`
 
 - **Visibility:** public, non-static.
-- **Description:** Iterates `features.spoken_languages` from WETU data and saves each as a `spoken_languages` custom field (non-unique, appended) using sanitized-title values.
+- **Description:** Iterates `features.spoken_languages` from WETU data and saves each as a `spoken_languages` custom field, replacing those from the last import, using sanitized-title values.
 - **Side effects:** Post meta `spoken_languages` (multiple values, one per language) via `save_custom_field()`.
 
 #### `set_friendly( $data, $id )`
@@ -124,8 +124,8 @@
 #### `save_feature_list( $data, $id, $feature )`
 
 - **Visibility:** private, non-static.
-- **Description:** Saves each item of a WETU `features` list in the custom field with the same name. `set_spoken_languages()`, `set_friendly()` and `set_special_interests()` call it.
-- **Side effects:** Post meta named after `$feature` (multiple values) via `save_custom_field()`.
+- **Description:** Replaces the custom field with the same name as a WETU `features` list with the list's items, without repeats. When WETU doesn't send the list, or sends it empty, the field is left as it is. `set_spoken_languages()`, `set_friendly()` and `set_special_interests()` call it.
+- **Side effects:** Post meta named after `$feature` (multiple values): `delete_post_meta()`, then `save_custom_field()` for each item.
 
 #### `set_checkin_checkout( $data, $id )`
 
