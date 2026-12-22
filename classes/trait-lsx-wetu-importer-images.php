@@ -166,18 +166,13 @@ trait LSX_WETU_Importer_Images {
 				$v['label'] = '';
 			}
 
-			if ( ! empty( $v['description'] ) ) {
-				$desc    = wp_strip_all_tags( $v['description'] );
-				$posdata = array(
-					'post_excerpt' => $desc,
-				);
-			}
-
-			if ( ! empty( $v['section'] ) ) {
-				$desc    = wp_strip_all_tags( $v['section'] );
-				$posdata = array(
-					'post_excerpt' => $desc,
-				);
+			// The caption is the section name or, without one, the description.
+			foreach ( array( 'section', 'description' ) as $field ) {
+				$caption = empty( $v[ $field ] ) ? '' : wp_strip_all_tags( $v[ $field ] );
+				if ( '' !== $caption ) {
+					$postdata['post_excerpt'] = $caption;
+					break;
+				}
 			}
 
 			$attach_id = null;
