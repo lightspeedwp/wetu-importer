@@ -187,16 +187,6 @@ class WETU_Automation {
 	}
 
 	/**
-	 * Remove the main sync from WP-Cron, on plugin deactivation.
-	 *
-	 * @return void
-	 */
-	public static function clear_schedule() {
-		wp_clear_scheduled_hook( self::MASTER_HOOK );
-		delete_option( self::SCHEDULE_OPTION );
-	}
-
-	/**
 	 * The main sync: compare the site's tours with WETU's and queue the work.
 	 *
 	 * @return bool Whether the sync ran.
@@ -332,21 +322,6 @@ class WETU_Automation {
 			);
 		}
 
-		return $tours;
-	}
-
-	/**
-	 * Gets the current published tours with a WETU ID.
-	 *
-	 * @return int[]
-	 */
-	public function get_current_tours() {
-		$tours = array();
-		foreach ( $this->get_site_tours() as $tour ) {
-			if ( 'publish' === $tour['post_status'] ) {
-				$tours[] = $tour['id'];
-			}
-		}
 		return $tours;
 	}
 
@@ -615,7 +590,6 @@ class WETU_Automation {
 			}
 
 			$id = (int) $id;
-			$importer->cleanup_posts();
 			$importer->save_queue();
 			$this->schedule_linked_items();
 
@@ -790,7 +764,6 @@ class WETU_Automation {
 			$importable = WETU_Sync_Rules::apply_content_settings( $importable, $post_type, $this->get_options() );
 			$response   = $importer->import_row( $data, $wetu_id, $item_id, array(), $importable, array() );
 			$importer->remove_from_queue( $response );
-			$importer->cleanup_posts();
 
 			if ( ! is_numeric( $response ) || (int) $response <= 0 ) {
 				$this->set_status( $item_id, WETU_Sync_Rules::STATUS_FAILED, __( 'WordPress could not save the post.', 'lsx-wetu-importer' ) );
@@ -901,7 +874,6 @@ class WETU_Automation {
 				$importer                     = new \LSX_WETU_Importer_Tours();
 				$importer->destination_images = array( $item_id => $pins );
 				$importer->attach_destination_images( $missing );
-				$importer->cleanup_posts();
 				return true;
 			}
 
@@ -915,7 +887,6 @@ class WETU_Automation {
 
 			$importer = 'accommodation' === get_post_type( $item_id ) ? new \LSX_WETU_Importer_Accommodation() : new \LSX_WETU_Importer_Destination();
 			$importer->import_row( $data, $wetu_id, $item_id, array(), $missing, array() );
-			$importer->cleanup_posts();
 			return true;
 		} catch ( \Throwable $e ) {
 			$this->log( 'wetu_images_failed', $item_id . ': ' . $e->getMessage() );

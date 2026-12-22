@@ -11,11 +11,8 @@ var WETU_IMPORTER = {
 			this.watchImportButton();
 			this.watchAddToListButton();
 			this.watchClearButton();
-			this.watchBannerButton();
-			this.watchConnectButton();
             this.watchCheckBoxes();
 			this.watchTourUpdate();
-			//this.watchSelectAll();
 		}
 	},
 	myAccommodationSearch: function() {
@@ -274,67 +271,6 @@ var WETU_IMPORTER = {
 			} else {
 				alert('Make sure you have some items selected.');
 			}
-		});
-	},
-	watchBannerButton: function() {
-		jQuery('#banners-filter input.button.download').on('click',function(event){
-
-			event.preventDefault();
-			jQuery('#banners-filter tbody tr input:checked').each(function(){
-				var post_id = jQuery(this).val();
-				var current_row = jQuery(this).parents('tr');
-
-				jQuery(this).hide();
-				jQuery(this).parents('tr').find('.check-column').append(jQuery('#banners-filter .ajax-loader-small').html());
-
-				jQuery.post(lsx_tour_importer_params.ajax_url,
-		        {
-		            'action' 	: 			'lsx_import_sync_banners',
-					'post_id'	:			post_id,
-					'security'  :			lsx_tour_importer_params.ajax_nonce
-		        },
-		        function(response) {
-		        	current_row.fadeOut('fast',
-		        	function(here){
-			            jQuery(this).fadeOut('fast').remove();
-			        });
-		        });
-			});
-		});
-	},
-	watchConnectButton: function() {
-		jQuery('#connect-accommodation-filter input.button.connect').on('click',function(event){
-
-			event.preventDefault();
-			jQuery('#connect-accommodation-filter tbody tr input:checked').each(function(){
-				var post_id = jQuery(this).val();
-				var type = 'connect_accommodation';
-				var wetu_id = jQuery(this).attr('data-identifier');
-
-				var current_row = jQuery(this).parents('tr');
-
-				jQuery(this).hide();
-				jQuery(this).parents('tr').find('.check-column').append(jQuery('#connect-accommodation-filter .ajax-loader-small').html());
-
-				jQuery.post(lsx_tour_importer_params.ajax_url,
-		        {
-		            'action' 	: 			'lsx_import_connect_accommodation',
-		            'post_id'	:			post_id,
-		            'type'		:			type,
-					'wetu_id'	:			wetu_id,
-					'security'  :			lsx_tour_importer_params.ajax_nonce
-		        },
-		        function(response) {
-					if ('none' == jQuery('.completed-list-wrapper').css('display')) {
-						jQuery('.completed-list-wrapper').fadeIn('fast');
-					}
-					jQuery('.completed-list-wrapper ul').append(response);
-		        	current_row.fadeOut('fast',
-		        	function(here){
-			            jQuery(this).fadeOut('fast').remove();
-			        });
-		        });
-			});
 		});
 	},
     watchCheckBoxes: function() {

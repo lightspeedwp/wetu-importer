@@ -59,24 +59,6 @@ class LSX_WETU_Importer {
 	public $options = false;
 
 	/**
-	 * The url to import images from WETU
-	 *
-	 * @since 0.0.1
-	 *
-	 * @var      string
-	 */
-	public $import_scaling_url = false;
-
-	/**
-	 * scale the images on import or not
-	 *
-	 * @since 0.0.1
-	 *
-	 * @var      boolean
-	 */
-	public $scale_images = false;
-
-	/**
 	 * The WETU API Key
 	 */
 	public $api_key = false;
@@ -94,32 +76,11 @@ class LSX_WETU_Importer {
 	public $found_attachments = array();
 
 	/**
-	 * The previously attached images
-	 *
-	 * @var      array()
-	 */
-	public $attachment_urls = array();
-
-	/**
 	 * The gallery ids for the found attachements
 	 *
 	 * @var      array()
 	 */
 	public $gallery_meta = array();
-
-	/**
-	 * The post ids to clean up (make sure the connected items are only singular)
-	 *
-	 * @var      array()
-	 */
-	public $cleanup_posts = array();
-
-	/**
-	 * A post => parent relationship array.
-	 *
-	 * @var      array()
-	 */
-	public $relation_meta = array();
 
 	/**
 	 * Image Limit
@@ -169,34 +130,6 @@ class LSX_WETU_Importer {
 	 * @var      int
 	 */
 	public $current_post = false;
-
-	/**
-	 * Holds the accommodation settings
-	 *
-	 * @var      int
-	 */
-	public $accommodation_settings = false;
-
-	/**
-	 * Holds the tour settings
-	 *
-	 * @var      int
-	 */
-	public $tour_settings = false;
-
-	/**
-	 * Holds the destination settings
-	 *
-	 * @var      int
-	 */
-	public $destination_settings = false;
-
-	/**
-	 * Hold the flag to let you know if the debug is enabled or not.
-	 *
-	 * @var      int
-	 */
-	public $debug_enabled = false;
 
 	/**
 	 * Hold the post columns object
@@ -297,13 +230,6 @@ class LSX_WETU_Importer {
 		// Set the options.
 		$this->options = $options;
 
-		$temp_options = get_option( '_lsx-to_settings', false );
-		if ( false !== $temp_options ) {
-			$this->accommodation_settings = $temp_options['accommodation'];
-			$this->tour_settings          = $temp_options['tour'];
-			$this->destination_settings   = $temp_options['destination'];
-		}
-
 		$this->api_key = false;
 
 		if ( ! defined( 'WETU_API_KEY' ) ) {
@@ -327,28 +253,6 @@ class LSX_WETU_Importer {
 
 		// If any tours were queued.
 		$this->queued_imports = get_option( 'lsx_wetu_importer_que', array() );
-
-		// Set the scaling options.
-		if ( isset( $this->options ) && isset( $this->options['image_scaling'] ) ) {
-			$this->scale_images = true;
-
-			$width = '1024';
-			if ( isset( $this->options['width'] ) && '' !== $this->options['width'] ) {
-				$width = $this->options['width'];
-			}
-
-			$height = '768';
-			if ( isset( $this->options['height'] ) && '' !== $this->options['height'] ) {
-				$height = $this->options['height'];
-			}
-
-			$cropping = 'w';
-			if ( isset( $this->options['cropping'] ) && '' !== $this->options['cropping'] ) {
-				$cropping = $this->options['cropping'];
-			}
-
-			$this->image_scaling_url = 'https://wetu.com/ImageHandler/' . $cropping . $width . 'x' . $height . '/';
-		}
 
 		if ( isset( $this->options ) && isset( $this->options['image_limit'] ) && '' !== $this->options['image_limit'] ) {
 			$this->image_limit = $this->options['image_limit'];
@@ -455,8 +359,6 @@ class LSX_WETU_Importer {
 	 * Registers the admin page which will house the importer form.
 	 */
 	public function register_importer_page() {
-		//add_submenu_page( 'tools.php', esc_html__( 'WETU Importer', 'tour-operator' ), esc_html__( 'WETU Importer', 'tour-operator' ), 'manage_options', 'lsx-wetu-importer', array( $this, 'display_page' ) );
-
 		register_importer(
 			'lsx-wetu-importer', // A unique slug for your importer.
 			'Wetu Content Importer', // The name of the importer as it appears on the Tools -> Import page.
@@ -469,22 +371,12 @@ class LSX_WETU_Importer {
 	 * Enqueue the JS needed to contact wetu and return your result.
 	 */
 	public function admin_scripts() {
-		if ( defined( 'WP_DEBUG' ) && true === WP_DEBUG ) {
-			$min = '';
-		} else {
-			$min = '.min';
-		}
-
-		$min = '';
-
 		if ( is_admin() && isset( $_GET['import'] ) && $this->plugin_slug === $_GET['import'] ) {
-
-			// wp_enqueue_style( 'datatables', LSX_WETU_IMPORTER_URL . 'assets/css/datatables' . $min . '.css', LSX_WETU_IMPORTER_VER, true );
 			wp_enqueue_style( 'lsx-wetu-importer-style', LSX_WETU_IMPORTER_URL . 'assets/css/lsx-wetu-importer.css', LSX_WETU_IMPORTER_VER, true );
 
 			if ( isset( $_GET['tab'] ) ) {
-				wp_enqueue_script( 'datatables', LSX_WETU_IMPORTER_URL . 'assets/js/datatables' . $min . '.js', array( 'jquery' ), LSX_WETU_IMPORTER_VER, true );
-				wp_enqueue_script( 'lsx-wetu-importers-script', LSX_WETU_IMPORTER_URL . 'assets/js/lsx-wetu-importer' . $min . '.js', array( 'jquery', 'datatables' ), LSX_WETU_IMPORTER_VER, true );
+				wp_enqueue_script( 'datatables', LSX_WETU_IMPORTER_URL . 'assets/js/datatables.js', array( 'jquery' ), LSX_WETU_IMPORTER_VER, true );
+				wp_enqueue_script( 'lsx-wetu-importers-script', LSX_WETU_IMPORTER_URL . 'assets/js/lsx-wetu-importer.js', array( 'jquery', 'datatables' ), LSX_WETU_IMPORTER_VER, true );
 
 				wp_localize_script(
 					'lsx-wetu-importers-script',
@@ -720,25 +612,6 @@ class LSX_WETU_Importer {
 	}
 
 	/**
-	 * Checks to see if an item is checked.
-	 *
-	 * @param $haystack array|string
-	 * @param $needle string
-	 * @param $echo bool
-	 */
-	public function selected( $haystack = false, $needle = '', $echo = true ) {
-		$return = $this->itemd( $haystack, $needle, 'selected' );
-
-		if ( '' !== $return ) {
-			if ( true === $echo ) {
-				echo wp_kses_post( $return );
-			} else {
-				return $return;
-			}
-		}
-	}
-
-	/**
 	 * Checks to see if an item is selected. If $echo is false,  it will return the $type if conditions are true.
 	 *
 	 * @param $haystack array|string
@@ -862,56 +735,7 @@ class LSX_WETU_Importer {
 		}
 	}
 
-	/**
-	 * Grabs the custom fields,  and resaves an array of unique items.
-	 */
-	public function cleanup_posts() {
-		if ( ! empty( $this->cleanup_posts ) ) {
-
-			foreach ( $this->cleanup_posts as $id => $key ) {
-				$prev_items = get_post_meta( $id, $key, false );
-				if ( is_array( $prev_items ) && ! empty( $prev_items ) ) {
-					$new_items  = array_unique( $prev_items );
-					delete_post_meta( $id, $key );
-	
-					foreach ( $new_items as $new_item ) {
-						add_post_meta( $id, $key, $new_item, false );
-					}
-				}
-			}
-		}
-	}
-
 	// TAXONOMY FUNCTIONS.
-
-	/**
-	 * Set_taxonomy with some terms
-	 */
-	public function set_taxonomy( $taxonomy, $terms, $id ) {
-		$result = array();
-
-		if ( ! empty( $data ) ) {
-			foreach ( $data as $k ) {
-				if ( $id ) {
-					$term = term_exists( trim( $k ), $tax );
-					if ( ! $term ) {
-						$term = wp_insert_term( trim( $k ), $tax );
-
-						if ( is_wp_error( $term ) ) {
-							echo wp_kses_post( $term->get_error_message() );
-						} else {
-							wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
-						}
-					} else {
-						wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
-					}
-				} else {
-					$result[] = trim( $k );
-				}
-			}
-		}
-		return $result;
-	}
 
 	/**
 	 * Sets the terms of the current post
@@ -1149,8 +973,6 @@ class LSX_WETU_Importer {
 
 			if ( ! empty( $this->gallery_meta ) ) {
 				delete_post_meta( $id, 'gallery' );
-				//$this->gallery_meta = array_unique( $this->gallery_meta );
-
 				add_post_meta( $id, 'gallery', $this->gallery_meta, true );
 			}
 		}
@@ -1450,7 +1272,6 @@ class LSX_WETU_Importer {
 
 				if ( false !== $country_wetu_id ) {
 					$country_id = $this->set_country( $country_wetu_id, $id );
-					// $this->destination_images[ $id ][] = array( $id, $country_wetu_id );
 				}
 			} else {
 				$destination_json = wp_remote_get( 'https://wetu.com/API/Pins/' . $this->api_key . '/Get?ids=' . $day['destination_content_entity_id'] );
@@ -1519,17 +1340,6 @@ class LSX_WETU_Importer {
 
 			// Save the item to display in the queue
 			$this->queue_item( $dest_id );
-
-			// Save the item to clean up the amount of connections.
-			//$this->cleanup_posts[ $dest_id ] = 'tour_to_destination';
-
-			// Add this relation info so we can make sure certain items are set as countries.
-			if ( 0 !== $country_id && false !== $country_id ) {
-				$this->relation_meta[ $dest_id ]    = $country_id;
-				$this->relation_meta[ $country_id ] = 0;
-			} else {
-				$this->relation_meta[ $dest_id ] = 0;
-			}
 		}
 
 		return $dest_id;
