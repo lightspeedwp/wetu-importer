@@ -33,7 +33,8 @@
 
 ### Removed
 - Unused files, the `LSX_WETU_Importer_Banner_Integration` class and unused public properties. Check custom code that extends or calls the importer classes. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
-- Unused public methods `set_taxonomy()`, `selected()`, `cleanup_posts()`, `get_mobile_accommodation()` and `check_if_image_is_used()`. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
+- Unused public methods `set_taxonomy()`, `selected()`, `cleanup_posts()` and `get_mobile_accommodation()`. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
+- `check_if_image_is_used()` and its calls when choosing tour images, because it never excluded an image. Custom versions of it no longer run. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
 - Unused `WETU_Automation` methods `get_current_tours()` and `clear_schedule()`. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
 
 ### Fixed

@@ -136,7 +136,7 @@ tests/
 | Risk | Reduced by |
 |---|---|
 | A merge changes the order or conditions of import steps | Baseline test covers every option alone, all together, none, and an empty selection |
-| A removed method is used by a client site | Listed in the changelog. Search client repositories before release |
+| A removed method is used by a client site | Listed in the changelog. Search the client code on the local beta site before release |
 | Captions appear on a site that didn't show them before | Tour Operator doesn't display captions, but a theme or lightbox might. Changelog entry, and only new downloads are affected |
 | Other work changes the same files before the third pull request | Keep the pull requests small, and check line numbers again at the start of each |
 
