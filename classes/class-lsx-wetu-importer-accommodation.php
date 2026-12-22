@@ -658,19 +658,24 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				return;
 			}
 
-			$rooms = false;
+			$rooms = array();
 
 			// Set when a room image can't be attached, so the previous images are kept for this sync.
 			$image_failed = false;
 
 			// Remember the room images from the last sync, so the ones this sync replaces can be removed.
+			$previous_units       = get_post_meta( $id, 'units', false );
+			$previous_rooms       = $this->get_rooms_from_units( $previous_units );
 			$previous_room_images = array();
 			if ( isset( $this->options['image_replacing'] ) && 'on' === $this->options['image_replacing'] ) {
-				$previous_room_images = $this->get_room_image_ids( get_post_meta( $id, 'units', false ) );
+				$previous_room_images = $this->get_room_image_ids( $previous_units );
 			}
 
-			foreach ( $data[0]['rooms'] as $room ) {
-				$temp_room = array();
+			$room_names = array_column( $data[0]['rooms'], 'name' );
+
+			foreach ( array_values( $data[0]['rooms'] ) as $room_index => $room ) {
+				$temp_room         = array();
+				$room_image_failed = false;
 
 				if ( isset( $room['name'] ) ) {
 					$temp_room['title'] = $room['name'];
@@ -698,10 +703,17 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 						if ( ! empty( $attach_id ) && ! is_wp_error( $attach_id ) && false !== $temp_image && is_array( $temp_image ) ) {
 							$temp_room['gallery'][ $attach_id ] = $temp_image[0];
 						} else {
-							$image_failed = true;
+							$image_failed      = true;
+							$room_image_failed = true;
 						}
 
 						$image_limit--;
+					}
+
+					// Keep the room's previous images until every new one can be attached.
+					if ( $room_image_failed ) {
+						$previous_room         = $this->find_previous_room( $previous_rooms, isset( $room['name'] ) ? $room['name'] : '', $room_index, $room_names );
+						$temp_room['gallery'] += $this->get_room_gallery( $previous_room );
 					}
 				}
 				$rooms[] = $temp_room;
@@ -772,10 +784,83 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	}
 
 	/**
+	 * Lists the rooms held in the "units" meta.
+	 *
+	 * Handles both stored shapes: one meta row holding a list of rooms, or one meta row per room.
+	 *
+	 * @param array $unit_rows Values of the "units" meta (get_post_meta( $id, 'units', false )).
+	 * @return array[] Rooms, in their saved order.
+	 */
+	public function get_rooms_from_units( $unit_rows ) {
+		$rooms = array();
+
+		foreach ( is_array( $unit_rows ) ? $unit_rows : array() as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+
+			// A single room per row has its fields at the top level.
+			$units = ( isset( $row['type'] ) || isset( $row['gallery'] ) || isset( $row['title'] ) ) ? array( $row ) : $row;
+			$rooms = array_merge( $rooms, array_values( array_filter( $units, 'is_array' ) ) );
+		}
+
+		return $rooms;
+	}
+
+	/**
+	 * Finds a room as the last sync saved it: by name, or by position when it has been renamed.
+	 *
+	 * @param array[]  $previous_rooms Rooms from the last sync.
+	 * @param string   $name           The room's name now.
+	 * @param int      $index          The room's position now.
+	 * @param string[] $current_names  Names of all the rooms now.
+	 * @return array The room, or an empty array when there is none.
+	 */
+	public function find_previous_room( $previous_rooms, $name, $index, $current_names ) {
+		$titles     = array_map(
+			function ( $room ) {
+				return isset( $room['title'] ) ? $room['title'] : '';
+			},
+			$previous_rooms
+		);
+		$same_place = isset( $titles[ $index ] ) ? $titles[ $index ] : null;
+
+		// Rooms can share a name, so the one in the same position comes first.
+		if ( $name !== $same_place ) {
+			$found = array_search( $name, $titles, true );
+			if ( false !== $found ) {
+				return $previous_rooms[ $found ];
+			}
+			// The room in this position is a different one that still exists, so this room is new.
+			if ( null === $same_place || in_array( $same_place, $current_names, true ) ) {
+				return array();
+			}
+		}
+
+		return $previous_rooms[ $index ];
+	}
+
+	/**
+	 * A saved room's gallery as attachment ID => URL, without images that no longer exist.
+	 *
+	 * @param array $room A room from the "units" meta.
+	 * @return array<int, string>
+	 */
+	public function get_room_gallery( $room ) {
+		$gallery = array();
+		foreach ( $this->get_room_image_ids( array( $room ) ) as $image_id ) {
+			$image = wp_get_attachment_image_src( $image_id, 'full' );
+			if ( is_array( $image ) ) {
+				$gallery[ $image_id ] = $image[0];
+			}
+		}
+		return $gallery;
+	}
+
+	/**
 	 * Collects the attachment IDs held in the room galleries of the "units" meta.
 	 *
-	 * Handles both stored shapes: one meta row holding a list of rooms, or one meta row per room,
-	 * and galleries keyed by attachment ID (ID => URL) or listing the IDs as values.
+	 * Handles galleries keyed by attachment ID (ID => URL) or listing the IDs as values.
 	 *
 	 * @param array $unit_rows Values of the "units" meta (get_post_meta( $id, 'units', false )).
 	 * @return int[] Unique attachment IDs.
@@ -783,29 +868,16 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	public function get_room_image_ids( $unit_rows ) {
 		$ids = array();
 
-		if ( empty( $unit_rows ) || ! is_array( $unit_rows ) ) {
-			return $ids;
-		}
-
-		foreach ( $unit_rows as $row ) {
-			if ( ! is_array( $row ) ) {
+		foreach ( $this->get_rooms_from_units( $unit_rows ) as $unit ) {
+			if ( empty( $unit['gallery'] ) || ! is_array( $unit['gallery'] ) ) {
 				continue;
 			}
 
-			// A single room per row has its fields at the top level.
-			$units = ( isset( $row['type'] ) || isset( $row['gallery'] ) || isset( $row['title'] ) ) ? array( $row ) : $row;
-
-			foreach ( $units as $unit ) {
-				if ( ! is_array( $unit ) || empty( $unit['gallery'] ) || ! is_array( $unit['gallery'] ) ) {
-					continue;
-				}
-
-				foreach ( $unit['gallery'] as $key => $value ) {
-					if ( is_numeric( $value ) ) {
-						$ids[] = (int) $value;
-					} elseif ( is_numeric( $key ) && is_string( $value ) && '' !== $value ) {
-						$ids[] = (int) $key;
-					}
+			foreach ( $unit['gallery'] as $key => $value ) {
+				if ( is_numeric( $value ) ) {
+					$ids[] = (int) $value;
+				} elseif ( is_numeric( $key ) && is_string( $value ) && '' !== $value ) {
+					$ids[] = (int) $key;
 				}
 			}
 		}
@@ -827,8 +899,6 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * @return int Number of images deleted.
 	 */
 	public function remove_replaced_room_images( $previous_ids, $current_ids, $post_id ) {
-		global $wpdb;
-
 		$deleted = 0;
 		$post_id = (int) $post_id;
 
@@ -843,28 +913,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				continue;
 			}
 
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$exact_use = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM `{$wpdb->postmeta}` WHERE `post_id` != %d AND `meta_value` = %s",
-					$image_id,
-					(string) $image_id
-				)
-			);
-
-			// Serialized arrays (galleries, banners, other posts' rooms) on any post. A false match only keeps the image.
-			$serialized_use = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM `{$wpdb->postmeta}` WHERE `post_id` != %d AND NOT ( `post_id` = %d AND `meta_key` = 'units' ) AND ( `meta_value` LIKE %s OR `meta_value` LIKE %s )",
-					$image_id,
-					$post_id,
-					'%i:' . $image_id . ';%',
-					'%"' . $image_id . '"%'
-				)
-			);
-			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-
-			if ( 0 < $exact_use || 0 < $serialized_use ) {
+			// Keep it if anything else still uses it. This accommodation's own "units" meta was just replaced, so it is ignored.
+			if ( $this->is_image_being_used( $image_id, $post_id, 'units' ) ) {
 				continue;
 			}
 

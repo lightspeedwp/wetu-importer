@@ -13,10 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
+
 /**
  * The Main plugin class.
  */
 class LSX_WETU_Importer {
+
+	use LSX_WETU_Importer_Images;
 
 	/**
 	 * Holds class instance
@@ -1095,28 +1099,6 @@ class LSX_WETU_Importer {
 	}
 
 	/**
-	 * Checks if the current image is being used as a thumbnail somewhere else.
-	 */
-	public function is_image_being_used( $image_id = '', $post_id = '' ) {
-		global $wpdb;
-		$being_used = false;
-		if ( '' !== $image_id ) {
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.LikeWildcardsInQuery, WordPress.DB.PreparedSQL.NotPrepared
-			$sql     = $wpdb->prepare(
-				"SELECT * FROM `{$wpdb->postmeta}` WHERE `post_id` != %d AND `meta_key` LIKE '_thumbnail_id' AND `meta_value` LIKE %s",
-				(int) $post_id,
-				(string) $image_id
-			);
-			$results = $wpdb->query( $sql );
-			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.LikeWildcardsInQuery, WordPress.DB.PreparedSQL.NotPrepared
-			if ( false !== $results && ! empty( $results ) ) {
-				$being_used = true;
-			}
-		}
-		return $being_used;
-	}
-
-	/**
 	 * Creates the main gallery data
 	 */
 	public function create_main_gallery( $data, $id ) {
@@ -1129,7 +1111,7 @@ class LSX_WETU_Importer {
 					foreach ( $current_gallery as $g ) {
 						delete_post_meta( $id, 'gallery', $g );
 
-						if ( 'attachment' === get_post_type( $g ) && false === $this->is_image_being_used( $g, $id ) ) {
+						if ( 'attachment' === get_post_type( $g ) && false === $this->is_image_being_used( $g, $id, 'gallery' ) ) {
 							wp_delete_attachment( $g, true );
 						}
 					}
@@ -1203,100 +1185,6 @@ class LSX_WETU_Importer {
 		$height   = $args['height'];
 
 		return 'https://wetu.com/ImageHandler/' . $cropping . $width . 'x' . $height . '/';
-	}
-
-	/**
-	 * Finds an attachment already imported from WETU for this post.
-	 *
-	 * @param string $url_fragment The WETU image URL fragment, stored in the attachment's lsx_wetu_id meta.
-	 * @param int    $parent_id    The post the image is attached to.
-	 * @return int The newest matching attachment ID, or 0 when there is none.
-	 */
-	public function get_existing_wetu_attachment( $url_fragment = '', $parent_id = 0 ) {
-		global $wpdb;
-
-		if ( '' === (string) $url_fragment || empty( $parent_id ) ) {
-			return 0;
-		}
-
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$attach_id = $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT p.ID FROM `{$wpdb->posts}` p
-				INNER JOIN `{$wpdb->postmeta}` m ON m.post_id = p.ID AND m.meta_key = 'lsx_wetu_id'
-				WHERE p.post_type = 'attachment' AND p.post_parent = %d AND m.meta_value = %s
-				ORDER BY p.ID DESC LIMIT 1",
-				(int) $parent_id,
-				(string) $url_fragment
-			)
-		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-
-		return (int) $attach_id;
-	}
-
-	/**
-	 * Attaches 1 image
-	 *
-	 * @param array|false $v              The WETU image data.
-	 * @param int         $parent_id      The post to attach the image to.
-	 * @param array|false $image_sizes    Scaling arguments for the WETU image URL.
-	 * @param bool        $banner         Unused, kept for compatibility.
-	 * @param bool        $reuse_existing Reuse this post's existing attachment of the same WETU image instead of downloading it again,
-	 *                                    even when "Replace Images" is on. Used for room images, which are not cleaned up on each sync.
-	 */
-	public function attach_image( $v = false, $parent_id = 0, $image_sizes = false, $banner = false, $reuse_existing = false ) {
-		if ( false !== $v ) {
-			if ( $reuse_existing && ! empty( $v['url_fragment'] ) ) {
-				$existing_id = $this->get_existing_wetu_attachment( $v['url_fragment'], $parent_id );
-				if ( 0 < $existing_id ) {
-					return $existing_id;
-				}
-			}
-
-			$temp_fragment = explode( '/', $v['url_fragment'] );
-			$url_filename  = $temp_fragment[ count( $temp_fragment ) - 1 ];
-			$url_filename  = str_replace( array( '.jpg', '.png', '.jpeg' ), '', $url_filename );
-			$url_filename  = trim( $url_filename );
-			$title         = $url_filename;
-			$url_filename  = str_replace( ' ', '_', $url_filename );
-
-			if ( ! isset( $this->options['image_replacing'] ) && in_array( $url_filename, $this->found_attachments ) ) {
-				return array_search( $url_filename, $this->found_attachments );
-			}
-
-			$postdata = array();
-
-			if ( empty( $v['label'] ) ) {
-				$v['label'] = '';
-			}
-
-			if ( ! empty( $v['description'] ) ) {
-				$desc    = wp_strip_all_tags( $v['description'] );
-				$posdata = array(
-					'post_excerpt' => $desc,
-				);
-			}
-
-			if ( ! empty( $v['section'] ) ) {
-				$desc    = wp_strip_all_tags( $v['section'] );
-				$posdata = array(
-					'post_excerpt' => $desc,
-				);
-			}
-
-			$attach_id = null;
-			// Resizor - add option to setting if required.
-			$fragment  = str_replace( ' ', '%20', $v['url_fragment'] );
-			$url       = $this->get_scaling_url( $image_sizes ) . $fragment;
-			$attach_id = $this->attach_external_image2( $url, $parent_id, '', $v['label'], $postdata );
-			if ( ! empty( $attach_id ) ) {
-				$this->found_attachments[ $attach_id ] = $url_filename;
-				add_post_meta( $attach_id, 'lsx_wetu_id', $v['url_fragment'], true );
-				return $attach_id;
-			}
-		}
-		return false;
 	}
 
 	public function attach_external_image2( $url = null, $post_id = null, $thumb = null, $filename = null, $post_data = array() ) {
