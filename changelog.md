@@ -31,6 +31,9 @@
 - `10up/action-wordpress-plugin-deploy` is pinned to the commit for `2.3.0` instead of its moving `stable` branch, and the Sentry release workflow uses `getsentry/action-release` v3.9.2. The deploy workflow now declares a read-only `contents` token and does not persist checkout credentials.
 - Composer development dependencies updated: `phpunit/phpunit` 13.5.4, `nikic/php-parser` 5.10.0 and the `sebastian/*` packages.
 
+### Removed
+- Unused files and code, including public methods and properties nothing in the plugin called. If your code extends or calls the importer classes, check it before updating. Imports and importer screens are unchanged.
+
 ### Fixed
 - `wp wetu sync` printed tour titles with HTML entities, such as `&#8211;` for an en dash. It now prints them as plain text.
 - A tour sync started on its own, from **Retry** or `wp wetu sync --queue`, saved the tour's accommodation and destinations for an update that only the main sync scheduled, so with **Enable Sync** off they were never updated. The tour sync now schedules that update itself.

@@ -7,10 +7,10 @@
 
 `LSX_WETU_Importer` is the main bootstrap and shared base class for the plugin. It is instantiated as a global singleton at the bottom of the file (`$lsx_wetu_importer = LSX_WETU_Importer::get_instance();`), and it:
 
-- Loads plugin options/settings, the API key, and image-scaling configuration.
+- Loads plugin options/settings and the API key.
 - Registers the WordPress admin hooks that render the importer screen under **Tools → Import**.
 - Requires and wires up the other importer classes (`LSX_WETU_Importer_Welcome`, `LSX_WETU_Importer_Accommodation`, `LSX_WETU_Importer_Destination`, `LSX_WETU_Importer_Tours`, `LSX_WETU_Importer_Settings`, `WETU_Automation`, optionally `LSX_WETU_Importer_Post_Columns`), and selects which one (`$current_importer`) handles the current request based on the `tab` query var.
-- Acts as a **shared base/utility class**: the tab-specific classes (`Accommodation`, `Destination`, `Tours`, `Banner_Integration`) extend it directly to reuse its helper methods (`save_custom_field`, `attach_image`, `set_map_data`, `set_destination`, `set_country`, `queue_item`, etc.).
+- Acts as a **shared base/utility class**: the tab-specific classes (`Accommodation`, `Destination`, `Tours`) extend it directly to reuse its helper methods (`save_custom_field`, `attach_image`, `set_map_data`, `set_destination`, `set_country`, `queue_item`, etc.).
 - Proxies AJAX requests (`process_ajax_search`, `process_ajax_import`) to whichever `$current_importer` is active.
 - Handles all Wetu REST API communication for destination/country auto-creation (`wp_remote_get` calls to `https://wetu.com/API/Pins/...`), image sideloading from Wetu's `ImageHandler` CDN, and gallery/featured-image/banner-image management.
 - Maintains an import queue system (`lsx_wetu_importer_que` option) so that importing a tour automatically queues its related accommodation/destinations for subsequent sync.
@@ -27,15 +27,10 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 | `$plugin_slug` | public | no | `string`, default `'lsx-wetu-importer'` | Slug used for the importer registration and asset enqueue checks. |
 | `$tab_slug` | public | no | `string`, default `'default'` | Current active tab (`accommodation`, `destination`, `tour`, `settings`, or `default`), derived from `$_GET['tab']`/`$_POST['type']`. |
 | `$options` | public | no | `array\|false`, default `false` | Plugin options retrieved via `lsx_wetu_get_options()`. |
-| `$import_scaling_url` | public | no | `string\|false`, default `false` | Declared but the actual URL is written to a dynamic `$image_scaling_url` property instead (see [Known Issues](known-issues.md)). |
-| `$scale_images` | public | no | `bool`, default `false` | Whether image scaling is enabled per plugin options. |
 | `$api_key` | public | no | `string\|false`, default `false` | The Wetu API key, sourced from the `WETU_API_KEY` constant or plugin options. |
 | `$post_types` | public | no | `array`, default `array()` | The post types the importer supports (`accommodation`, `destination`, `tour`). |
 | `$found_attachments` | public | no | `array`, default `array()` | Cache of already-attached image attachment IDs keyed to filenames, used to avoid re-downloading duplicate images. |
-| `$attachment_urls` | public | no | `array`, default `array()` | Declared but unused elsewhere in this file. |
 | `$gallery_meta` | public | no | `array`, default `array()` | Maps attachment ID → image URL for the gallery custom field. |
-| `$cleanup_posts` | public | no | `array`, default `array()` | Map of post ID → meta key that needs deduplication via `cleanup_posts()`. |
-| `$relation_meta` | public | no | `array`, default `array()` | Map of destination/country post relationships (child → parent) used to correct hierarchy later. |
 | `$image_limit` | public | no | `int\|false`, default `false` | Maximum number of gallery images to import, from plugin options. |
 | `$featured_image` | public | no | `int\|false`, default `false` | Attachment ID set as the featured image for the current import. |
 | `$banner_image` | public | no | `int\|false`, default `false` | Attachment ID set as the banner image for the current import. |
@@ -43,10 +38,6 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 | `$queued_imports` | public | no | `array`, default `array()` | Items previously queued for import, loaded from the `lsx_wetu_importer_que` option. |
 | `$import_queue` | public | no | `array`, default `array()` | Items queued during the current request, to be persisted via `save_queue()`. |
 | `$current_post` | public | no | `int\|false`, default `false` | Holds the post currently being imported (for content/excerpt checks). |
-| `$accommodation_settings` | public | no | `mixed\|false`, default `false` | Accommodation-specific settings loaded from `_lsx-to_settings` option. |
-| `$tour_settings` | public | no | `mixed\|false`, default `false` | Tour-specific settings loaded from `_lsx-to_settings` option. |
-| `$destination_settings` | public | no | `mixed\|false`, default `false` | Destination-specific settings loaded from `_lsx-to_settings` option. |
-| `$debug_enabled` | public | no | `bool\|int`, default `false` | Flag for whether debug mode is enabled (declared, not set elsewhere in this file). |
 | `$post_columns` | public | no | `object\|false`, default `false` | Instance of `LSX_WETU_Importer_Post_Columns`, if the "enable tour ref column" option is on. |
 
 ## Methods
@@ -77,8 +68,8 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 ### `set_variables()`
 
 - `public function set_variables()`
-- Populates most of the plugin's runtime state: supported post types, options (via `lsx_wetu_get_options()`), per-post-type settings (from `_lsx-to_settings` option), the API key (constant or option), the active `tab_slug` (from `$_GET['tab']` or AJAX `$_POST['type']`), the queued-imports list (from `lsx_wetu_importer_que` option), and image-scaling settings/URL.
-- **Side effects:** Reads options `_lsx-to_settings`, `lsx_wetu_importer_que`; reads `$_GET`/`$_POST` superglobals (sanitized). No writes.
+- Populates most of the plugin's runtime state: supported post types, options (via `lsx_wetu_get_options()`), the API key (constant or option), the active `tab_slug` (from `$_GET['tab']` or AJAX `$_POST['type']`), and the queued-imports list (from `lsx_wetu_importer_que` option).
+- **Side effects:** Reads the option `lsx_wetu_importer_que`; reads `$_GET`/`$_POST` superglobals (sanitized). No writes.
 
 ### `register_activation_hook()`
 
@@ -161,14 +152,14 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 - If the `team` post type exists (LSX Team plugin integration), renders a checkbox list of all published team members for associating with an imported item.
 - **Side effects:** Runs a `WP_Query` for `team` posts.
 
-### `checked( $haystack = false, $needle = '', $echo = true )` / `selected( $haystack = false, $needle = '', $echo = true )`
+### `checked( $haystack = false, $needle = '', $echo = true )`
 
-- Convenience wrappers around `itemd()` that output/return a `checked="checked"` / `selected="selected"` attribute if `$needle` is found in `$haystack`.
+- Convenience wrapper around `itemd()` that outputs/returns a `checked="checked"` attribute if `$needle` is found in `$haystack`.
 
 ### `itemd( $haystack = false, $needle = '', $type = '', $wrap = true )`
 
 - `public function itemd( $haystack = false, $needle = '', $type = '', $wrap = true )`
-- Core shared helper used by `checked()`/`selected()`/`navigation()`: normalizes `$haystack` to an array, checks if `$needle` is present, and returns either a full HTML attribute string (`type="type"`) or the bare type string depending on `$wrap`.
+- Core shared helper used by `checked()`/`navigation()`: normalizes `$haystack` to an array, checks if `$needle` is present, and returns either a full HTML attribute string (`type="type"`) or the bare type string depending on `$wrap`.
 
 ### `find_attachments( $id = false )`
 
@@ -187,17 +178,6 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 - `public function save_merged_field( $value, $meta_key, $id, $prev )`
 - Merges a new post ID into an existing array-type connection meta field (e.g., accommodation-to-destination relationships) rather than overwriting it, deduplicating via `array_unique()`.
 - **Side effects:** `add_post_meta()` or `update_post_meta()` writes.
-
-### `cleanup_posts()`
-
-- `public function cleanup_posts()`
-- Iterates `$this->cleanup_posts` (post ID → meta key pairs accumulated during import) and deduplicates the corresponding repeating post-meta values, deleting and re-adding only unique entries.
-- **Side effects:** `get_post_meta()`, `delete_post_meta()`, multiple `add_post_meta()` writes.
-
-### `set_taxonomy( $taxonomy, $terms, $id )`
-
-- `public function set_taxonomy( $taxonomy, $terms, $id )`
-- Intended to bulk-assign/create taxonomy terms for a post. **Bug:** the method body references undefined variables `$data` and `$tax` instead of its own `$terms`/`$taxonomy` parameters — see [Known Issues](known-issues.md).
 
 ### `set_term( $id = false, $name = false, $taxonomy = false, $parent = false )`
 
@@ -305,7 +285,7 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 
 - `public function set_destination( $day, $id, $leg_counter )`
 - Core tour-import logic for resolving/creating a destination linked to a tour "day" entry. Looks up an existing local destination by `destination_content_entity_id`; if not found, calls the Wetu Pins API (`https://wetu.com/API/Pins/{api_key}/Get?ids=...`) to fetch destination details and creates a new draft `destination` post (optionally under a country parent, resolved via `set_country()`). Attaches the destination to the tour (and vice versa) via connection meta fields, records image candidates, and queues the destination for later sync.
-- **Side effects:** Network call (`wp_remote_get`); `wp_insert_post()` (creates draft destination posts); multiple `save_custom_field()` meta writes; populates `$this->destination_images`, `$this->relation_meta`, calls `queue_item()`.
+- **Side effects:** Network call (`wp_remote_get`); `wp_insert_post()` (creates draft destination posts); multiple `save_custom_field()` meta writes; populates `$this->destination_images`, calls `queue_item()`.
 - **Note:** references `$this->current_destinations` / `$this->destination_images` as dynamic properties — see [Known Issues](known-issues.md).
 
 ### `set_country( $country_wetu_id, $id )`

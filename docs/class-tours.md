@@ -2,7 +2,7 @@
 
 ## Class: `LSX_WETU_Importer_Tours`
 
-**Extends:** `LSX_WETU_Importer` (the shared base importer class — see [class-lsx-wetu-importer.md](class-lsx-wetu-importer.md) for `set_variables()`, `search_form()`, `save_custom_field()`, `find_current_accommodation()`, `find_attachments()`, `attach_image()`, `set_term()`, `set_country()`, `set_team_member()`, `queue_item()`, `save_queue()`, `cleanup_posts()`, `format_completed_row()`, `format_error()`, `multineedle_stripos()`, `shuffle_assoc()`).
+**Extends:** `LSX_WETU_Importer` (the shared base importer class — see [class-lsx-wetu-importer.md](class-lsx-wetu-importer.md) for `set_variables()`, `search_form()`, `save_custom_field()`, `find_current_accommodation()`, `find_attachments()`, `attach_image()`, `set_term()`, `set_country()`, `set_team_member()`, `queue_item()`, `save_queue()`, `format_completed_row()`, `format_error()`, `multineedle_stripos()`, `shuffle_assoc()`).
 
 **Overall responsibility:** Implements the "Tour" tab of the Wetu Content Importer admin screen. It renders the tour search/import UI, handles the AJAX search of cached Wetu tour data, fetches individual tour ("Itinerary") records from the Wetu API, and maps that JSON payload onto a WordPress `tour` custom post type — including custom fields (price, duration, group size, reference number), taxonomies (`travel-style`), itinerary "day" repeater data, linked `accommodation` and `destination` posts, map/KML point data, and featured/banner images pulled from destination image pools.
 
@@ -64,7 +64,7 @@ AJAX handler that imports/syncs a single tour: reads the posted Wetu ID, target 
   - Verifies AJAX nonce (`lsx_wetu_ajax_action`).
   - `delete_option( 'lsx_wetu_importer_tour_settings' )` then `add_option()` with the newly submitted content selections.
   - `wp_remote_get()` HTTP call to the Wetu Itinerary API.
-  - On success: calls `import_row()`, `format_completed_row()`, `save_queue()`, `cleanup_posts()`, `attach_destination_images( $content )`, and `clean_attached_destinations( $return )`.
+  - On success: calls `import_row()`, `format_completed_row()`, `save_queue()`, `attach_destination_images( $content )`, and `clean_attached_destinations( $return )`.
   - On failure: calls `format_error()`.
 
 #### `clean_attached_destinations( $id )`
@@ -109,11 +109,6 @@ Determines the tour's "departs from" and "ends in" destinations from the first a
 
 For "Mobile" safari-type legs, determines which destination applies to a specific itinerary day by matching the day's start day against each `stop`'s arrival/departure day range, then resolves that stop via `set_destination()`.
 - Returns: destination reference (post ID or false).
-
-#### `get_mobile_accommodation( $day, $leg, $id )`
-
-Analogous to `get_mobile_destination()` but for accommodation — matches the day against each stop's arrival/departure range (using `<` rather than `<=` for departure day) and resolves the matching stop via `set_accommodation()`. Appears to be an alternative/unused helper (itinerary processing calls `get_mobile_destination()` directly and derives accommodation earlier in the loop instead).
-- Returns: accommodation reference (post ID or false). Delegates to `set_accommodation()`, which can create a draft `accommodation` post and queue it.
 
 #### `set_map_data( $data, $id, $zoom = 9 )`
 
@@ -166,20 +161,15 @@ For each tour queued in `$this->destination_images` (tour ID → candidate desti
 
 #### `set_featured_image( $data, $id )`
 
-Picks the first not-already-used image from a destination's image list (optionally shuffled if `enable_tour_featured_random` setting is `on`) and sets it as the tour's featured image (`_thumbnail_id`).
+Picks the first image that downloads from a destination's image list (optionally shuffled if `enable_tour_featured_random` setting is `on`) and sets it as the tour's featured image (`_thumbnail_id`).
 - Returns: `bool` — whether an image was set.
-- **Side effects:** Reads `$this->options['enable_tour_featured_random']`; calls `check_if_image_is_used()` and `attach_image()`; `delete_post_meta()` then `add_post_meta()` for `_thumbnail_id`.
+- **Side effects:** Reads `$this->options['enable_tour_featured_random']`; calls `attach_image()`; `delete_post_meta()` then `add_post_meta()` for `_thumbnail_id`.
 
 #### `set_banner_image( $data, $id, $content = array( 'none' ) )`
 
 Picks an unused image (skipping the very first image in the array, presumably reserved for the featured image) from a destination's image list and sets it as the tour's "banner image" via a CMB2-style `image_group` meta structure, sized 1920x600 with center cropping. `$content` is accepted but unused in the method body.
 - Returns: `bool` — whether an image was set.
-- **Side effects:** Calls `check_if_image_is_used()` and `attach_image()`; `delete_post_meta()` then `add_post_meta( $id, 'image_group', ... )`.
-
-#### `check_if_image_is_used( $v )`
-
-Intended to check whether a given Wetu image is already associated with any existing `tour` post, to avoid reusing the same destination image across multiple tours. `$v` is passed the full image array (`url_fragment`, `label`, `description`, etc.) from `attach_image()`'s caller, but the query compares it as a scalar `%s` against the `lsx_wetu_id` meta key — which stores the tour/pin's own Wetu entity ID, not an image identifier. In practice the array is coerced to the string `"Array"` before the query runs, so the `WHERE meta_value = %s` comparison will not match real `lsx_wetu_id` values; this check is effectively a no-op (always reports the image as unused) rather than a working image-deduplication check.
-- Returns: `bool`. Direct `$wpdb->get_results()` prepared `SELECT` query against `wp_postmeta`; read-only.
+- **Side effects:** Calls `attach_image()`; `delete_post_meta()` then `add_post_meta( $id, 'image_group', ... )`.
 
 #### `table_header()` / `table_footer()`
 
