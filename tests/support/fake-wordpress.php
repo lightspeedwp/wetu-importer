@@ -221,11 +221,8 @@ class WETU_Test_WPDB {
 				if ( 'revision' === $post['post_type'] ) {
 					continue;
 				}
-				foreach ( $args as $like ) {
-					if ( wetu_test_like( $post['post_content'], $like ) ) {
-						$count++;
-						break;
-					}
+				if ( 1 === preg_match( '/' . $args[0] . '/i', $post['post_content'] ) ) {
+					$count++;
 				}
 			}
 			return (string) $count;

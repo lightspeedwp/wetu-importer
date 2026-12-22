@@ -120,6 +120,35 @@ class Test_Image_Usage extends PHPUnit\Framework\TestCase {
 		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
 	}
 
+	/**
+	 * @return array<string, array{0: string}> Content with %d where the image ID goes.
+	 */
+	public static function content_references() {
+		return array(
+			'single-quoted class'         => array( "<img class='wp-image-%d' src='a.jpg'>" ),
+			'class followed by a tab'     => array( "<img class=\"wp-image-%d\tsize-full\">" ),
+			'class followed by a newline' => array( "<img class=\"wp-image-%d\nsize-full\">" ),
+			'unquoted class'              => array( '<img class=wp-image-%d>' ),
+			'space after the colon'       => array( '<!-- wp:image {"id": %d} /-->' ),
+			'space before the comma'      => array( '<!-- wp:image {"id":%d , "sizeSlug":"large"} -->' ),
+			'space before the brace'      => array( '<!-- wp:image { "id" : %d } -->' ),
+		);
+	}
+
+	#[PHPUnit\Framework\Attributes\DataProvider( 'content_references' )]
+	public function test_every_valid_way_of_writing_the_reference_is_in_use( $content ) {
+		wetu_test_insert_post( 'page', 0, sprintf( $content, $this->image_id ) );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	#[PHPUnit\Framework\Attributes\DataProvider( 'content_references' )]
+	public function test_a_longer_id_written_the_same_way_does_not_count( $content ) {
+		wetu_test_insert_post( 'page', 0, sprintf( $content, (int) ( $this->image_id . '5' ) ) );
+
+		$this->assertFalse( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
 	public function test_revisions_do_not_count() {
 		wetu_test_insert_post( 'revision', 0, '<img class="wp-image-' . $this->image_id . '">' );
 

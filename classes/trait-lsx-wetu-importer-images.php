@@ -85,16 +85,14 @@ trait LSX_WETU_Importer_Images {
 			return true;
 		}
 
-		// Block images ("id":123) and classic-editor images (wp-image-123).
+		// Block images ("id":123, with any JSON whitespace) and classic-editor images (wp-image-123).
+		// Any non-digit may follow the ID, so either quote style and any whitespace match, but 1234 does not.
 		$content = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*) FROM `{$wpdb->posts}`
 				WHERE `post_type` != 'revision'
-				AND ( `post_content` LIKE %s OR `post_content` LIKE %s OR `post_content` LIKE %s OR `post_content` LIKE %s )",
-				'%' . $wpdb->esc_like( 'wp-image-' . $image_id . '"' ) . '%',
-				'%' . $wpdb->esc_like( 'wp-image-' . $image_id . ' ' ) . '%',
-				'%' . $wpdb->esc_like( '"id":' . $image_id . ',' ) . '%',
-				'%' . $wpdb->esc_like( '"id":' . $image_id . '}' ) . '%'
+				AND `post_content` REGEXP %s",
+				'(wp-image-|"id"[[:space:]]*:[[:space:]]*)' . $image_id . '([^0-9]|$)'
 			)
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
