@@ -59,24 +59,6 @@ class LSX_WETU_Importer {
 	public $options = false;
 
 	/**
-	 * The url to import images from WETU
-	 *
-	 * @since 0.0.1
-	 *
-	 * @var      string
-	 */
-	public $import_scaling_url = false;
-
-	/**
-	 * scale the images on import or not
-	 *
-	 * @since 0.0.1
-	 *
-	 * @var      boolean
-	 */
-	public $scale_images = false;
-
-	/**
 	 * The WETU API Key
 	 */
 	public $api_key = false;
@@ -94,25 +76,11 @@ class LSX_WETU_Importer {
 	public $found_attachments = array();
 
 	/**
-	 * The previously attached images
-	 *
-	 * @var      array()
-	 */
-	public $attachment_urls = array();
-
-	/**
 	 * The gallery ids for the found attachements
 	 *
 	 * @var      array()
 	 */
 	public $gallery_meta = array();
-
-	/**
-	 * A post => parent relationship array.
-	 *
-	 * @var      array()
-	 */
-	public $relation_meta = array();
 
 	/**
 	 * Image Limit
@@ -162,34 +130,6 @@ class LSX_WETU_Importer {
 	 * @var      int
 	 */
 	public $current_post = false;
-
-	/**
-	 * Holds the accommodation settings
-	 *
-	 * @var      int
-	 */
-	public $accommodation_settings = false;
-
-	/**
-	 * Holds the tour settings
-	 *
-	 * @var      int
-	 */
-	public $tour_settings = false;
-
-	/**
-	 * Holds the destination settings
-	 *
-	 * @var      int
-	 */
-	public $destination_settings = false;
-
-	/**
-	 * Hold the flag to let you know if the debug is enabled or not.
-	 *
-	 * @var      int
-	 */
-	public $debug_enabled = false;
 
 	/**
 	 * Hold the post columns object
@@ -290,13 +230,6 @@ class LSX_WETU_Importer {
 		// Set the options.
 		$this->options = $options;
 
-		$temp_options = get_option( '_lsx-to_settings', false );
-		if ( false !== $temp_options ) {
-			$this->accommodation_settings = $temp_options['accommodation'];
-			$this->tour_settings          = $temp_options['tour'];
-			$this->destination_settings   = $temp_options['destination'];
-		}
-
 		$this->api_key = false;
 
 		if ( ! defined( 'WETU_API_KEY' ) ) {
@@ -320,28 +253,6 @@ class LSX_WETU_Importer {
 
 		// If any tours were queued.
 		$this->queued_imports = get_option( 'lsx_wetu_importer_que', array() );
-
-		// Set the scaling options.
-		if ( isset( $this->options ) && isset( $this->options['image_scaling'] ) ) {
-			$this->scale_images = true;
-
-			$width = '1024';
-			if ( isset( $this->options['width'] ) && '' !== $this->options['width'] ) {
-				$width = $this->options['width'];
-			}
-
-			$height = '768';
-			if ( isset( $this->options['height'] ) && '' !== $this->options['height'] ) {
-				$height = $this->options['height'];
-			}
-
-			$cropping = 'w';
-			if ( isset( $this->options['cropping'] ) && '' !== $this->options['cropping'] ) {
-				$cropping = $this->options['cropping'];
-			}
-
-			$this->image_scaling_url = 'https://wetu.com/ImageHandler/' . $cropping . $width . 'x' . $height . '/';
-		}
 
 		if ( isset( $this->options ) && isset( $this->options['image_limit'] ) && '' !== $this->options['image_limit'] ) {
 			$this->image_limit = $this->options['image_limit'];
@@ -1434,14 +1345,6 @@ class LSX_WETU_Importer {
 
 			// Save the item to display in the queue
 			$this->queue_item( $dest_id );
-
-			// Add this relation info so we can make sure certain items are set as countries.
-			if ( 0 !== $country_id && false !== $country_id ) {
-				$this->relation_meta[ $dest_id ]    = $country_id;
-				$this->relation_meta[ $country_id ] = 0;
-			} else {
-				$this->relation_meta[ $dest_id ] = 0;
-			}
 		}
 
 		return $dest_id;
