@@ -170,7 +170,7 @@
 ### Documentation and checks
 
 - [X] T052 [P] [US2] Describe the two traits and the new helpers in `docs/README.md`, `docs/architecture.md`, `docs/class-lsx-wetu-importer.md`, `docs/class-accommodation.md`, `docs/class-destination.md`, `docs/class-tours.md`, `docs/class-settings.md` and `docs/class-welcome.md`
-- [ ] T053 [P] [US2] Add an entry to `changelog.md`, of 250 characters or fewer and linked to the pull request
+- [X] T053 [P] [US2] Add an entry to `changelog.md`, of 250 characters or fewer and linked to the pull request
 - [X] T054 [US2] Run PHPUnit and PHPCS. Confirm that `git diff develop -- tests/fixtures/` shows only the addition from T047
 - [X] T055 [US2] On a local or staging site, follow "Compare imports before and after" and "Check the screens" in specs/002-importer-code-cleanup/quickstart.md, and record the results in the pull request
 
