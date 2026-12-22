@@ -130,11 +130,6 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 - Renders the AJAX search form markup (single keyword + bulk keyword textarea + search-logic radio buttons) used to query Wetu for items to import.
 - **Hooks:** Fires `do_action( 'lsx_wetu_importer_search_form', $this )` to let extensions inject additional form fields.
 
-### `table_header()` / `table_footer()`
-
-- `public function table_header()` / `public function table_footer()`
-- Output the `<thead>`/`<tfoot>` markup for the results/import data table (checkbox, order, title, date, Wetu ID columns).
-
 ### `navigation( $tab = '' )`
 
 - `public function navigation( $tab = '' )`
@@ -329,3 +324,25 @@ $lsx_wetu_importer = LSX_WETU_Importer::get_instance();
 ```
 
 This creates the plugin's single global instance immediately when the file is loaded, triggering the entire hook-registration cascade described in `__construct()`.
+
+## Shared traits
+
+The importers share code through three traits that this class uses. Unit tests can load a trait on its own, but not this class, because it starts the plugin when it is loaded.
+
+### `LSX_WETU_Importer_Images` (`trait-lsx-wetu-importer-images.php`)
+
+Attaches WETU images to posts, reuses existing copies and checks where an image is used.
+
+### `LSX_WETU_Importer_Import_Steps` (`trait-lsx-wetu-importer-import-steps.php`)
+
+- `run_import_steps( $importable, array $steps )`: runs the step of each ticked content option. The order comes from `$steps`, not from the order of the ticked options. `false` and an empty list run nothing.
+- `remove_from_queue( $id )`: removes an imported post from `$queued_imports` and saves the `lsx_wetu_importer_que` option.
+
+To add a content option, add its name and step to the `$steps` list in the importer's `import_row()`. Keep the image steps in order: the gallery skips images already used as the featured and banner image.
+
+### `LSX_WETU_Importer_List_Table` (`trait-lsx-wetu-importer-list-table.php`)
+
+- `prepare_row_attributes( $cs_key, $ccs_id )`: describes an imported post in the way `format_row()` expects.
+- `format_row( $row = false, $row_key = 0 )`: returns the HTML of one result. Tours has its own version, because its rows show a reference.
+- `table_header()` / `table_footer()`: print the list's header and footer. Tours has its own versions, with a Ref column.
+- `render_table_row( array $columns, $checkbox_class = '' )`: prints a header or footer row from a list of columns, after the "Select All" box.

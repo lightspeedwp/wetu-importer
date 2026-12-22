@@ -29,6 +29,8 @@ LSX_WETU_Importer (base/bootstrap + shared helpers, singleton)
 
 `LSX_WETU_Importer` is not abstract, but it functions as a shared base class: the tab classes (`Accommodation`, `Destination`, `Tours`) extend it directly (`extends LSX_WETU_Importer`) to reuse its API/media/taxonomy/queue helper methods, while `Settings`, `Post_Columns`, and `Welcome` are standalone classes that implement the same conventions (a `display_page()` method, sometimes a singleton pattern) without inheriting.
 
+Code shared by the importers is in three traits that `LSX_WETU_Importer` uses: images, import steps, and the results list. See [Shared traits](class-lsx-wetu-importer.md#shared-traits).
+
 ## Request lifecycle
 
 1. WordPress loads the plugin; loading the class file calls `LSX_WETU_Importer::get_instance()`, which in turn invokes `__construct()`:
@@ -49,7 +51,7 @@ Each tab class (`Accommodation`, `Destination`, `Tours`) follows the same shape:
 
 1. **`process_ajax_search()`** — either filters already-imported/queued local posts by status, or performs a live keyword search against the Wetu Search/List API, and renders result rows via `format_row()`.
 2. **`process_ajax_import()`** — persists the admin's "content to sync" checkbox selections to a per-type option (e.g. `lsx_wetu_importer_accommodation_settings`), fetches the full record from the Wetu `Get` API, and delegates to `import_row()`.
-3. **`import_row()`** — the core mapping routine: creates or updates the WordPress post (`wp_insert_post`/`wp_update_post`), then dispatches to a series of `set_*()` helper methods based on which content types were checked (taxonomies, custom fields, media, related posts).
+3. **`import_row()`** — the core mapping routine: creates or updates the WordPress post (`wp_insert_post`/`wp_update_post`), then passes a list of steps to `run_import_steps()`, which runs the `set_*()` helper methods for the content types that were checked (taxonomies, custom fields, media, related posts).
 
 Tours additionally cascade into creating/linking `accommodation` and `destination` posts per itinerary day (see [class-tours.md](class-tours.md#process_itineraries)), queuing them via `queue_item()` for later sync.
 

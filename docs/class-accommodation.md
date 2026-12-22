@@ -43,26 +43,9 @@
 - **Hooks:** None registered/fired directly, but relies on nonce action `lsx_wetu_ajax_action` via `check_ajax_referer()`.
 - **Side effects:** Remote GET to WETU Search API (`wp_remote_get`). Reads `$_POST['keyword']`, `$_POST['type']`. Outputs via `print_r()` and terminates with `die()`. No DB writes.
 
-#### `prepare_row_attributes( $cs_key, $ccs_id )`
+#### Shared list and queue methods
 
-- **Visibility:** public, non-static.
-- **Params:** `$cs_key` (mixed, WETU ID/key), `$ccs_id` (int, WP post ID).
-- **Description:** Builds a normalized row array (id, type, name, last_modified, post_id) representing an already-imported accommodation post, used as input to `format_row()`.
-- **Side effects:** Calls `get_the_title()`; no writes.
-
-#### `format_row( $row = false, $row_key = 0 )`
-
-- **Visibility:** public, non-static.
-- **Params:** `$row` (array|false), `$row_key` (int, default `0`).
-- **Description:** Converts a single accommodation row/result into an HTML `<tr>` string for display in the admin results table, including a status link (edit link + post status) or "import" label if not yet imported.
-- **Side effects:** None (pure string building); calls `get_post_status()`, `admin_url()`.
-
-#### `remove_from_queue( $id )`
-
-- **Visibility:** public, non-static.
-- **Params:** `$id` (int, post ID to remove from the import queue).
-- **Description:** Removes a given post ID from the in-memory `$this->queued_imports` array (inherited from base class) and persists the updated queue.
-- **Side effects:** Writes to the `lsx_wetu_importer_que` option via `delete_option()` + `update_option()`.
+`format_row()`, `prepare_row_attributes()` and `remove_from_queue()` come from the [shared traits](class-lsx-wetu-importer.md#shared-traits).
 
 #### `process_ajax_import()`
 
@@ -137,6 +120,12 @@
 - **Visibility:** public, non-static.
 - **Description:** Iterates `features.special_interests` and saves each as a `special_interests` custom field entry.
 - **Side effects:** Post meta `special_interests` (multiple values).
+
+#### `save_feature_list( $data, $id, $feature )`
+
+- **Visibility:** private, non-static.
+- **Description:** Saves each item of a WETU `features` list in the custom field with the same name. `set_spoken_languages()`, `set_friendly()` and `set_special_interests()` call it.
+- **Side effects:** Post meta named after `$feature` (multiple values) via `save_custom_field()`.
 
 #### `set_checkin_checkout( $data, $id )`
 

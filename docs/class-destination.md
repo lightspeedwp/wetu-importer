@@ -42,19 +42,9 @@
 - **Description:** AJAX handler (action `lsx_tour_importer`, type `destination`) mirroring the accommodation version: either filters already-imported destination posts by status/queue membership (via `find_current_accommodation( 'destination' )`), or performs a live WETU search (`/Search/{keywords}/?all=include`), restricting results to `type` of `Destination` or `Area`. Builds and prints HTML rows via `format_row()`.
 - **Side effects:** Remote GET to WETU search endpoint. Reads `$_POST['keyword']`/`$_POST['type']`. Outputs via `print_r()`/`esc_attr()` and `die()`. No DB writes.
 
-#### `prepare_row_attributes( $cs_key, $ccs_id )`
+#### Shared list and queue methods
 
-- **Visibility:** public, non-static.
-- **Params:** `$cs_key`, `$ccs_id` (int post ID).
-- **Description:** Builds a normalized row array (id, type=`'Destination'`, name, last_modified, post_id) for an already-imported destination, used by `format_row()`.
-- **Side effects:** Calls `get_the_title()`; no writes.
-
-#### `format_row( $row = false, $row_key = '' )`
-
-- **Visibility:** public, non-static.
-- **Params:** `$row` (array|false), `$row_key` (default `''`, used numerically).
-- **Description:** Converts a single destination row into an HTML `<tr>` string for the admin results table (identical structure/logic to the accommodation class's version).
-- **Side effects:** None (pure string building).
+`format_row()`, `prepare_row_attributes()` and `remove_from_queue()` come from the [shared traits](class-lsx-wetu-importer.md#shared-traits).
 
 #### `process_ajax_import()`
 
@@ -62,13 +52,6 @@
 - **Description:** AJAX handler (action `lsx_import_items`, type `destination`) that reads `wetu_id`, `post_id` (also sets `$this->current_post = get_post( $post_id )` when provided), `team_members`, and `content` from `$_POST`; persists selected content settings; fetches the full record from the WETU `/Get` endpoint; delegates to `import_row()`; on success removes from queue and formats a completed row; on failure emits an error message.
 - **Hooks:** Fires filter `lsx_wetu_language` on the fetch URL, same as the accommodation class.
 - **Side effects:** `delete_option( 'lsx_wetu_importer_destination_settings' )` then `add_option()` with new selection. Remote GET to WETU. Sets `$this->current_post` (instance state) when a post ID is supplied. Calls `import_row()`, `remove_from_queue()`, `format_completed_row()`.
-
-#### `remove_from_queue( $id )`
-
-- **Visibility:** public, non-static.
-- **Params:** `$id` (int).
-- **Description:** Identical logic to the Accommodation class's method — removes the ID from `$this->queued_imports` and persists it.
-- **Side effects:** Writes option `lsx_wetu_importer_que` via `delete_option()` + `update_option()`.
 
 #### `import_row( $data, $wetu_id, $id = 0, $team_members = false, $importable_content = array(), $safari_brands = false )`
 

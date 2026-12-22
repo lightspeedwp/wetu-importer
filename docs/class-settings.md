@@ -39,6 +39,10 @@ Renders the full Settings admin page markup. Loads current settings via the `lsx
 - **Hooks:** Fires action `lsx_wetu_importer_settings_before` immediately after the nonce field, allowing other code/extensions to inject additional settings markup before the "General" section.
 - **Note:** The `foreach ( $options as $key => $value ) { $value = trim( $value ); }` loop is a no-op — see [Known Issues](known-issues.md).
 
+#### `render_checkbox_row( array $options, $key, $label, $help = '', $help_tag = 'small' )`
+
+Private. Prints one settings row with a checkbox, for every checkbox except **Enable Sync**, which has its own markup. The box is ticked when the saved value isn't empty. `$help_tag` is the element around the help text, `small` or `p`.
+
 #### `save_options()`
 
 Handles submission of the settings form. Validates the nonce, then iterates over every key in `$this->defaults` and, for each, sanitizes the corresponding `$_POST` value (defaulting to an empty string for unchecked checkboxes/missing fields) before saving the complete settings array.
