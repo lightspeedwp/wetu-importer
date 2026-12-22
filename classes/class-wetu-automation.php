@@ -772,6 +772,8 @@ class WETU_Automation {
 			$status        = (string) get_post_meta( $item_id, self::META_STATUS, true );
 
 			if ( ! WETU_Sync_Rules::needs_sync( get_post_meta( $item_id, 'lsx_wetu_modified_date', true ), $wetu_modified, $status ) ) {
+				// An earlier import may have saved this date but left the WETU ID as the title.
+				WETU_Placeholder_Titles::fill( $item_id, isset( $data[0]['name'] ) ? $data[0]['name'] : '' );
 				$this->set_status( $item_id, WETU_Sync_Rules::STATUS_OK );
 				$this->maybe_enqueue_images( $item_id );
 				return true;
