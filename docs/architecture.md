@@ -6,7 +6,7 @@
 
 1. Defines constants: `LSX_WETU_IMPORTER_PATH`, `LSX_WETU_IMPORTER_CORE`, `LSX_WETU_IMPORTER_URL`, `LSX_WETU_IMPORTER_VER`.
 2. Registers `register_activation_hook()` → `LSX_WETU_Importer::register_activation_hook()`.
-3. Requires `classes/class-lsx-wetu-importer.php`, which at the bottom of the file instantiates the plugin's single global instance:
+3. Requires `classes/class-lsx-wetu-importer.php`, then creates the plugin's single global instance:
 
    ```php
    $lsx_wetu_importer = LSX_WETU_Importer::get_instance();
@@ -33,7 +33,7 @@ Code shared by the importers is in three traits that `LSX_WETU_Importer` uses: i
 
 ## Request lifecycle
 
-1. WordPress loads the plugin; loading the class file calls `LSX_WETU_Importer::get_instance()`, which in turn invokes `__construct()`:
+1. WordPress loads the plugin; the main plugin file loads the class file and calls `LSX_WETU_Importer::get_instance()`, which in turn invokes `__construct()`:
    - Hooks `admin_init`, `init`, `admin_enqueue_scripts`, `admin_menu`.
    - `set_variables()` reads options and determines the current tab (`$_GET['tab']` / AJAX `$_POST['type']`) into `$tab_slug`.
    - Requires the other class files.

@@ -42,3 +42,5 @@ function lsx_wetu_importer_deactivate() {
 /* ======================= Below is the Plugin Class init ========================= */
 
 require_once LSX_WETU_IMPORTER_PATH . 'classes/class-lsx-wetu-importer.php';
+
+$lsx_wetu_importer = LSX_WETU_Importer::get_instance();
