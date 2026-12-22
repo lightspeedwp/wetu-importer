@@ -28,9 +28,9 @@
 
 **Purpose**: A working test setup and a recorded starting point.
 
-- [ ] T001 Run `composer install` in the worktree, using the existing `composer.lock`, and confirm that neither `composer.json` nor `composer.lock` changes
-- [ ] T002 Run PHPUnit and PHPCS as described in specs/002-importer-code-cleanup/quickstart.md. Confirm the starting point: 103 tests pass; PHPCS reports 2,537 errors and 220 warnings
-- [ ] T003 [P] Add `specs` and `.specify` to `.distignore` (FR-017)
+- [X] T001 Run `composer install` in the worktree, using the existing `composer.lock`, and confirm that neither `composer.json` nor `composer.lock` changes
+- [X] T002 Run PHPUnit and PHPCS as described in specs/002-importer-code-cleanup/quickstart.md. Confirm the starting point: 103 tests pass; PHPCS reports 2,537 errors and 220 warnings
+- [X] T003 [P] Add `specs` and `.specify` to `.distignore` (FR-017)
 
 ---
 
@@ -40,14 +40,14 @@
 
 **⚠️ CRITICAL**: No plugin code changes until every test here passes on the unchanged code. Save fixtures as JSON, because PHPUnit loads every `.php` file under `tests/`.
 
-- [ ] T004 Add the missing WordPress stand-ins to `tests/support/fake-wordpress.php`: creating posts, slugs, filters and actions, escaping and translation, options, nonces, and `checked()`
-- [ ] T005 Extend `tests/bootstrap.php` to load the settings and welcome classes, and add the properties and recording `save_custom_field()` that the base-class stand-in needs
-- [ ] T006 [P] Create `tests/Test_Import_Steps.php` and `tests/fixtures/import-steps.json`. Run the real `import_row()` of each importer on subclasses that record every step and its arguments. Cover each option alone, all options, an empty list, and `false` for accommodation and destinations only (research.md, R2)
-- [ ] T007 [P] Create `tests/Test_Feature_Lists.php` and `tests/fixtures/feature-lists.json`, recording what `set_spoken_languages()`, `set_friendly()` and `set_special_interests()` save with full, empty and missing data
-- [ ] T008 [P] Create `tests/Test_Settings_Screen.php` and `tests/fixtures/settings-screen.json`. Record every control, label and help text for never saved, all on and all off, and the values stored by `save_options()` for the same three cases (research.md, R3)
-- [ ] T009 [P] Create `tests/Test_List_Table.php` and `tests/fixtures/list-table.json`, recording `format_row()` for all three importers, `prepare_row_attributes()` and `remove_from_queue()` for accommodation and destinations, and the tours table header and footer (research.md, R9)
-- [ ] T010 [P] Create `tests/Test_Welcome_Screen.php` and `tests/fixtures/welcome-screen.json`, recording the text, links and counts of the three welcome blocks (research.md, R9)
-- [ ] T011 Run PHPUnit twice on the unchanged plugin code, and confirm that everything passes and no file in `tests/fixtures/` changes
+- [X] T004 Add the missing WordPress stand-ins to `tests/support/fake-wordpress.php`: creating posts, slugs, filters and actions, escaping and translation, options, nonces, and `checked()`
+- [X] T005 Extend `tests/bootstrap.php` to load the settings and welcome classes, and add the properties and recording `save_custom_field()` that the base-class stand-in needs
+- [X] T006 [P] Create `tests/Test_Import_Steps.php` and `tests/fixtures/import-steps.json`. Run the real `import_row()` of each importer on subclasses that record every step and its arguments. Cover each option alone, all options, an empty list, and `false` for accommodation and destinations only (research.md, R2)
+- [X] T007 [P] Create `tests/Test_Feature_Lists.php` and `tests/fixtures/feature-lists.json`, recording what `set_spoken_languages()`, `set_friendly()` and `set_special_interests()` save with full, empty and missing data
+- [X] T008 [P] Create `tests/Test_Settings_Screen.php` and `tests/fixtures/settings-screen.json`. Record every control, label and help text for never saved, all on and all off, and the values stored by `save_options()` for the same three cases (research.md, R3)
+- [X] T009 [P] Create `tests/Test_List_Table.php` and `tests/fixtures/list-table.json`, recording `format_row()` for all three importers, `prepare_row_attributes()` and `remove_from_queue()` for accommodation and destinations, and the tours table header and footer (research.md, R9)
+- [X] T010 [P] Create `tests/Test_Welcome_Screen.php` and `tests/fixtures/welcome-screen.json`, recording the text, links and counts of the three welcome blocks (research.md, R9)
+- [X] T011 Run PHPUnit twice on the unchanged plugin code, and confirm that everything passes and no file in `tests/fixtures/` changes
 
 **Checkpoint**: Today's behaviour is recorded. Deleting code can start.
 
@@ -63,32 +63,36 @@
 
 ### Whole files
 
-- [ ] T012 [P] [US1] Delete `bin/class-wetu-automation.php` and the empty `bin/` folder (X1)
-- [ ] T013 [P] [US1] Delete `classes/class-lsx-wetu-importer-banner-integration.php` (X2)
-- [ ] T014 [P] [US1] Delete `package.json.bak` (X13)
+- [X] T012 [P] [US1] Delete `bin/class-wetu-automation.php` and the empty `bin/` folder (X1)
+- [X] T013 [P] [US1] Delete `classes/class-lsx-wetu-importer-banner-integration.php` (X2)
+- [X] T014 [P] [US1] Delete `package.json.bak` (X13)
 
 ### Scripts and styles
 
-- [ ] T015 [US1] Delete `watchBannerButton`, `watchConnectButton`, their two calls and the commented-out `watchSelectAll` call from `assets/js/lsx-wetu-importer.js` (X3, X14)
-- [ ] T016 [US1] Remove the `$min` switch and the commented-out stylesheet line from `admin_scripts()` in `classes/class-lsx-wetu-importer.php`, keeping the loaded script addresses the same (X11, X14)
-- [ ] T017 [US1] Delete `assets/js/datatables.min.js`, `assets/js/lsx-wetu-importer.min.js`, `assets/css/datatables.min.css` and `assets/css/datatables.css` (X12; depends on T016)
+- [X] T015 [US1] Delete `watchBannerButton`, `watchConnectButton`, their two calls and the commented-out `watchSelectAll` call from `assets/js/lsx-wetu-importer.js` (X3, X14)
+- [X] T016 [US1] Remove the `$min` switch and the commented-out stylesheet line from `admin_scripts()` in `classes/class-lsx-wetu-importer.php`, keeping the loaded script addresses the same (X11, X14)
+- [X] T017 [US1] Delete `assets/js/datatables.min.js`, `assets/js/lsx-wetu-importer.min.js`, `assets/css/datatables.min.css` and `assets/css/datatables.css` (X12; depends on T016)
 
 ### Methods and properties
 
-- [ ] T018 [US1] Delete `set_taxonomy()` and `selected()` from `classes/class-lsx-wetu-importer.php`, keeping `checked()` and `itemd()` (X4, X5)
-- [ ] T019 [US1] Delete the `cleanup_posts()` method, its property and its commented-out line from `classes/class-lsx-wetu-importer.php`, and all its calls from `classes/class-lsx-wetu-importer-accommodation.php`, `classes/class-lsx-wetu-importer-tours.php` and `classes/class-wetu-automation.php` (X6)
-- [ ] T020 [US1] Delete `get_mobile_accommodation()` and `check_if_image_is_used()` from `classes/class-lsx-wetu-importer-tours.php`. In `set_featured_image()` and `set_banner_image()`, remove only the condition and keep the code inside it (X7, X8)
-- [ ] T021 [US1] Delete `get_current_tours()` and `clear_schedule()` from `classes/class-wetu-automation.php`. Confirm that `lsx_wetu_importer_deactivate()` in `lsx-importer-for-wetu.php` still clears the schedule and its option (X9, X15)
-- [ ] T022 [US1] Delete the unread properties and the code that only fills them from `classes/class-lsx-wetu-importer.php`, keeping the options with similar names (X10)
-- [ ] T023 [US1] Delete the remaining commented-out code from `classes/class-lsx-wetu-importer.php`, `classes/class-lsx-wetu-importer-accommodation.php`, `classes/class-lsx-wetu-importer-destination.php` and `classes/class-lsx-wetu-importer-tours.php`, keeping the two live lines inside the accommodation block (X14)
+- [X] T018 [US1] Delete `set_taxonomy()` and `selected()` from `classes/class-lsx-wetu-importer.php`, keeping `checked()` and `itemd()` (X4, X5)
+- [X] T019 [US1] Delete the `cleanup_posts()` method, its property and its commented-out line from `classes/class-lsx-wetu-importer.php`, and all its calls from `classes/class-lsx-wetu-importer-accommodation.php`, `classes/class-lsx-wetu-importer-tours.php` and `classes/class-wetu-automation.php` (X6)
+- [X] T020 [US1] Delete `get_mobile_accommodation()` and `check_if_image_is_used()` from `classes/class-lsx-wetu-importer-tours.php`. In `set_featured_image()` and `set_banner_image()`, remove only the condition and keep the code inside it (X7, X8)
+- [X] T021 [US1] Delete `get_current_tours()` and `clear_schedule()` from `classes/class-wetu-automation.php`. Confirm that `lsx_wetu_importer_deactivate()` in `lsx-importer-for-wetu.php` still clears the schedule and its option (X9, X15)
+- [X] T022 [US1] Delete the unread properties and the code that only fills them from `classes/class-lsx-wetu-importer.php`, keeping the options with similar names (X10)
+- [X] T023 [US1] Delete the remaining commented-out code from `classes/class-lsx-wetu-importer.php`, `classes/class-lsx-wetu-importer-accommodation.php`, `classes/class-lsx-wetu-importer-destination.php` and `classes/class-lsx-wetu-importer-tours.php`, keeping the two live lines inside the accommodation block (X14)
 
 ### Documentation and checks
 
-- [ ] T024 [P] [US1] Delete `docs/class-banner-integration.md`, and remove deleted code from `docs/README.md`, `docs/architecture.md`, `docs/known-issues.md`, `docs/class-wetu-automation.md`, `docs/class-lsx-wetu-importer.md`, `docs/class-tours.md` and `docs/class-accommodation.md` (FR-015)
-- [ ] T025 [P] [US1] Add an entry to `changelog.md`, of 250 characters or fewer and linked to the pull request, that says unused public methods were removed (FR-015)
-- [ ] T026 [US1] Search the repository for every name removed in T012-T023, and confirm that the only matches are in `changelog.md` and `specs/`
-- [ ] T027 [US1] Run PHPUnit and PHPCS as in specs/002-importer-code-cleanup/quickstart.md. Confirm that all tests pass, no file in `tests/fixtures/` has changed, and PHPCS reports no more problems than in T002
+- [X] T024 [P] [US1] Delete `docs/class-banner-integration.md`, and remove deleted code from `docs/README.md`, `docs/architecture.md`, `docs/known-issues.md`, `docs/class-wetu-automation.md`, `docs/class-lsx-wetu-importer.md`, `docs/class-tours.md` and `docs/class-accommodation.md` (FR-015)
+- [X] T025 [P] [US1] Add an entry to `changelog.md`, of 250 characters or fewer and linked to the pull request, that says unused public methods were removed (FR-015)
+- [X] T026 [US1] Search the repository for every name removed in T012-T023, and confirm that the only matches are in `changelog.md` and `specs/`
+- [X] T027 [US1] Run PHPUnit and PHPCS as in specs/002-importer-code-cleanup/quickstart.md. Confirm that all tests pass, no file in `tests/fixtures/` has changed, and PHPCS reports no more problems than in T002
 - [ ] T028 [US1] On a local or staging site, follow "Compare imports before and after" and "Check the screens" in specs/002-importer-code-cleanup/quickstart.md, and record the results in the pull request
+  - Done with simulated WETU replies on two disposable sites (before: `572a9c4`): five screens, searches, first and repeat imports, saving settings, and `wp wetu sync` gave the same output and saved data. Search, sort, select all, add to list, import and clear worked in a browser on all three lists.
+  - Still to do: import a real tour, accommodation and destination from WETU, and add the results to the pull request.
+  - T025: add the pull request link to the changelog entry once the pull request exists.
+  - T026: three matches remain on purpose. `languages/` has source comments that are rebuilt with the translation files, `.codeclimate.yml` and `.scrutinizer.yml` exclude a `bin/` folder, and `unique_banner_image` is still read by the base class.
 
 **Checkpoint**: Pull request 1 can be reviewed and released on its own.
 
