@@ -48,7 +48,7 @@ Queries the database directly for all published `tour` posts that have a `lsx_we
 #### `process_ajax_search()`
 
 AJAX handler that searches the cached list of Wetu tours (stored in the `lsx_ti_tours` transient) against one or more keyword phrases (AND/OR logic) or against a post-status filter (`publish`, `pending`, `draft`, `import`), and prints back pre-rendered `<tr>` HTML rows for matches.
-- **Side effects:** Verifies the AJAX nonce and the `import` capability via `check_ajax_access()`; reads the `lsx_ti_tours` transient; calls `find_current_tours()`; echoes raw HTML and terminates with `die()`.
+- **Side effects:** Verifies the AJAX nonce and the `import` capability via `check_ajax_referer()` and `require_import_permission()`; reads the `lsx_ti_tours` transient; calls `find_current_tours()`; echoes raw HTML and terminates with `die()`.
 
 #### `format_row( $row = false, $row_key = '' )`
 
@@ -61,7 +61,7 @@ AJAX handler that imports/syncs a single tour: reads the posted Wetu ID, target 
 - Params: `$force` (bool, default `false`) — accepted but not referenced in the method body.
 - **Hooks:** Applies filter `lsx_wetu_language`.
 - **Side effects:**
-  - Verifies the AJAX nonce and the `import` capability via `check_ajax_access()`.
+  - Verifies the AJAX nonce and the `import` capability via `check_ajax_referer()` and `require_import_permission()`.
   - `delete_option( 'lsx_wetu_importer_tour_settings' )` then `add_option()` with the newly submitted content selections.
   - `wp_remote_get()` HTTP call to the Wetu Itinerary API.
   - On success: calls `import_row()`, `format_completed_row()`, `save_queue()`, `attach_destination_images( $content )`, and `clean_attached_destinations( $return )`.

@@ -40,7 +40,7 @@
 
 - **Visibility:** public, non-static.
 - **Description:** AJAX handler (action `lsx_tour_importer`, type `accommodation`) that either (a) filters previously-imported/queued accommodation posts by status (`publish`, `pending`, `draft`, `import`) using locally stored post data, or (b) if no status keyword is recognized, performs a live keyword search against the WETU `/Search/{keywords}` endpoint, filtering out non-accommodation types (Destination, Activity, Restaurant, None, Site/Attraction). Builds HTML table rows via `format_row()` and prints them for the admin JS to inject.
-- **Hooks:** None registered/fired directly, but checks the `lsx_wetu_ajax_action` nonce and the `import` capability via `check_ajax_access()`.
+- **Hooks:** None registered/fired directly, but checks the `lsx_wetu_ajax_action` nonce and the `import` capability via `check_ajax_referer()` and `require_import_permission()`.
 - **Side effects:** Remote GET to WETU Search API (`wp_remote_get`). Reads `$_POST['keyword']`, `$_POST['type']`. Outputs via `print_r()` and terminates with `die()`. No DB writes.
 
 #### Shared list and queue methods

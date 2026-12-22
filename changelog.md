@@ -63,6 +63,7 @@
 - Room image cleanup is now safer. It is skipped when any room image fails to download or the new rooms fail to save, so previous images aren't deleted after a failed sync. Images used in a serialized gallery, banner or room on any other post are kept. A per-accommodation lock (`lock_room_sync()`) stops two imports of the same accommodation from saving rooms at the same time; the second import leaves the rooms for the next sync.
 
 ### Security
+- Searching WETU and importing now need a signed-in user with the `import` capability, and saving the settings needs `manage_options`. Before, only the security token was checked. ([#264](https://github.com/lightspeedwp/wetu-importer/pull/264))
 - `composer/installers` updated from 2.3.0 to 2.4.0, fixing a path traversal when a package controls its install name (GHSA-cq4x-wmwc-7frq). `vendor/` is not part of the released plugin package, so the released plugin is unchanged.
 - The automated accommodation and destination sync (`pins_sync_action()`) used a WETU API key written into the code. It now uses the key from the importer settings or the `WETU_API_KEY` constant, through `get_api_key()`, like the other WETU requests.
 - SQL injection: the "is image being used" lookup in `class-lsx-wetu-importer.php` now uses `$wpdb->prepare()` with placeholders instead of interpolating `$post_id`/`$image_id` directly into the query.

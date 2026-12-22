@@ -17,15 +17,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 trait LSX_WETU_Importer_Ajax {
 
 	/**
-	 * Stops the request unless it came from the importer screen, and from a user who may import.
+	 * Stops the request unless the user may import.
 	 *
 	 * WordPress asks for the same "import" capability to open the importer screen.
 	 *
 	 * @return void
 	 */
-	protected function check_ajax_access() {
-		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
-
+	protected function require_import_permission() {
 		if ( ! current_user_can( 'import' ) ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to import content.', 'lsx-wetu-importer' ), '', array( 'response' => 403 ) );
 		}
