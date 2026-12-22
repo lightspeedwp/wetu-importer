@@ -710,25 +710,6 @@ class LSX_WETU_Importer {
 	}
 
 	/**
-	 * Checks to see if an item is checked.
-	 *
-	 * @param $haystack array|string
-	 * @param $needle string
-	 * @param $echo bool
-	 */
-	public function selected( $haystack = false, $needle = '', $echo = true ) {
-		$return = $this->itemd( $haystack, $needle, 'selected' );
-
-		if ( '' !== $return ) {
-			if ( true === $echo ) {
-				echo wp_kses_post( $return );
-			} else {
-				return $return;
-			}
-		}
-	}
-
-	/**
 	 * Checks to see if an item is selected. If $echo is false,  it will return the $type if conditions are true.
 	 *
 	 * @param $haystack array|string
@@ -873,35 +854,6 @@ class LSX_WETU_Importer {
 	}
 
 	// TAXONOMY FUNCTIONS.
-
-	/**
-	 * Set_taxonomy with some terms
-	 */
-	public function set_taxonomy( $taxonomy, $terms, $id ) {
-		$result = array();
-
-		if ( ! empty( $data ) ) {
-			foreach ( $data as $k ) {
-				if ( $id ) {
-					$term = term_exists( trim( $k ), $tax );
-					if ( ! $term ) {
-						$term = wp_insert_term( trim( $k ), $tax );
-
-						if ( is_wp_error( $term ) ) {
-							echo wp_kses_post( $term->get_error_message() );
-						} else {
-							wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
-						}
-					} else {
-						wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
-					}
-				} else {
-					$result[] = trim( $k );
-				}
-			}
-		}
-		return $result;
-	}
 
 	/**
 	 * Sets the terms of the current post
