@@ -92,7 +92,7 @@
   - Done with simulated WETU replies on two disposable sites (before: `572a9c4`): five screens, searches, first and repeat imports, saving settings, and `wp wetu sync` gave the same output and saved data. Search, sort, select all, add to list, import and clear worked in a browser on all three lists.
   - Still to do: import a real tour, accommodation and destination from WETU, and add the results to the pull request.
   - T026: three matches remain on purpose. `languages/` has source comments that are rebuilt with the translation files, `.codeclimate.yml` and `.scrutinizer.yml` exclude a `bin/` folder, and `unique_banner_image` is still read by the base class.
-- [ ] T059 [US1] Before releasing pull request 1, search client repositories for the names under "Removed" in specs/002-importer-code-cleanup/contracts/preserved-interfaces.md, and resolve any matches before the release
+- [ ] T059 [US1] Before releasing pull request 1, search client repositories for the names under "Removed" in specs/002-importer-code-cleanup/contracts/preserved-interfaces.md, list any matches in the pull request, and resolve them before the release
 
 **Checkpoint**: Pull request 1 can be reviewed on its own, and released once T059 is done.
 
