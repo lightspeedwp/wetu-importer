@@ -52,7 +52,7 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
   - `add_action( 'admin_enqueue_scripts', [ $this, 'admin_scripts' ], 11 )`
   - `add_action( 'admin_menu', [ $this, 'register_importer_page' ], 200 )`
   - `add_action( 'init', [ $this, 'load_class' ] )`
-  - Conditionally (if `$this->tab_slug !== 'default'`): `wp_ajax_lsx_tour_importer`, `wp_ajax_nopriv_lsx_tour_importer`, `wp_ajax_lsx_import_items`, `wp_ajax_nopriv_lsx_import_items`
+  - Conditionally (if `$this->tab_slug !== 'default'`): `wp_ajax_lsx_tour_importer`, `wp_ajax_lsx_import_items`
 - **Side effects:** Requires 6 class files from disk; conditionally instantiates `LSX_WETU_Importer_Post_Columns` singleton.
 
 ### `get_instance()`
@@ -238,7 +238,8 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 
 ### `process_ajax_search()` / `process_ajax_import()`
 
-- AJAX handlers bound to `wp_ajax_lsx_tour_importer`/`_nopriv_` and `wp_ajax_lsx_import_items`/`_nopriv_` respectively; each delegates to `$this->current_importer->process_ajax_search()`/`process_ajax_import()` then calls `die()`.
+- AJAX handlers bound to `wp_ajax_lsx_tour_importer` and `wp_ajax_lsx_import_items` respectively; each delegates to `$this->current_importer->process_ajax_search()`/`process_ajax_import()` then calls `die()`.
+- Only for signed-in users. Each importer's handler starts with `check_ajax_access()` (`LSX_WETU_Importer_Ajax`), which checks the `lsx_wetu_ajax_action` nonce and the `import` capability, and answers 403 otherwise.
 
 ### `format_completed_row( $response )` / `format_error( $response )`
 
@@ -328,6 +329,10 @@ This creates the plugin's single global instance immediately when the file is lo
 ## Shared traits
 
 The importers share code through three traits that this class uses. Unit tests can load a trait on its own, but not this class, because it starts the plugin when it is loaded.
+
+### `LSX_WETU_Importer_Ajax` (`trait-lsx-wetu-importer-ajax.php`)
+
+- `check_ajax_access()` stops an AJAX request with a 403 unless it has the importer screen's nonce and the user has the `import` capability.
 
 ### `LSX_WETU_Importer_Images` (`trait-lsx-wetu-importer-images.php`)
 

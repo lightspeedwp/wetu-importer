@@ -283,7 +283,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 	 */
 	public function process_ajax_search() {
 		$return = false;
-		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
+		$this->check_ajax_access();
 		if ( isset( $_POST['action'] ) && 'lsx_tour_importer' === $_POST['action'] && isset( $_POST['type'] ) && 'destination' === $_POST['type'] ) {
 
 			$searched_items = false;
@@ -396,7 +396,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 	public function process_ajax_import() {
 		$return = false;
 
-		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
+		$this->check_ajax_access();
 		if ( isset( $_POST['action'] ) && 'lsx_import_items' === $_POST['action'] && isset( $_POST['type'] ) && 'destination' === $_POST['type'] && isset( $_POST['wetu_id'] ) ) {
 
 			$wetu_id = sanitize_text_field( $_POST['wetu_id'] );

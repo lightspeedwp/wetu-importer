@@ -57,12 +57,14 @@ require_once __DIR__ . '/support/fake-wordpress.php';
 require_once __DIR__ . '/support/baselines.php';
 require_once dirname( __DIR__ ) . '/includes/helpers.php';
 require_once dirname( __DIR__ ) . '/classes/class-wetu-placeholder-titles.php';
+require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-ajax.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-import-steps.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-list-table.php';
 
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 	class LSX_WETU_Importer {
+		use LSX_WETU_Importer_Ajax;
 		use LSX_WETU_Importer_Images;
 		use LSX_WETU_Importer_Import_Steps;
 		use LSX_WETU_Importer_List_Table;

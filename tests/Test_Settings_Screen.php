@@ -97,6 +97,19 @@ class Test_Settings_Screen extends PHPUnit\Framework\TestCase {
 		);
 	}
 
+	public function test_nothing_is_saved_for_a_user_who_may_not_change_settings() {
+		$GLOBALS['wetu_test_capabilities'] = array( 'import' );
+
+		$_POST = array( 'lsx_wetu_importer_save_options' => 'nonce-lsx_wetu_importer_save', 'api_key' => 'x' );
+		try {
+			$this->settings->save_options();
+			$this->fail( 'The request was not stopped.' );
+		} catch ( WETU_Test_Died $died ) {
+			$this->assertSame( 403, $died->getCode() );
+		}
+		$this->assertFalse( get_option( 'lsx_wetu_importer_settings' ) );
+	}
+
 	public function test_nothing_is_saved_without_a_valid_nonce() {
 		$_POST = array( 'lsx_wetu_importer_save_options' => 'wrong', 'api_key' => 'x' );
 		$this->settings->save_options();

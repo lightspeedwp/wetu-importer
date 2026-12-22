@@ -38,8 +38,8 @@ Code shared by the importers is in three traits that `LSX_WETU_Importer` uses: i
    - `set_variables()` reads options and determines the current tab (`$_GET['tab']` / AJAX `$_POST['type']`) into `$tab_slug`.
    - Requires the other class files.
    - If not on the default (Welcome) tab, registers the two shared AJAX actions:
-     - `wp_ajax_lsx_tour_importer` / `wp_ajax_nopriv_lsx_tour_importer` → search
-     - `wp_ajax_lsx_import_items` / `wp_ajax_nopriv_lsx_import_items` → import
+     - `wp_ajax_lsx_tour_importer` → search
+     - `wp_ajax_lsx_import_items` → import
 2. On `init`, `load_class()` instantiates the correct tab-specific object into `$this->current_importer` based on `$tab_slug`.
 3. `register_importer_page()` (on `admin_menu`) registers the plugin with WordPress's built-in importer system (`register_importer()`), so it appears under **Tools → Import**, rendered by `display_page()`.
 4. `LSX_WETU_Importer::display_page()` renders the shared page chrome (tab navigation, Wetu connection status, post-status sub-nav) and then delegates to `$this->current_importer->display_page()` for the tab body.
@@ -84,8 +84,8 @@ Tours additionally cascade into creating/linking `accommodation` and `destinatio
 | `init` | action | `LSX_WETU_Importer`, `WETU_Automation`, `LSX_WETU_Importer_Post_Columns` | Text domain loading, class loading, automation bootstrap. |
 | `admin_menu` (priority 200) | action | `LSX_WETU_Importer::register_importer_page()` | Registers the importer under Tools → Import. |
 | `admin_enqueue_scripts` (priority 11) | action | `LSX_WETU_Importer::admin_scripts()` | Enqueues admin CSS/JS only on the importer's own screen. |
-| `wp_ajax_lsx_tour_importer` / `_nopriv_` | action | `LSX_WETU_Importer` constructor | Search AJAX endpoint. |
-| `wp_ajax_lsx_import_items` / `_nopriv_` | action | `LSX_WETU_Importer` constructor | Import AJAX endpoint. |
+| `wp_ajax_lsx_tour_importer` | action | `LSX_WETU_Importer` constructor | Search AJAX endpoint. |
+| `wp_ajax_lsx_import_items` | action | `LSX_WETU_Importer` constructor | Import AJAX endpoint. |
 | `lsx_wetu_language` | filter | Fired in each `process_ajax_import()` | Lets other code localize/modify the Wetu fetch URL. |
 | `lsx_wetu_tour_refresh_url` | filter | `update_options()` | Lets other code modify the tour-list refresh URL. |
 | `lsx_wetu_itinerary_complete` | action | `LSX_WETU_Importer_Tours::process_itineraries()` | Fires once a tour's itinerary import completes. |
