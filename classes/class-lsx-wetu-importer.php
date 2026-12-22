@@ -1474,5 +1474,3 @@ class LSX_WETU_Importer {
 		return $id;
 	}
 }
-
-$lsx_wetu_importer = LSX_WETU_Importer::get_instance();

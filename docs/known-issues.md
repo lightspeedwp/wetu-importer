@@ -4,6 +4,9 @@ Discovered while documenting the plugin's classes/functions. These are observati
 
 ## Bugs
 
+- **Re-importing an accommodation repeats its feature lists.** `save_feature_list()` adds a row for each spoken language, visitor type and special interest without removing the ones from the last import.
+- **A lost connection to WETU stops an accommodation import or search, and a destination search, with a PHP error.** They read the response without checking for a `WP_Error`.
+- **Importing a new destination together with a new country** saves an unused `_to_destination` field on the country, because the destination has no post yet when its country is set.
 - **`LSX_WETU_Importer_Accommodation::set_facilities()`** ([class-accommodation.md](class-accommodation.md)) doesn't guard the inner facility loop with `isset()`, and doesn't reset `$parent_id` per outer-loop iteration if a facility group is missing from the Wetu payload — a stale parent term ID from a previous group could leak into the next group's term assignment.
 - **`LSX_WETU_Importer_Destination::check_for_parent( $data = array(), $id )`** ([class-destination.md](class-destination.md)) has a required parameter (`$id`) after an optional one (`$data`) — valid but unusual PHP, and easy to call incorrectly.
 - **`classes/class-wetu-automation.php` → `pins_sync_action()`** calls the Wetu Pins API using a hardcoded API key literal (`[redacted]`) baked into the URL instead of `get_api_key()` — likely a leftover placeholder/debug value that should use the configured key. Rotate this credential if it was ever a real/active key.

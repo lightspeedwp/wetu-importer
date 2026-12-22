@@ -5,7 +5,7 @@
 
 ## Overall responsibility
 
-`LSX_WETU_Importer` is the main bootstrap and shared base class for the plugin. It is instantiated as a global singleton at the bottom of the file (`$lsx_wetu_importer = LSX_WETU_Importer::get_instance();`), and it:
+`LSX_WETU_Importer` is the main bootstrap and shared base class for the plugin. It is instantiated as a global singleton in the main plugin file, `lsx-importer-for-wetu.php` (`$lsx_wetu_importer = LSX_WETU_Importer::get_instance();`), and it:
 
 - Loads plugin options/settings and the API key.
 - Registers the WordPress admin hooks that render the importer screen under **Tools → Import**.
@@ -318,13 +318,13 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 
 ## Global instantiation
 
-At the very end of the file:
+At the end of the main plugin file, `lsx-importer-for-wetu.php`, so the class can be loaded without starting the plugin:
 
 ```php
 $lsx_wetu_importer = LSX_WETU_Importer::get_instance();
 ```
 
-This creates the plugin's single global instance immediately when the file is loaded, triggering the entire hook-registration cascade described in `__construct()`.
+This creates the plugin's single global instance when the plugin is loaded, triggering the entire hook-registration cascade described in `__construct()`.
 
 ## Shared traits
 
