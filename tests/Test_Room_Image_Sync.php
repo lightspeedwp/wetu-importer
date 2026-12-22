@@ -29,12 +29,19 @@ class Test_Room_Sync_Importer extends LSX_WETU_Importer_Accommodation {
 	 */
 	public $fail_downloads = false;
 
+	/**
+	 * When set, downloads whose URL contains this fail.
+	 *
+	 * @var string
+	 */
+	public $fail_matching = '';
+
 	public function get_scaling_url( $args = array() ) {
 		return 'https://wetu.test/ImageHandler/';
 	}
 
 	public function attach_external_image2( $url = null, $post_id = null, $thumb = null, $filename = null, $post_data = array() ) {
-		if ( $this->fail_downloads ) {
+		if ( $this->fail_downloads || ( '' !== $this->fail_matching && false !== strpos( $url, $this->fail_matching ) ) ) {
 			return new WP_Error( 'download', 'Download failed' );
 		}
 		$this->downloads++;
@@ -189,6 +196,55 @@ class Test_Room_Image_Sync extends PHPUnit\Framework\TestCase {
 		$failing->set_room_data( $this->wetu_data( array( 'Suite' => array( '1/suite_new.jpg' ) ) ), $this->post_id );
 
 		$this->assertContains( $old, wetu_test_attachment_ids() );
+		$this->assertSame( array( $old ), $this->saved_room_image_ids(), 'The room must still show its previous image.' );
+
+		// Once the download works, the new image replaces the old one, which is cleaned up.
+		$this->importer()->set_room_data( $this->wetu_data( array( 'Suite' => array( '1/suite_new.jpg' ) ) ), $this->post_id );
+		$this->assertNotContains( $old, wetu_test_attachment_ids() );
+		$this->assertSame( wetu_test_attachment_ids(), $this->saved_room_image_ids() );
+	}
+
+	/**
+	 * Gallery attachment IDs per saved room title.
+	 */
+	private function saved_galleries() {
+		return array_map( 'array_keys', array_column( get_post_meta( $this->post_id, 'units', true ), 'gallery', 'title' ) );
+	}
+
+	public function test_a_failed_download_only_affects_its_own_room() {
+		$this->importer()->set_room_data( $this->wetu_data( array( 'Suite' => array( '1/suite_a.jpg' ), 'Tent' => array( '1/tent_a.jpg' ) ) ), $this->post_id );
+		$before = $this->saved_galleries();
+
+		// The rooms swap places, and only the tent's new image fails.
+		$failing                = $this->importer();
+		$failing->fail_matching = 'tent_new';
+		$failing->set_room_data( $this->wetu_data( array( 'Tent' => array( '1/tent_new.jpg' ), 'Suite' => array( '1/suite_new.jpg' ) ) ), $this->post_id );
+
+		$after = $this->saved_galleries();
+		$this->assertSame( $before['Tent'], $after['Tent'] );
+		$this->assertCount( 1, $after['Suite'] );
+		$this->assertNotSame( $before['Suite'], $after['Suite'] );
+	}
+
+	public function test_a_renamed_room_keeps_its_images_when_a_download_fails() {
+		$this->importer()->set_room_data( $this->wetu_data( array( 'Suite' => array( '1/suite_a.jpg' ) ) ), $this->post_id );
+		$before = $this->saved_galleries();
+
+		$failing                 = $this->importer();
+		$failing->fail_downloads = true;
+		$failing->set_room_data( $this->wetu_data( array( 'Garden Suite' => array( '1/suite_new.jpg' ) ) ), $this->post_id );
+
+		$this->assertSame( $before['Suite'], $this->saved_galleries()['Garden Suite'] );
+	}
+
+	public function test_a_new_room_does_not_take_another_rooms_images() {
+		$this->importer()->set_room_data( $this->wetu_data( array( 'Suite' => array( '1/suite_a.jpg' ) ) ), $this->post_id );
+
+		$failing                = $this->importer();
+		$failing->fail_matching = 'tent';
+		$failing->set_room_data( $this->wetu_data( array( 'Tent' => array( '1/tent.jpg' ), 'Suite' => array( '1/suite_a.jpg' ) ) ), $this->post_id );
+
+		$this->assertSame( array(), $this->saved_galleries()['Tent'] );
 	}
 
 	public function test_images_not_imported_from_wetu_are_never_deleted() {
