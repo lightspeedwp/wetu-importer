@@ -51,17 +51,19 @@ if ( ! function_exists( 'attachment_url_to_postid' ) ) {
 // this test exercises. A no-op stand-in satisfies `extends` without any of
 // that; the real class-lsx-wetu-importer-tours.php is loaded unmodified.
 //
-// The stand-in uses the real image trait, so the image import and image-usage
-// code runs unmodified against the fake tables in tests/support.
+// The stand-in uses the real shared traits, so their code runs unmodified
+// against the fake tables in tests/support.
 require_once __DIR__ . '/support/fake-wordpress.php';
 require_once __DIR__ . '/support/baselines.php';
 require_once dirname( __DIR__ ) . '/includes/helpers.php';
 require_once dirname( __DIR__ ) . '/classes/class-wetu-placeholder-titles.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
+require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-import-steps.php';
 
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 	class LSX_WETU_Importer {
 		use LSX_WETU_Importer_Images;
+		use LSX_WETU_Importer_Import_Steps;
 
 		/** @var array|false */
 		public $options = false;
