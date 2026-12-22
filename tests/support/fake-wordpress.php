@@ -29,7 +29,7 @@ function wetu_test_reset_store() {
 	$GLOBALS['wetu_test_actions']   = array();
 	$GLOBALS['wetu_test_http_urls'] = array();
 	$GLOBALS['wetu_test_post_cache'] = array();
-	unset( $GLOBALS['wetu_test_http'] );
+	unset( $GLOBALS['wetu_test_http'], $GLOBALS['wetu_test_update_fails'] );
 }
 
 /**
@@ -409,11 +409,20 @@ if ( ! function_exists( 'delete_option' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_slash' ) ) {
+	function wp_slash( $value ) {
+		return is_array( $value ) ? array_map( 'wp_slash', $value ) : ( is_string( $value ) ? addslashes( $value ) : $value );
+	}
+}
+
 if ( ! function_exists( 'wp_update_post' ) ) {
 	function wp_update_post( $postarr ) {
+		if ( ! empty( $GLOBALS['wetu_test_update_fails'] ) ) {
+			return 0;
+		}
 		$id = (int) $postarr['ID'];
 		foreach ( $postarr as $key => $value ) {
-			$GLOBALS['wetu_test_store']['posts'][ $id ][ $key ] = $value;
+			$GLOBALS['wetu_test_store']['posts'][ $id ][ $key ] = is_string( $value ) ? stripslashes( $value ) : $value;
 		}
 		return $id;
 	}

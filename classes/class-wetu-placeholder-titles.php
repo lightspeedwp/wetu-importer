@@ -190,28 +190,44 @@ class WETU_Placeholder_Titles {
 			return 'skipped';
 		}
 
-		$name = self::fetch_name( $wetu_id );
-		if ( '' === $name ) {
+		$name   = self::fetch_name( $wetu_id );
+		$result = '' === $name ? 'failed' : self::fill( $post_id, $name );
+		if ( 'failed' === $result ) {
 			if ( (int) $attempt < self::MAX_ATTEMPTS ) {
 				self::schedule( $post_id, (int) $attempt + 1 );
 				return 'retry';
 			}
-			return 'failed';
 		}
+		return $result;
+	}
+
+	/**
+	 * Sets a post's title to its Wetu name, if it still has its placeholder.
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param string $name    The name Wetu gave.
+	 * @return string What happened: renamed, skipped or failed.
+	 */
+	public static function fill( $post_id, $name ) {
+		$name = trim( (string) $name );
 
 		// An editor may have saved a title during the request, so read it again, past this process's cache.
 		clean_post_cache( $post_id );
-		if ( ! self::is_placeholder( get_post_field( 'post_title', $post_id ), $wetu_id ) ) {
+		$wetu_id = (string) get_post_meta( $post_id, 'lsx_wetu_id', true );
+		if ( '' === $name || '' === $wetu_id || ! self::is_placeholder( get_post_field( 'post_title', $post_id ), $wetu_id ) ) {
 			return 'skipped';
 		}
 
-		wp_update_post(
-			array(
-				'ID'         => $post_id,
-				'post_title' => $name,
+		// wp_update_post() removes slashes, so add them for a name that has a backslash.
+		$updated = wp_update_post(
+			wp_slash(
+				array(
+					'ID'         => $post_id,
+					'post_title' => $name,
+				)
 			)
 		);
-		return 'renamed';
+		return empty( $updated ) || is_wp_error( $updated ) ? 'failed' : 'renamed';
 	}
 
 	/**

@@ -117,6 +117,34 @@ class Test_Placeholder_Titles extends PHPUnit\Framework\TestCase {
 		$this->assertSame( '150569', $this->title( $id ) );
 	}
 
+	public function test_a_failed_save_is_retried_then_given_up() {
+		$id = $this->post( 'accommodation', '150569' );
+		$this->wetu_returns( array( array( 'name' => 'Wetu Name' ) ) );
+		$GLOBALS['wetu_test_update_fails'] = true;
+
+		$this->assertSame( 'retry', WETU_Placeholder_Titles::run( $id, 1 ) );
+		$this->assertSame( array( $id, 2 ), $GLOBALS['wetu_test_actions'][0]['args'] );
+		$this->assertSame( 'failed', WETU_Placeholder_Titles::run( $id, WETU_Placeholder_Titles::MAX_ATTEMPTS ) );
+	}
+
+	public function test_a_backslash_or_quote_in_the_name_is_kept() {
+		$id = $this->post( 'accommodation', '150569' );
+		$this->wetu_returns( array( array( 'name' => "Lion\\'s \"Head\"" ) ) );
+
+		$this->assertSame( 'renamed', WETU_Placeholder_Titles::run( $id ) );
+		$this->assertSame( "Lion\\'s \"Head\"", $this->title( $id ) );
+	}
+
+	public function test_fill_only_replaces_a_placeholder() {
+		$placeholder = $this->post( 'accommodation', '150569' );
+		$named       = $this->post( 'accommodation', 'Our Lodge' );
+
+		$this->assertSame( 'skipped', WETU_Placeholder_Titles::fill( $placeholder, ' ' ) );
+		$this->assertSame( 'renamed', WETU_Placeholder_Titles::fill( $placeholder, 'Wetu Name' ) );
+		$this->assertSame( 'skipped', WETU_Placeholder_Titles::fill( $named, 'Wetu Name' ) );
+		$this->assertSame( 'Our Lodge', $this->title( $named ) );
+	}
+
 	public function test_a_wetu_error_or_missing_name_changes_nothing() {
 		$id = $this->post( 'accommodation', '150569' );
 

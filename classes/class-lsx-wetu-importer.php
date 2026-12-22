@@ -1577,6 +1577,10 @@ class LSX_WETU_Importer {
 
 				// Save the wetu field
 				$this->save_custom_field( $country_wetu_id, 'lsx_wetu_id', $country_id );
+
+				if ( \lsx\wetu_importer\classes\WETU_Placeholder_Titles::is_placeholder( $country_title, $country_wetu_id ) ) {
+					\lsx\wetu_importer\classes\WETU_Placeholder_Titles::schedule( $country_id );
+				}
 			}
 		}
 
