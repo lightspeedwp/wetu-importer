@@ -596,38 +596,20 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 			$this->set_team_member( $id, $team_members );
 		}
 
-		// Set the price.
-		if ( false !== $importable_content && in_array( 'price', $importable_content ) ) {
-			$this->set_price( $data, $id );
+		$steps = array(
+			'price'           => fn() => $this->set_price( $data, $id ),
+			'duration'        => fn() => $this->set_duration( $data, $id ),
+			'group_size'      => fn() => $this->set_group_size( $data, $id ),
+			'category'        => fn() => $this->set_travel_styles( $id, $data ),
+			'start_end_point' => fn() => $this->set_start_end_point( $data, $id ),
+		);
+		if ( ! empty( $data['legs'] ) ) {
+			$steps['itineraries'] = fn() => $this->process_itineraries( $data, $id, $importable_content );
 		}
-
-		// Set the Duration.
-		if ( false !== $importable_content && in_array( 'duration', $importable_content ) ) {
-			$this->set_duration( $data, $id );
+		if ( ! empty( $data['routes'] ) ) {
+			$steps['map'] = fn() => $this->set_map_data( $data, $id );
 		}
-
-		// Set the Group Size.
-		if ( false !== $importable_content && in_array( 'group_size', $importable_content ) ) {
-			$this->set_group_size( $data, $id );
-		}
-
-		// Set the Group Size.
-		if ( false !== $importable_content && in_array( 'category', $importable_content ) ) {
-			$this->set_travel_styles( $id, $data );
-		}
-
-		// Set the Start and End Point Destinations.
-		if ( false !== $importable_content && in_array( 'start_end_point', $importable_content ) ) {
-			$this->set_start_end_point( $data, $id );
-		}
-
-		if ( false !== $importable_content && in_array( 'itineraries', $importable_content ) && isset( $data['legs'] ) && ! empty( $data['legs'] ) ) {
-			$this->process_itineraries( $data, $id, $importable_content );
-		}
-
-		if ( false !== $importable_content && in_array( 'map', $importable_content ) && isset( $data['routes'] ) && ! empty( $data['routes'] ) ) {
-			$this->set_map_data( $data, $id );
-		}
+		$this->run_import_steps( $importable_content, $steps );
 
 		return $id;
 	}
