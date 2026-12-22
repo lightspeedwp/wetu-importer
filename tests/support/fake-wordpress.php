@@ -28,6 +28,7 @@ function wetu_test_reset_store() {
 	$GLOBALS['wpdb'] = new WETU_Test_WPDB();
 	$GLOBALS['wetu_test_actions']   = array();
 	$GLOBALS['wetu_test_http_urls'] = array();
+	$GLOBALS['wetu_test_post_cache'] = array();
 	unset( $GLOBALS['wetu_test_http'] );
 }
 
@@ -260,8 +261,15 @@ if ( ! function_exists( 'wp_strip_all_tags' ) ) {
 
 if ( ! function_exists( 'get_post_field' ) ) {
 	function get_post_field( $field, $post_id ) {
-		$posts = $GLOBALS['wetu_test_store']['posts'];
+		// Tests can set a stale copy of a post here, as another process's edit would leave it.
+		$posts = $GLOBALS['wetu_test_post_cache'] + $GLOBALS['wetu_test_store']['posts'];
 		return isset( $posts[ $post_id ][ $field ] ) ? $posts[ $post_id ][ $field ] : '';
+	}
+}
+
+if ( ! function_exists( 'clean_post_cache' ) ) {
+	function clean_post_cache( $post_id ) {
+		unset( $GLOBALS['wetu_test_post_cache'][ $post_id ] );
 	}
 }
 
@@ -413,11 +421,14 @@ if ( ! function_exists( 'wp_update_post' ) ) {
 
 /*
  * HTTP: tests set $GLOBALS['wetu_test_http'] to the response wp_remote_get()
- * returns, and read the URLs it was called with from $GLOBALS['wetu_test_http_urls'].
+ * returns (or a closure that returns it), and read the URLs it was called with from $GLOBALS['wetu_test_http_urls'].
  */
 if ( ! function_exists( 'wp_remote_get' ) ) {
 	function wp_remote_get( $url, $args = array() ) {
 		$GLOBALS['wetu_test_http_urls'][] = $url;
+		if ( isset( $GLOBALS['wetu_test_http'] ) && $GLOBALS['wetu_test_http'] instanceof Closure ) {
+			return $GLOBALS['wetu_test_http']();
+		}
 		return isset( $GLOBALS['wetu_test_http'] ) ? $GLOBALS['wetu_test_http'] : new WP_Error( 'http', 'No response' );
 	}
 }

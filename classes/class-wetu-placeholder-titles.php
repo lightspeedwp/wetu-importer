@@ -199,6 +199,12 @@ class WETU_Placeholder_Titles {
 			return 'failed';
 		}
 
+		// An editor may have saved a title during the request, so read it again, past this process's cache.
+		clean_post_cache( $post_id );
+		if ( ! self::is_placeholder( get_post_field( 'post_title', $post_id ), $wetu_id ) ) {
+			return 'skipped';
+		}
+
 		wp_update_post(
 			array(
 				'ID'         => $post_id,

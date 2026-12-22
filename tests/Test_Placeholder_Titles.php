@@ -80,6 +80,23 @@ class Test_Placeholder_Titles extends PHPUnit\Framework\TestCase {
 		$this->assertSame( array(), $GLOBALS['wetu_test_http_urls'], 'No request when there is nothing to fix.' );
 	}
 
+	public function test_a_title_saved_during_the_request_is_kept() {
+		$id = $this->post( 'accommodation', '150569' );
+
+		$GLOBALS['wetu_test_http'] = function () use ( $id ) {
+			// The editor's save happens in another process, so this one still has the old post cached.
+			$GLOBALS['wetu_test_post_cache'][ $id ] = $GLOBALS['wetu_test_store']['posts'][ $id ];
+			$GLOBALS['wetu_test_store']['posts'][ $id ]['post_title'] = 'Renamed By An Editor';
+			return array(
+				'response' => array( 'code' => 200 ),
+				'body'     => json_encode( array( array( 'name' => 'Wetu Name' ) ) ),
+			);
+		};
+
+		$this->assertSame( 'skipped', WETU_Placeholder_Titles::run( $id ) );
+		$this->assertSame( 'Renamed By An Editor', $this->title( $id ) );
+	}
+
 	public function test_other_post_types_are_never_renamed() {
 		$id = $this->post( 'tour', '150569' );
 		$this->wetu_returns( array( array( 'name' => 'Wetu Name' ) ) );
