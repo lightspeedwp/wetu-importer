@@ -547,9 +547,13 @@ if ( ! function_exists( 'wp_update_post' ) ) {
 		if ( ! empty( $GLOBALS['wetu_test_update_fails'] ) ) {
 			return 0;
 		}
-		$id = (int) $postarr['ID'];
+		$id  = (int) $postarr['ID'];
+		$old = $GLOBALS['wetu_test_store']['posts'][ $id ]['post_status'] ?? 'new';
 		foreach ( $postarr as $key => $value ) {
 			$GLOBALS['wetu_test_store']['posts'][ $id ][ $key ] = is_string( $value ) ? stripslashes( $value ) : $value;
+		}
+		if ( isset( $GLOBALS['wetu_test_action_callbacks']['transition_post_status'] ) ) {
+			do_action( 'transition_post_status', get_post_status( $id ), $old, get_post( $id ) );
 		}
 		return $id;
 	}
@@ -606,6 +610,23 @@ if ( ! function_exists( 'get_post' ) ) {
 	function get_post( $post_id ) {
 		$post = $GLOBALS['wetu_test_store']['posts'][ (int) $post_id ] ?? null;
 		return $post ? new WP_Post( $post ) : null;
+	}
+}
+if ( ! function_exists( 'get_posts' ) ) {
+	// Only what WETU_Automation::get_site_tours() asks for: post IDs by type, status and meta key.
+	function get_posts( $args ) {
+		$ids = array();
+		foreach ( $GLOBALS['wetu_test_store']['posts'] as $id => $post ) {
+			if ( $args['post_type'] === $post['post_type'] && in_array( $post['post_status'], $args['post_status'], true ) && array() !== get_post_meta( $id, $args['meta_key'] ) ) {
+				$ids[] = $id;
+			}
+		}
+		return $ids;
+	}
+}
+if ( ! function_exists( 'update_meta_cache' ) ) {
+	function update_meta_cache( $meta_type, $object_ids ) {
+		return array();
 	}
 }
 if ( ! function_exists( 'get_the_title' ) ) {
