@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
+require_once __DIR__ . '/trait-lsx-wetu-importer-import-steps.php';
 
 /**
  * The Main plugin class.
@@ -21,6 +22,7 @@ require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
 class LSX_WETU_Importer {
 
 	use LSX_WETU_Importer_Images;
+	use LSX_WETU_Importer_Import_Steps;
 
 	/**
 	 * Holds class instance
