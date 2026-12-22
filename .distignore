@@ -28,6 +28,8 @@ docs
 bin
 wp-cli.local.yml
 tests
+specs
+.specify
 .github
 node_modules
 *.sql
