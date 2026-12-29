@@ -625,7 +625,8 @@ class WETU_Automation {
 	 */
 	private function log_error( $message ) {
 		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-		error_log( 'Wetu Content Importer: ' . $message );
+		// Request errors can quote the URL, which carries the API key.
+		error_log( 'Wetu Content Importer: ' . preg_replace( '#https?://[^\s"\']+#i', '[url removed]', $message ) );
 	}
 
 	/**

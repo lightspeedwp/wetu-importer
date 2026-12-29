@@ -418,6 +418,11 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 					}
 				}
 
+				$limit = (int) apply_filters( 'lsx_wetu_search_results_limit', 0 );
+				if ( $limit > 0 && is_array( $searched_items ) ) {
+					$searched_items = array_slice( $searched_items, 0, $limit );
+				}
+
 				if ( false !== $searched_items ) {
 					$return = implode( $searched_items );
 				}
@@ -1273,8 +1278,11 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	 * Grabs all of the current used featured images on the site.
 	 */
 	public function check_if_image_is_used( $v ) {
-		// Callers pass a URL fragment or the whole image array from Wetu.
-		$cache_key = is_scalar( $v ) ? (string) $v : md5( wp_json_encode( $v ) );
+		// Callers pass the whole Wetu image array; its URL fragment is what lsx_wetu_id stores.
+		if ( is_array( $v ) ) {
+			$v = isset( $v['url_fragment'] ) ? $v['url_fragment'] : '';
+		}
+		$cache_key = (string) $v;
 		if ( isset( $this->image_usage_cache[ $cache_key ] ) ) {
 			return $this->image_usage_cache[ $cache_key ];
 		}
