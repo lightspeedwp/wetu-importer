@@ -96,6 +96,13 @@ function lsx_wetu_get_queue_count( $post_type = '' ) {
 	$queued_imports = get_option( 'lsx_wetu_importer_que', array() );
 	if ( is_array( $queued_imports ) && isset( $queued_imports[ $post_type ] ) && is_array( $queued_imports[ $post_type ] ) ) {
 		$count = count( $queued_imports[ $post_type ] );
+	} elseif ( is_array( $queued_imports ) ) {
+		// The importer saves the queue as a flat list of post IDs.
+		foreach ( $queued_imports as $queued_id ) {
+			if ( is_numeric( $queued_id ) && get_post_type( (int) $queued_id ) === $post_type ) {
+				++$count;
+			}
+		}
 	}
 	return $count;
 }
