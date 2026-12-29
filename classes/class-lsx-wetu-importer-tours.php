@@ -419,7 +419,6 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				}
 
 				if ( false !== $searched_items ) {
-					$searched_items = array_slice( $searched_items, 0, (int) apply_filters( 'lsx_wetu_search_results_limit', 200 ) );
 					$return = implode( $searched_items );
 				}
 			}
@@ -1274,8 +1273,10 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	 * Grabs all of the current used featured images on the site.
 	 */
 	public function check_if_image_is_used( $v ) {
-		if ( isset( $this->image_usage_cache[ $v ] ) ) {
-			return $this->image_usage_cache[ $v ];
+		// Callers pass a URL fragment or the whole image array from Wetu.
+		$cache_key = is_scalar( $v ) ? (string) $v : md5( wp_json_encode( $v ) );
+		if ( isset( $this->image_usage_cache[ $cache_key ] ) ) {
+			return $this->image_usage_cache[ $cache_key ];
 		}
 		global $wpdb;
 		$return = false;
@@ -1302,7 +1303,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 		if ( ! empty( $attached_tours ) ) {
 			$return = true;
 		}
-		$this->image_usage_cache[ $v ] = $return;
+		$this->image_usage_cache[ $cache_key ] = $return;
 		return $return;
 	}
 
