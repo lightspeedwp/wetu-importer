@@ -1,5 +1,10 @@
 # Change log
 #
+## [1.5.3]
+
+### Security
+- The automated accommodation and destination sync now uses the WETU API key from the importer settings or the `WETU_API_KEY` constant.
+
 ## [[1.5.2]](https://github.com/lightspeeddevelopment/wetu-importer/releases/tag/1.5.2) - [WIP]
 
 ### Added
