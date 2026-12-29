@@ -30,6 +30,7 @@ function wetu_test_reset_store() {
 	$GLOBALS['wetu_test_http_urls'] = array();
 	$GLOBALS['wetu_test_post_cache'] = array();
 	$GLOBALS['wetu_test_post_types'] = array();
+	$GLOBALS['wetu_test_cache_deletes'] = array();
 	unset( $GLOBALS['wetu_test_http'], $GLOBALS['wetu_test_update_fails'] );
 }
 
@@ -171,6 +172,54 @@ class WETU_Test_WPDB {
 	}
 
 	/**
+	 * Executes a prepared write query against the in-memory options table.
+	 *
+	 * @param string $token Token from prepare().
+	 * @return int|false
+	 * @throws RuntimeException When the query is not one the fake understands.
+	 */
+	public function query( $token ) {
+		if ( isset( $this->prepared[ $token ] ) ) {
+			list( $query, $args ) = $this->prepared[ $token ];
+		} else {
+			$query = $token;
+			$args  = array();
+		}
+
+		// INSERT IGNORE INTO options (option_name, option_value, autoload) VALUES (%s, %s, %s)
+		if ( false !== strpos( $query, 'INSERT IGNORE INTO' ) && false !== strpos( $query, $this->options ) ) {
+			list( $option, $value ) = $args;
+			if ( array_key_exists( $option, $GLOBALS['wetu_test_store']['options'] ) ) {
+				return 0;
+			}
+			$GLOBALS['wetu_test_store']['options'][ $option ] = $value;
+			return 1;
+		}
+
+		// UPDATE options SET option_value = %s WHERE option_name = %s AND option_value = %s
+		if ( 0 === strpos( $query, 'UPDATE ' . $this->options . ' SET option_value' ) ) {
+			list( $new, $option, $old ) = $args;
+			if ( array_key_exists( $option, $GLOBALS['wetu_test_store']['options'] ) && (string) $GLOBALS['wetu_test_store']['options'][ $option ] === (string) $old ) {
+				$GLOBALS['wetu_test_store']['options'][ $option ] = $new;
+				return 1;
+			}
+			return 0;
+		}
+
+		// DELETE FROM options WHERE option_name = %s AND option_value = %s
+		if ( 0 === strpos( $query, 'DELETE FROM ' . $this->options . ' WHERE option_name' ) && false !== strpos( $query, 'option_value' ) ) {
+			list( $option, $value ) = $args;
+			if ( array_key_exists( $option, $GLOBALS['wetu_test_store']['options'] ) && (string) $GLOBALS['wetu_test_store']['options'][ $option ] === (string) $value ) {
+				unset( $GLOBALS['wetu_test_store']['options'][ $option ] );
+				return 1;
+			}
+			return 0;
+		}
+
+		throw new RuntimeException( 'The fake $wpdb does not understand this query: ' . $query );
+	}
+
+	/**
 	 * Answers a prepared query.
 	 *
 	 * @param string $token Token from prepare().
@@ -280,8 +329,20 @@ class WETU_Test_WPDB {
 			return false !== strpos( $query, 'LIMIT 1' ) ? null : (string) $count;
 		}
 
-		// is_image_being_used(): options / usermeta (no fake table) — nothing matches.
-		if ( false !== strpos( $query, '`wp_options`' ) || false !== strpos( $query, 'usermeta' ) ) {
+		// is_image_being_used(): options.
+		if ( false !== strpos( $query, '`' . $this->options . '`' ) && false !== strpos( $query, 'option_value' ) ) {
+			list( $value, $like_a, $like_b ) = $args;
+			foreach ( $store['options'] as $option_value ) {
+				$option_value = (string) $option_value;
+				if ( $value === $option_value || wetu_test_like( $option_value, $like_a ) || wetu_test_like( $option_value, $like_b ) ) {
+					return '1';
+				}
+			}
+			return false !== strpos( $query, 'LIMIT 1' ) ? null : '0';
+		}
+
+		// is_image_being_used(): usermeta (no fake table) — nothing matches.
+		if ( false !== strpos( $query, 'usermeta' ) ) {
 			return false !== strpos( $query, 'LIMIT 1' ) ? null : '0';
 		}
 
@@ -503,6 +564,16 @@ if ( ! function_exists( 'get_option' ) ) {
 if ( ! function_exists( 'delete_option' ) ) {
 	function delete_option( $option ) {
 		unset( $GLOBALS['wetu_test_store']['options'][ $option ] );
+		return true;
+	}
+}
+
+if ( ! function_exists( 'wp_cache_delete' ) ) {
+	function wp_cache_delete( $key, $group = '' ) {
+		$GLOBALS['wetu_test_cache_deletes'][] = array(
+			'key'   => $key,
+			'group' => $group,
+		);
 		return true;
 	}
 }

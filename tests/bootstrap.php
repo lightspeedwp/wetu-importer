@@ -88,7 +88,25 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		protected function acquire_import_lock( $name, $timeout = 30 ) {
 			$token = time() . '|' . uniqid( 'lsx_wetu_lock_', true );
 
-			if ( add_option( $name, $token, '', false ) ) {
+			global $wpdb;
+
+			if ( isset( $wpdb ) && is_object( $wpdb ) && method_exists( $wpdb, 'query' ) && isset( $wpdb->options ) ) {
+				$inserted = $wpdb->query(
+					$wpdb->prepare(
+						"INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, %s)",
+						$name,
+						$token,
+						'off'
+					)
+				);
+				if ( function_exists( 'wp_cache_delete' ) ) {
+					wp_cache_delete( $name, 'options' );
+					wp_cache_delete( 'notoptions', 'options' );
+				}
+				if ( false !== $inserted && 0 < (int) $inserted ) {
+					return $token;
+				}
+			} elseif ( add_option( $name, $token, '', false ) ) {
 				return $token;
 			}
 

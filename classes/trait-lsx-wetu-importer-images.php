@@ -253,7 +253,10 @@ trait LSX_WETU_Importer_Images {
 			if ( ( ! isset( $this->options['image_replacing'] ) || 'on' !== $this->options['image_replacing'] ) && in_array( $url_filename, $this->found_attachments, true ) ) {
 				$found_id = array_search( $url_filename, $this->found_attachments, true );
 				if ( false !== $found_id ) {
-					return $found_id;
+					$found_fragment = get_post_meta( $found_id, 'lsx_wetu_id', true );
+					if ( (string) $found_fragment === (string) $v['url_fragment'] ) {
+						return $found_id;
+					}
 				}
 			}
 

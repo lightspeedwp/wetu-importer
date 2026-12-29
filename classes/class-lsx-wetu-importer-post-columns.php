@@ -113,6 +113,13 @@ class LSX_WETU_Importer_Post_Columns {
 	private $wetu_ref_post_ids = array();
 
 	/**
+	 * Sort direction for the WETU ref column, or empty when not sorting by ref.
+	 *
+	 * @var string
+	 */
+	private $wetu_ref_order = '';
+
+	/**
 	 * Looks up tour IDs matching the search term by lsx_wetu_ref, then hooks
 	 * posts_search so those IDs are ORed into the title/content search clause.
 	 *
@@ -130,22 +137,11 @@ class LSX_WETU_Importer_Post_Columns {
 
 		if ( 'lsx_wetu_ref' === $query->get( 'orderby' ) ) {
 			$order = $query->get( 'order' ) ? strtoupper( (string) $query->get( 'order' ) ) : 'ASC';
-			$query->set(
-				'meta_query',
-				array(
-					'relation'             => 'OR',
-					'lsx_wetu_ref_clause'  => array(
-						'key'     => 'lsx_wetu_ref',
-						'compare' => 'EXISTS',
-						'type'    => 'CHAR',
-					),
-					'lsx_wetu_ref_missing' => array(
-						'key'     => 'lsx_wetu_ref',
-						'compare' => 'NOT EXISTS',
-					),
-				)
-			); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Sorting the Ref column.
-			$query->set( 'orderby', array( 'lsx_wetu_ref_clause' => $order ) );
+			$order = in_array( $order, array( 'ASC', 'DESC' ), true ) ? $order : 'ASC';
+
+			$this->wetu_ref_order = $order;
+			add_filter( 'posts_join', array( $this, 'tour_ref_posts_join' ), 10, 2 );
+			add_filter( 'posts_orderby', array( $this, 'tour_ref_posts_orderby' ), 10, 2 );
 		}
 
 		$term = $query->get( 's' );
@@ -166,6 +162,49 @@ class LSX_WETU_Importer_Post_Columns {
 			$this->wetu_ref_post_ids = array_map( 'intval', $ids );
 			add_filter( 'posts_search', array( $this, 'tour_wetu_ref_posts_search' ), 10, 2 );
 		}
+	}
+
+	/**
+	 * Joins the WETU ref meta for Ref column sorting.
+	 *
+	 * @param string   $join
+	 * @param WP_Query $query
+	 * @return string
+	 */
+	public function tour_ref_posts_join( $join, $query ) {
+		global $wpdb;
+
+		remove_filter( 'posts_join', array( $this, 'tour_ref_posts_join' ), 10 );
+
+		if ( '' === $this->wetu_ref_order || 'tour' !== $query->get( 'post_type' ) ) {
+			$this->wetu_ref_order = '';
+			return $join;
+		}
+
+		$join .= " LEFT JOIN {$wpdb->postmeta} AS lsx_wetu_ref_sort ON ({$wpdb->posts}.ID = lsx_wetu_ref_sort.post_id AND lsx_wetu_ref_sort.meta_key = 'lsx_wetu_ref')";
+
+		return $join;
+	}
+
+	/**
+	 * Orders the Ref column by the joined WETU ref value.
+	 *
+	 * @param string   $orderby
+	 * @param WP_Query $query
+	 * @return string
+	 */
+	public function tour_ref_posts_orderby( $orderby, $query ) {
+		remove_filter( 'posts_orderby', array( $this, 'tour_ref_posts_orderby' ), 10 );
+
+		if ( '' === $this->wetu_ref_order || 'tour' !== $query->get( 'post_type' ) ) {
+			$this->wetu_ref_order = '';
+			return $orderby;
+		}
+
+		$order                = $this->wetu_ref_order;
+		$this->wetu_ref_order = '';
+
+		return "lsx_wetu_ref_sort.meta_value {$order}";
 	}
 
 	/**

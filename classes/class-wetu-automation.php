@@ -1323,7 +1323,25 @@ class WETU_Automation {
 	protected function acquire_sync_lock( $option, $timeout ) {
 		$token = $this->create_sync_lock_token();
 
-		if ( add_option( $option, $token, '', false ) ) {
+		global $wpdb;
+
+		if ( isset( $wpdb ) && is_object( $wpdb ) && method_exists( $wpdb, 'query' ) && isset( $wpdb->options ) ) {
+			$inserted = $wpdb->query(
+				$wpdb->prepare(
+					"INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, %s)",
+					$option,
+					$token,
+					'off'
+				)
+			);
+			if ( function_exists( 'wp_cache_delete' ) ) {
+				wp_cache_delete( $option, 'options' );
+				wp_cache_delete( 'notoptions', 'options' );
+			}
+			if ( false !== $inserted && 0 < (int) $inserted ) {
+				return $token;
+			}
+		} elseif ( add_option( $option, $token, '', false ) ) {
 			return $token;
 		}
 

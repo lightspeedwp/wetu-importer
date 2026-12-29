@@ -47,8 +47,9 @@ The Importer **Settings** page also shows the **Sync Status** panel (Next Sync, 
 ## Disabling automatic sync
 
 1. Untick **Enable Sync** and save. This clears `lsx_wetu_master_sync`, cancels pending actions for the five sync hooks in group `lsx_wetu_sync`, and keeps tours.
-2. To stop everything immediately from the server:
+2. To stop everything immediately from the server, deactivate the plugin first so `init` does not schedule a new event while the commands run:
    ```bash
+   wp plugin deactivate <plugin-slug>
    wp cron event delete lsx_wetu_master_sync
    wp option delete lsx_wetu_sync_schedule
    wp option delete lsx_wetu_importer_que

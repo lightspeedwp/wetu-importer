@@ -618,7 +618,7 @@ class LSX_WETU_Importer_Settings {
 			return;
 		}
 
-		$existing      = get_option( 'lsx_wetu_importer_settings', array() );
+		$existing      = lsx_wetu_get_options();
 		$existing      = is_array( $existing ) ? $existing : array();
 		$data_to_save = array();
 		foreach ( $this->defaults as $key => $field ) {

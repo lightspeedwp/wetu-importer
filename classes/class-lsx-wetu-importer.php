@@ -557,9 +557,21 @@ class LSX_WETU_Importer {
 	 * Wetu Status Bar.
 	 */
 	public function wetu_status() {
-		$tours       = get_transient( 'lsx_ti_tours' );
+		$tours        = get_transient( 'lsx_ti_tours' );
+		$refresh_args = array(
+			'import'        => $this->plugin_slug,
+			'tab'           => $this->tab_slug,
+			'refresh_tours' => 'true',
+		);
+		$type         = isset( $_GET['type'] ) ? sanitize_text_field( wp_unslash( $_GET['type'] ) ) : '';
+		if ( '' !== $type ) {
+			$refresh_args['type'] = $type;
+		}
+		if ( isset( $_GET['own'] ) ) {
+			$refresh_args['own'] = sanitize_text_field( wp_unslash( $_GET['own'] ) );
+		}
 		$refresh_url = wp_nonce_url(
-			admin_url( 'admin.php?import=' . $this->plugin_slug . '&tab=' . $this->tab_slug . '&refresh_tours=true' ),
+			add_query_arg( $refresh_args, admin_url( 'admin.php' ) ),
 			'lsx_wetu_refresh_tours'
 		);
 		$refresh     = isset( $_GET['refresh_tours'], $_GET['_wpnonce'] )
@@ -1531,7 +1543,25 @@ class LSX_WETU_Importer {
 	protected function acquire_import_lock( $name, $timeout = 30 ) {
 		$token = $this->create_import_lock_token();
 
-		if ( add_option( $name, $token, '', false ) ) {
+		global $wpdb;
+
+		if ( isset( $wpdb ) && is_object( $wpdb ) && method_exists( $wpdb, 'query' ) && isset( $wpdb->options ) ) {
+			$inserted = $wpdb->query(
+				$wpdb->prepare(
+					"INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, %s)",
+					$name,
+					$token,
+					'off'
+				)
+			);
+			if ( function_exists( 'wp_cache_delete' ) ) {
+				wp_cache_delete( $name, 'options' );
+				wp_cache_delete( 'notoptions', 'options' );
+			}
+			if ( false !== $inserted && 0 < (int) $inserted ) {
+				return $token;
+			}
+		} elseif ( add_option( $name, $token, '', false ) ) {
 			return $token;
 		}
 
