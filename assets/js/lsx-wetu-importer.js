@@ -339,7 +339,7 @@ var WETU_IMPORTER = {
     watchTourUpdate: function() {
         jQuery('.wetu-status.tour-wetu-status h3 a').on('click',function(event){
 			event.preventDefault();
-			jQuery('.wetu-status.tour-wetu-status').find('form').submit();
+			jQuery('form.tour-refresh-form').first().submit();
         });
 	},
 }
