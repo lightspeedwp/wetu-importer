@@ -369,7 +369,7 @@ class WETU_Automation {
 			$skip_import = false;
 			
 			if ( false !== $wetu_id && '' !== $wetu_id ) {
-				$jdata = wp_remote_get( 'https://wetu.com/API/Pins/ROARLEMOUP5IENOE/Get?ids=' . $wetu_id );
+				$jdata = wp_remote_get( 'https://wetu.com/API/Pins/' . $this->get_api_key() . '/Get?ids=' . $wetu_id );
 
 				if ( ! is_wp_error( $jdata ) && ! empty( $jdata ) && isset( $jdata['response'] ) && isset( $jdata['response']['code'] ) && 200 === $jdata['response']['code'] ) {
 					$jata  = json_decode( $jdata['body'], true );
