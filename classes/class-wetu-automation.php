@@ -20,7 +20,7 @@
  *
  * @package   lsx\wetu_importer\classes
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0+
  * @link
  * @copyright 2020 LightSpeed
  */
@@ -93,6 +93,34 @@ class WETU_Automation {
 	const META_SYNCED = 'lsx_wetu_last_synced';
 
 	/**
+	 * Option: lock that stops two main syncs running at the same time.
+	 *
+	 * @var string
+	 */
+	const MASTER_LOCK_OPTION = 'lsx_wetu_master_sync_lock';
+
+	/**
+	 * Seconds after which a master sync lock is treated as abandoned.
+	 *
+	 * @var int
+	 */
+	const MASTER_LOCK_TIMEOUT = 900;
+
+	/**
+	 * Option: transient cache key for failed items.
+	 *
+	 * @var string
+	 */
+	const FAILED_ITEMS_CACHE = 'lsx_wetu_failed_items';
+
+	/**
+	 * Option: set when an upgrade cleared a legacy sync schedule.
+	 *
+	 * @var string
+	 */
+	const UPGRADE_NOTICE_OPTION = 'lsx_wetu_sync_upgrade_notice';
+
+	/**
 	 * Holds class instance
 	 *
 	 * @since 1.0.0
@@ -146,6 +174,7 @@ class WETU_Automation {
 			add_action( 'lsx_wetu_sync_images', array( $this, 'images_sync_action' ), 10, 1 );
 		}
 
+		add_action( 'admin_notices', array( $this, 'render_admin_notices' ) );
 		$this->schedule_main_action();
 	}
 
@@ -163,11 +192,17 @@ class WETU_Automation {
 		$schedule = ! empty( $options['cron_schedule'] ) ? $options['cron_schedule'] : 'daily';
 		$hour     = WETU_Sync_Rules::sanitize_hour( isset( $options['sync_hour'] ) ? $options['sync_hour'] : '' );
 
-		$signature = ! WETU_Sync_Rules::is_enabled( $options ) ? 'off' : $schedule . '|' . $hour . '|' . wp_timezone_string();
-		$next      = wp_next_scheduled( self::MASTER_HOOK );
+		$signature       = ! WETU_Sync_Rules::is_enabled( $options ) ? 'off' : $schedule . '|' . $hour . '|' . wp_timezone_string();
+		$next            = wp_next_scheduled( self::MASTER_HOOK );
+		$saved_signature = get_option( self::SCHEDULE_OPTION, false );
 
-		if ( get_option( self::SCHEDULE_OPTION ) === $signature && ( 'off' === $signature ) === ( false === $next ) ) {
+		if ( $saved_signature === $signature && ( 'off' === $signature ) === ( false === $next ) ) {
 			return;
+		}
+
+		// An existing schedule with no saved signature means an upgrade from the old automatic sync.
+		if ( false === $saved_signature && false !== $next && 'off' === $signature ) {
+			update_option( self::UPGRADE_NOTICE_OPTION, 1, false );
 		}
 
 		wp_clear_scheduled_hook( self::MASTER_HOOK );
@@ -175,7 +210,9 @@ class WETU_Automation {
 		// Turning the sync off also cancels the tour, pin and image jobs still
 		// waiting. Tours left "queued" are synced again when it is turned on.
 		if ( 'off' === $signature && function_exists( 'as_unschedule_all_actions' ) ) {
-			as_unschedule_all_actions( '', array(), self::GROUP );
+			foreach ( array( 'lsx_wetu_sync_tour', 'lsx_wetu_sync_new_tour', 'lsx_wetu_sync_que', 'lsx_wetu_sync_pin', 'lsx_wetu_sync_images' ) as $hook ) {
+				as_unschedule_all_actions( $hook, array(), self::GROUP );
+			}
 		}
 
 		if ( 'off' !== $signature ) {
@@ -192,6 +229,23 @@ class WETU_Automation {
 	 * @return bool Whether the sync ran.
 	 */
 	public function run_main_actions() {
+		if ( ! $this->acquire_sync_lock( self::MASTER_LOCK_OPTION, self::MASTER_LOCK_TIMEOUT ) ) {
+			return false;
+		}
+
+		try {
+			return $this->run_main_actions_locked();
+		} finally {
+			$this->release_sync_lock( self::MASTER_LOCK_OPTION );
+		}
+	}
+
+	/**
+	 * The main sync body, run while holding the master lock.
+	 *
+	 * @return bool Whether the sync ran.
+	 */
+	protected function run_main_actions_locked() {
 		if ( ! function_exists( 'as_enqueue_async_action' ) ) {
 			$this->record_run( WETU_Sync_Rules::STATUS_FAILED, __( 'Action Scheduler is not available, so the sync cannot run.', 'lsx-wetu-importer' ) );
 			return false;
@@ -235,6 +289,18 @@ class WETU_Automation {
 		 * @param array $wetu_tours WETU's tagged itineraries, keyed by WETU ID.
 		 */
 		$plan = apply_filters( 'lsx_wetu_sync_plan', $plan, $wetu_tours );
+		$plan = array_merge(
+			array(
+				'sync'     => array(),
+				'create'   => array(),
+				'draft'    => array(),
+				'untagged' => array(),
+			),
+			is_array( $plan ) ? $plan : array()
+		);
+		foreach ( array( 'sync', 'create', 'draft', 'untagged' ) as $plan_key ) {
+			$plan[ $plan_key ] = is_array( $plan[ $plan_key ] ) ? $plan[ $plan_key ] : array();
+		}
 
 		foreach ( $plan['sync'] as $tour_id ) {
 			$this->enqueue_tour_sync( $tour_id );
@@ -248,14 +314,14 @@ class WETU_Automation {
 			$this->draft_removed_tour( $tour_id );
 		}
 
-		$plan += array( 'untagged' => array() );
 		foreach ( $plan['untagged'] as $tour_id ) {
 			$this->set_status( $tour_id, WETU_Sync_Rules::STATUS_UNTAGGED );
 		}
 
 		// Sync the accommodation and destinations the tours queued, once the
 		// tour syncs have had time to run.
-		if ( false === as_has_scheduled_action( 'lsx_wetu_sync_que', array(), self::GROUP ) ) {
+		$has_work = ! empty( $plan['sync'] ) || ! empty( $plan['create'] ) || ! empty( get_option( 'lsx_wetu_importer_que', array() ) );
+		if ( $has_work && false === as_has_scheduled_action( 'lsx_wetu_sync_que', array(), self::GROUP ) ) {
 			as_schedule_single_action( time() + HOUR_IN_SECONDS, 'lsx_wetu_sync_que', array(), self::GROUP );
 		}
 
@@ -341,6 +407,12 @@ class WETU_Automation {
 			return new \WP_Error( 'lsx_wetu_no_api_key', __( 'No WETU API key is set.', 'lsx-wetu-importer' ) );
 		}
 
+		$cache_key = 'lsx_wetu_tagged_tours_' . md5( (string) $api_key . '|' . strtolower( implode( ',', $tags ) ) );
+		$cached    = get_transient( $cache_key );
+		if ( false !== $cached && is_array( $cached ) ) {
+			return $cached;
+		}
+
 		$tours = array();
 
 		foreach ( $tags as $tag ) {
@@ -374,6 +446,18 @@ class WETU_Automation {
 				);
 			}
 
+			if ( isset( $body['error'] ) ) {
+				return new \WP_Error(
+					'lsx_wetu_list_failed',
+					sprintf(
+						/* translators: 1: the tag, 2: the error returned by WETU. */
+						__( 'The WETU tour list for the tag "%1$s" failed: %2$s', 'lsx-wetu-importer' ),
+						$tag,
+						is_scalar( $body['error'] ) ? (string) $body['error'] : wp_json_encode( $body['error'] )
+					)
+				);
+			}
+
 			if ( ! empty( $body['itineraries'] ) && is_array( $body['itineraries'] ) ) {
 				foreach ( $body['itineraries'] as $itinerary ) {
 					if ( is_array( $itinerary ) && ! empty( $itinerary['identifier'] ) ) {
@@ -383,7 +467,38 @@ class WETU_Automation {
 			}
 		}
 
+		set_transient( $cache_key, $tours, 5 * MINUTE_IN_SECONDS );
 		return $tours;
+	}
+
+	/**
+	 * Finds an existing site tour by WETU ID without loading every tour.
+	 *
+	 * @param string $wetu_id The WETU itinerary ID.
+	 * @return int The tour post ID, or 0.
+	 */
+	public function find_site_tour_id( $wetu_id ) {
+		global $wpdb;
+		$wetu_id = (string) $wetu_id;
+		if ( '' === $wetu_id ) {
+			return 0;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One targeted lookup per job.
+		$tour_id = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT p.ID FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = 'lsx_wetu_id'
+				WHERE p.post_type = 'tour'
+				AND p.post_status IN ( 'publish', 'draft', 'pending', 'private', 'future' )
+				AND LOWER( m.meta_value ) = LOWER( %s )
+				ORDER BY ( p.post_status = 'publish' ) DESC, p.ID ASC
+				LIMIT 1",
+				$wetu_id
+			)
+		);
+
+		return (int) $tour_id;
 	}
 
 	/**
@@ -549,17 +664,29 @@ class WETU_Automation {
 			return false;
 		}
 
-		// A tour may have been imported since the action was queued.
-		foreach ( $this->get_site_tours() as $tour ) {
-			if ( 0 === strcasecmp( $tour['wetu_id'], $wetu_id ) ) {
-				$this->forget_failed_new_tour( $wetu_id );
-				return true;
-			}
+		$lock = 'lsx_wetu_new_tour_lock_' . md5( strtolower( $wetu_id ) );
+		if ( ! $this->acquire_sync_lock( $lock, 10 * MINUTE_IN_SECONDS ) ) {
+			return false;
 		}
 
-		$importable = WETU_Sync_Rules::apply_content_settings( $this->get_tour_flags(), 'tour', $this->get_options(), true );
+		try {
+			// A tour may have been imported since the action was queued.
+			$existing_id = $this->find_site_tour_id( $wetu_id );
+			if ( $existing_id > 0 ) {
+				$this->forget_failed_new_tour( $wetu_id );
+				if ( WETU_Sync_Rules::STATUS_FAILED === get_post_meta( $existing_id, self::META_STATUS, true ) ) {
+					$importable = WETU_Sync_Rules::apply_content_settings( $this->get_tour_flags(), 'tour', $this->get_options() );
+					return 0 !== $this->import_tour( $wetu_id, $existing_id, $importable );
+				}
+				return true;
+			}
 
-		return 0 !== $this->import_tour( $wetu_id, 0, $importable );
+			$importable = WETU_Sync_Rules::apply_content_settings( $this->get_tour_flags(), 'tour', $this->get_options(), true );
+
+			return 0 !== $this->import_tour( $wetu_id, 0, $importable );
+		} finally {
+			$this->release_sync_lock( $lock );
+		}
 	}
 
 	/**
@@ -604,7 +731,11 @@ class WETU_Automation {
 		} catch ( \Throwable $e ) {
 			// A new tour may already exist when a later step fails: record the
 			// failure on it, so it shows as failed and the next sync retries it.
-			$this->tour_failed( $wetu_id, $id > 0 ? $id : $tour_id, $e->getMessage() );
+			$failed_id = $id > 0 ? $id : $tour_id;
+			if ( $failed_id <= 0 ) {
+				$failed_id = $this->find_site_tour_id( $wetu_id );
+			}
+			$this->tour_failed( $wetu_id, $failed_id, $e->getMessage() );
 			return 0;
 		}
 	}
@@ -648,7 +779,10 @@ class WETU_Automation {
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 
-		if ( 200 !== $code || ! is_array( $data ) || empty( $data['name'] ) ) {
+		if ( 200 !== $code || ! is_array( $data ) || isset( $data['error'] ) || empty( $data['name'] ) ) {
+			if ( is_array( $data ) && isset( $data['error'] ) ) {
+				return new \WP_Error( 'lsx_wetu_get_failed', is_scalar( $data['error'] ) ? (string) $data['error'] : wp_json_encode( $data['error'] ) );
+			}
 			/* translators: %d: the HTTP status code. */
 			return new \WP_Error( 'lsx_wetu_get_failed', sprintf( __( 'The itinerary could not be read from WETU (HTTP %d).', 'lsx-wetu-importer' ), $code ) );
 		}
@@ -700,14 +834,22 @@ class WETU_Automation {
 	 * @return void
 	 */
 	public function que_sync_action() {
-		$que = get_option( 'lsx_wetu_importer_que', array() );
-		if ( ! empty( $que ) && is_array( $que ) ) {
-			foreach ( array_unique( array_map( 'absint', $que ) ) as $item_id ) {
-				if ( $item_id > 0 ) {
-					$this->enqueue_pin_sync( $item_id );
+		if ( ! $this->acquire_sync_lock( 'lsx_wetu_import_queue_lock', 30 ) ) {
+			return;
+		}
+
+		try {
+			$que = get_option( 'lsx_wetu_importer_que', array() );
+			if ( ! empty( $que ) && is_array( $que ) ) {
+				foreach ( array_unique( array_map( 'absint', $que ) ) as $item_id ) {
+					if ( $item_id > 0 ) {
+						$this->enqueue_pin_sync( $item_id );
+					}
 				}
+				delete_option( 'lsx_wetu_importer_que' );
 			}
-			delete_option( 'lsx_wetu_importer_que' );
+		} finally {
+			$this->release_sync_lock( 'lsx_wetu_import_queue_lock' );
 		}
 	}
 
@@ -789,7 +931,12 @@ class WETU_Automation {
 	 * @return array<int, array<string, mixed>>|\WP_Error
 	 */
 	public function get_pin( $wetu_id ) {
-		$response = wp_remote_get( 'https://wetu.com/API/Pins/' . rawurlencode( (string) $this->get_api_key() ) . '/Get?ids=' . rawurlencode( $wetu_id ), array( 'timeout' => 60 ) );
+		$api_key = $this->get_api_key();
+		if ( empty( $api_key ) ) {
+			return new \WP_Error( 'lsx_wetu_no_api_key', __( 'No WETU API key is set.', 'lsx-wetu-importer' ) );
+		}
+
+		$response = wp_remote_get( 'https://wetu.com/API/Pins/' . rawurlencode( (string) $api_key ) . '/Get?ids=' . rawurlencode( $wetu_id ), array( 'timeout' => 60 ) );
 
 		if ( is_wp_error( $response ) ) {
 			/* translators: %s: the error. */
@@ -799,7 +946,10 @@ class WETU_Automation {
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 
-		if ( 200 !== $code || ! is_array( $data ) || empty( $data[0] ) ) {
+		if ( 200 !== $code || ! is_array( $data ) || isset( $data['error'] ) || empty( $data[0] ) ) {
+			if ( is_array( $data ) && isset( $data['error'] ) ) {
+				return new \WP_Error( 'lsx_wetu_get_failed', is_scalar( $data['error'] ) ? (string) $data['error'] : wp_json_encode( $data['error'] ) );
+			}
 			/* translators: %d: the HTTP status code. */
 			return new \WP_Error( 'lsx_wetu_get_failed', sprintf( __( 'The content could not be read from WETU (HTTP %d).', 'lsx-wetu-importer' ), $code ) );
 		}
@@ -822,7 +972,7 @@ class WETU_Automation {
 		}
 
 		$image_group = get_post_meta( $item_id, 'image_group', true );
-		if ( empty( $image_group['banner_image']['cmb-field-0'] ) ) {
+		if ( ! is_array( $image_group ) || empty( $image_group['banner_image']['cmb-field-0'] ) ) {
 			$missing[] = 'banner_image';
 		}
 
@@ -886,7 +1036,17 @@ class WETU_Automation {
 			}
 
 			$importer = 'accommodation' === get_post_type( $item_id ) ? new \LSX_WETU_Importer_Accommodation() : new \LSX_WETU_Importer_Destination();
-			$importer->import_row( $data, $wetu_id, $item_id, array(), $missing, array() );
+			$importer->find_attachments( $item_id );
+
+			if ( in_array( 'featured_image', $missing, true ) ) {
+				$importer->set_featured_image( $data, $item_id );
+			}
+			if ( in_array( 'banner_image', $missing, true ) ) {
+				$importer->set_banner_image( $data, $item_id, $missing );
+			}
+			if ( in_array( 'gallery', $missing, true ) ) {
+				$importer->create_main_gallery( $data, $item_id );
+			}
 			return true;
 		} catch ( \Throwable $e ) {
 			$this->log( 'wetu_images_failed', $item_id . ': ' . $e->getMessage() );
@@ -903,7 +1063,7 @@ class WETU_Automation {
 	protected function get_tour_destination_pins( $tour_id ) {
 		$pins = array();
 
-		foreach ( (array) get_post_meta( $tour_id, 'destination_to_tour', false ) as $value ) {
+		foreach ( (array) get_post_meta( $tour_id, 'tour_to_destination', false ) as $value ) {
 			foreach ( (array) $value as $destination_id ) {
 				$destination_id = absint( $destination_id );
 				$wetu_id        = $destination_id ? (string) get_post_meta( $destination_id, 'lsx_wetu_id', true ) : '';
@@ -962,7 +1122,12 @@ class WETU_Automation {
 	 * @return int[]
 	 */
 	public function get_failed_items() {
-		return array_map(
+		$cached = get_transient( self::FAILED_ITEMS_CACHE );
+		if ( false !== $cached && is_array( $cached ) ) {
+			return array_map( 'intval', $cached );
+		}
+
+		$ids = array_map(
 			'intval',
 			get_posts(
 				array(
@@ -977,6 +1142,9 @@ class WETU_Automation {
 				)
 			)
 		);
+
+		set_transient( self::FAILED_ITEMS_CACHE, $ids, MINUTE_IN_SECONDS );
+		return $ids;
 	}
 
 	/**
@@ -998,6 +1166,7 @@ class WETU_Automation {
 	 */
 	public function set_status( $item_id, $status, $error = '' ) {
 		update_post_meta( $item_id, self::META_STATUS, $status );
+		delete_transient( self::FAILED_ITEMS_CACHE );
 
 		if ( '' !== $error ) {
 			update_post_meta( $item_id, self::META_ERROR, $error );
@@ -1046,16 +1215,15 @@ class WETU_Automation {
 	}
 
 	/**
-	 * Write to the Action Scheduler log, when it is available.
+	 * Write a log entry to the PHP error log, prefixed with the plugin slug.
 	 *
 	 * @param string $type    The log entry type.
 	 * @param string $message The message.
 	 * @return void
 	 */
 	protected function log( $type, $message ) {
-		if ( class_exists( 'ActionScheduler_Logger' ) ) {
-			\ActionScheduler_Logger::instance()->log( $type, $message );
-		}
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Server log entry, with no Action Scheduler action ID available here.
+		error_log( sprintf( '[lsx-wetu-importer] %s: %s', $type, $message ) );
 	}
 
 	/**
@@ -1103,6 +1271,69 @@ class WETU_Automation {
 		$flags[] = 'spoken_languages';
 		$flags   = apply_filters( 'wetu_automation_accommodation_flags', $flags );
 		return $flags;
+	}
+
+	/**
+	 * Shows admin notices for an upgrade that cleared a legacy schedule and for a
+	 * missing Action Scheduler dependency.
+	 *
+	 * @return void
+	 */
+	public function render_admin_notices() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$settings_url = admin_url( 'admin.php?import=lsx-wetu-importer&tab=settings' );
+
+		if ( get_option( self::UPGRADE_NOTICE_OPTION, false ) ) {
+			printf(
+				'<div class="notice notice-warning"><p>%1$s <a href="%2$s">%3$s</a></p></div>',
+				esc_html__( 'The previous automatic WETU sync schedule was cleared during the upgrade. Configure Enable Sync and Sync Tags in the WETU Content Importer settings to turn it back on.', 'lsx-wetu-importer' ),
+				esc_url( $settings_url ),
+				esc_html__( 'Open WETU settings', 'lsx-wetu-importer' )
+			);
+		}
+
+		if ( WETU_Sync_Rules::is_enabled( $this->get_options() ) && ! function_exists( 'as_enqueue_async_action' ) ) {
+			printf(
+				'<div class="notice notice-error"><p>%1$s <a href="%2$s">%3$s</a></p></div>',
+				esc_html__( 'Automatic WETU sync is enabled but Action Scheduler is not available, so the sync cannot run.', 'lsx-wetu-importer' ),
+				esc_url( $settings_url ),
+				esc_html__( 'Open WETU settings', 'lsx-wetu-importer' )
+			);
+		}
+	}
+
+	/**
+	 * Takes a simple option-based lock.
+	 *
+	 * @param string $option  Option name.
+	 * @param int    $timeout Seconds after which a lock is treated as abandoned.
+	 * @return bool True when the lock was taken.
+	 */
+	protected function acquire_sync_lock( $option, $timeout ) {
+		if ( add_option( $option, time(), '', false ) ) {
+			return true;
+		}
+
+		$locked_at = (int) get_option( $option, 0 );
+		if ( 0 < $locked_at && ( time() - $locked_at ) < $timeout ) {
+			return false;
+		}
+
+		delete_option( $option );
+		return add_option( $option, time(), '', false );
+	}
+
+	/**
+	 * Releases an option-based lock.
+	 *
+	 * @param string $option Option name.
+	 * @return void
+	 */
+	protected function release_sync_lock( $option ) {
+		delete_option( $option );
 	}
 
 	/**

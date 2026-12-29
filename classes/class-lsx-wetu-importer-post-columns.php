@@ -9,6 +9,10 @@
  * @copyright 2019 LightSpeed
  **/
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
  * The Post Columns code for the Importer Plugin
  */
@@ -31,6 +35,7 @@ class LSX_WETU_Importer_Post_Columns {
 	public function __construct() {
 		add_filter( 'manage_tour_posts_columns', array( $this, 'register_tour_columns' ) );
 		add_action( 'manage_tour_posts_custom_column', array( $this, 'output_tour_ref_column' ), 10, 2 );
+		add_filter( 'manage_edit-tour_sortable_columns', array( $this, 'register_sortable_columns' ) );
 
 		add_action( 'pre_get_posts', array( $this, 'tour_search_by_wetu_ref' ) );
 	}
@@ -85,7 +90,7 @@ class LSX_WETU_Importer_Post_Columns {
 	 */
 	public function output_tour_ref_column( $column, $post_id ) {
 		if ( 'wetu_ref' === $column ) {
-			echo esc_attr( get_post_meta( $post_id, 'lsx_wetu_ref', true ) );
+			echo esc_html( (string) get_post_meta( $post_id, 'lsx_wetu_ref', true ) );
 		}
 	}
 
@@ -96,7 +101,7 @@ class LSX_WETU_Importer_Post_Columns {
 	 * @return array
 	 */
 	public function register_sortable_columns( $columns = array() ) {
-		$columns['wetu_ref'] = 'price_per_month';
+		$columns['wetu_ref'] = 'lsx_wetu_ref';
 		return $columns;
 	}
 
@@ -121,6 +126,11 @@ class LSX_WETU_Importer_Post_Columns {
 
 		if ( 'tour' !== $query->get( 'post_type' ) ) {
 			return;
+		}
+
+		if ( 'lsx_wetu_ref' === $query->get( 'orderby' ) ) {
+			$query->set( 'meta_key', 'lsx_wetu_ref' ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Sorting the Ref column.
+			$query->set( 'orderby', 'meta_value' );
 		}
 
 		$term = $query->get( 's' );

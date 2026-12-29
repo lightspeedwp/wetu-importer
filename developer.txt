@@ -1,7 +1,26 @@
 === Wetu Content Importer - Developer Functions ===
 
 ==== Filters ====
-
 apply_filters( 'lsx_wetu_importer_price_meta_key', 'price' );
 apply_filters( 'lsx_wetu_importer_included_meta_key', 'included' );
 apply_filters( 'lsx_wetu_importer_not_included_meta_key', 'not_included' );
+
+lsx_wetu_language ( $url ) — filter the WETU request URL (applied in process_ajax_import() and WETU_Automation::get_itinerary()).
+lsx_wetu_importer_accommodation_type_term ( $category ) — remap the accommodation-type term.
+lsx_wetu_itinerary_complete ( $tour_id ) — action fired after a tour's itinerary import completes.
+lsx_wetu_start_end_args ( $args, $data ) — change the start/end point calculation.
+lsx_wetu_departs_from_id ( $departs_from, $data, $importer ) / lsx_wetu_ends_in_id ( $ends_in, $data, $importer ) — change the departs-from / ends-in destination IDs.
+lsx_wetu_importer_disable_tour_price_filter ( false ) — change whether price characters are stripped.
+lsx_wetu_importer_tour_travel_styles ( $data['tags'], $id, $importer ) — change the tour travel-style tags.
+lsx_wetu_tour_refresh_url ( $url ) — change the WETU tour list refresh URL.
+lsx_wetu_importer_settings_before ( ) — action fired in Settings Page before the General section (WETU_Sync_Status::render_panel() uses it).
+lsx_wetu_importer_search_form ( $importer ) — action fired inside the importer search form.
+wetu_automation_tour_flags ( $flags ) / wetu_automation_destination_flags ( $flags ) / wetu_automation_accommodation_flags ( $flags ) — customise fields synced by WETU_Automation.
+lsx_wetu_sync_plan ( $plan, $wetu_tours ) — change what the main sync queues (keys: sync, create, draft, untagged).
+lsx_wetu_sync_missing_images ( $missing, $item_id ) — change which images the background image job fills in.
+
+==== Hooks ====
+lsx_wetu_master_sync — WP-Cron hook of the main automatic sync (WETU_Automation::run_main_actions).
+lsx_wetu_sync_tour / lsx_wetu_sync_new_tour / lsx_wetu_sync_que / lsx_wetu_sync_pin / lsx_wetu_sync_images — Action Scheduler jobs in group lsx_wetu_sync.
+lsx_wetu_fill_placeholder_title — Action Scheduler job in group lsx_wetu_titles (WETU_Placeholder_Titles::run).
+admin_post_lsx_wetu_retry_sync — admin-post handler for Retry / Retry All (requires manage_options and nonce).

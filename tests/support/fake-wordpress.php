@@ -131,6 +131,12 @@ class WETU_Test_WPDB {
 	/** @var string */
 	public $termmeta = 'wp_termmeta';
 
+	/** @var string */
+	public $options = 'wp_options';
+
+	/** @var string */
+	public $usermeta = 'wp_usermeta';
+
 	/**
 	 * Prepared queries, by token.
 	 *
@@ -180,8 +186,30 @@ class WETU_Test_WPDB {
 			return (string) count( $this->get_posts_by_status( $args[0], $args[1] ) );
 		}
 
+		// lsx_wetu_get_post_count() for tours: DISTINCT count of tours whose lsx_wetu_id is in the known list.
+		if ( false !== strpos( $query, 'COUNT( DISTINCT p.ID )' ) && false !== strpos( $query, 'lsx_wetu_id' ) ) {
+			$status     = (string) array_shift( $args );
+			$wanted_ids = array_map(
+				static function ( $value ) {
+					return strtolower( (string) $value );
+				},
+				$args
+			);
+			$counted = array();
+			foreach ( $store['postmeta'] as $row ) {
+				if ( 'lsx_wetu_id' !== $row['meta_key'] || ! in_array( strtolower( (string) $row['meta_value'] ), $wanted_ids, true ) ) {
+					continue;
+				}
+				$post = $store['posts'][ $row['post_id'] ] ?? null;
+				if ( $post && 'tour' === $post['post_type'] && ( $post['post_status'] ?? 'publish' ) === $status ) {
+					$counted[ $post['ID'] ] = true;
+				}
+			}
+			return (string) count( $counted );
+		}
+
 		// get_existing_wetu_attachment(): newest attachment of this parent with this lsx_wetu_id.
-		if ( false !== strpos( $query, 'INNER JOIN' ) && false !== strpos( $query, 'lsx_wetu_id' ) ) {
+		if ( false !== strpos( $query, 'INNER JOIN' ) && false !== strpos( $query, 'lsx_wetu_id' ) && false !== strpos( $query, "post_type = 'attachment'" ) ) {
 			list( $parent_id, $fragment ) = $args;
 			$found                       = null;
 			foreach ( $store['postmeta'] as $row ) {
@@ -194,22 +222,33 @@ class WETU_Test_WPDB {
 			return null === $found ? null : (string) $found;
 		}
 
-		// is_image_being_used(): post meta.
-		if ( false !== strpos( $query, '`' . $this->postmeta . '`' ) && false !== strpos( $query, 'COUNT(*)' ) ) {
-			list( $image_id, $post_id, $ignore_key, $value, $like_a, $like_b ) = $args;
+		// is_image_being_used(): post meta (old COUNT(*) shape and newer SELECT 1/LIMIT 1 shape).
+		if ( false !== strpos( $query, '`' . $this->postmeta . '`' ) && ( false !== strpos( $query, 'COUNT(*)' ) || false !== strpos( $query, 'SELECT 1' ) ) ) {
+			if ( false !== strpos( $query, 'AND NOT (' ) ) {
+				// Newer shape: excludes this attachment's rows and one ignored meta key on the synced post.
+				list( $image_id, $post_id, $ignore_key, $value, $like_a, $like_b ) = $args;
+			} else {
+				// Original shape: excludes only this attachment's rows.
+				list( $image_id, $value, $like_a, $like_b ) = $args;
+				$post_id    = 0;
+				$ignore_key = '';
+			}
 			$count = 0;
 			foreach ( $store['postmeta'] as $row ) {
 				if ( (int) $image_id === $row['post_id'] ) {
 					continue;
 				}
-				if ( (int) $post_id === $row['post_id'] && (string) $ignore_key === $row['meta_key'] ) {
+				if ( '' !== (string) $ignore_key && (int) $post_id === $row['post_id'] && (string) $ignore_key === $row['meta_key'] ) {
 					continue;
 				}
 				if ( $value === $row['meta_value'] || wetu_test_like( $row['meta_value'], $like_a ) || wetu_test_like( $row['meta_value'], $like_b ) ) {
 					$count++;
+					if ( false !== strpos( $query, 'LIMIT 1' ) ) {
+						return '1';
+					}
 				}
 			}
-			return (string) $count;
+			return false !== strpos( $query, 'LIMIT 1' ) ? null : (string) $count;
 		}
 
 		// is_image_being_used(): term meta.
@@ -233,9 +272,17 @@ class WETU_Test_WPDB {
 				}
 				if ( 1 === preg_match( '/' . $args[0] . '/i', $post['post_content'] ) ) {
 					$count++;
+					if ( false !== strpos( $query, 'LIMIT 1' ) ) {
+						return '1';
+					}
 				}
 			}
-			return (string) $count;
+			return false !== strpos( $query, 'LIMIT 1' ) ? null : (string) $count;
+		}
+
+		// is_image_being_used(): options / usermeta (no fake table) — nothing matches.
+		if ( false !== strpos( $query, '`wp_options`' ) || false !== strpos( $query, 'usermeta' ) ) {
+			return false !== strpos( $query, 'LIMIT 1' ) ? null : '0';
 		}
 
 		throw new RuntimeException( 'The fake $wpdb does not understand this query: ' . $query );
@@ -564,6 +611,12 @@ if ( ! function_exists( 'get_transient' ) ) {
 		return get_option( '_transient_' . $transient, false );
 	}
 }
+if ( ! function_exists( 'delete_transient' ) ) {
+	function delete_transient( $transient ) {
+		delete_option( '_transient_' . $transient );
+		return true;
+	}
+}
 
 /*
  * Output, translation and form helpers, for the importer screens. Translations
@@ -577,6 +630,11 @@ if ( ! function_exists( 'esc_html' ) ) {
 if ( ! function_exists( 'esc_attr' ) ) {
 	function esc_attr( $text ) {
 		return esc_html( $text );
+	}
+}
+if ( ! function_exists( 'esc_url' ) ) {
+	function esc_url( $url ) {
+		return esc_html( $url );
 	}
 }
 if ( ! function_exists( '__' ) ) {
@@ -660,5 +718,20 @@ if ( ! function_exists( 'wp_verify_nonce' ) ) {
 if ( ! function_exists( 'sanitize_text_field' ) ) {
 	function sanitize_text_field( $text ) {
 		return trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $text ) ) );
+	}
+}
+if ( ! function_exists( 'wp_unslash' ) ) {
+	function wp_unslash( $value ) {
+		return is_array( $value ) ? array_map( 'wp_unslash', $value ) : stripslashes( (string) $value );
+	}
+}
+if ( ! function_exists( 'current_user_can' ) ) {
+	function current_user_can( $capability = '', ...$args ) {
+		return array_key_exists( 'wetu_test_current_user_can', $GLOBALS ) ? (bool) $GLOBALS['wetu_test_current_user_can'] : true;
+	}
+}
+if ( ! function_exists( 'get_current_user_id' ) ) {
+	function get_current_user_id() {
+		return isset( $GLOBALS['wetu_test_user_id'] ) ? (int) $GLOBALS['wetu_test_user_id'] : 0;
 	}
 }

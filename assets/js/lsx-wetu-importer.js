@@ -53,9 +53,7 @@ var WETU_IMPORTER = {
 			jQuery('.subsubsub li a.current').removeClass('current');
 			jQuery('.subsubsub li.searchform a').addClass('current');
 
-			console.log( WETU_IMPORTER.data_table );
 			if ( false !== WETU_IMPORTER.data_table ) {
-				console.log('preserve_import3');
 				var preserve_import = jQuery('#import-list .wp-list-table').html();
 				WETU_IMPORTER.data_table.destroy();
 				jQuery('#import-list .wp-list-table').html(preserve_import);
@@ -99,6 +97,8 @@ var WETU_IMPORTER = {
 				}).done(function(){
 					WETU_IMPORTER.data_table = jQuery('#posts-filter .wp-list-table').DataTable({
 						searching: false,
+						deferRender: true,
+						pageLength: 25,
 						dom: '<"top"ip<"clear">>rt<"bottom"lp<"clear">>',
 						order: order,
 						columnDefs: [
@@ -152,18 +152,12 @@ var WETU_IMPORTER = {
 			jQuery('#posts-filter tbody tr input:checked').each(function(){
 		        jQuery('#import-list tbody').append(jQuery(this).parent().parent());
 			});
-
-			jQuery('#import-list tbody tr input:checked').each(function(){
-				//jQuery(this).parent().parent().fadeIn('fast');
-			});
 		});
 	},
 
 	importRow: function(args,row) {
 		var $this = this;
 		var $row = row;
-
-		console.log(args);
 
         $row.find('td.post-title strong').css('color','#555');
 
@@ -184,7 +178,6 @@ var WETU_IMPORTER = {
                 function(here){
                     jQuery(this).fadeOut('fast').remove();
 				});
-				console.log('done');
 
         } )
         .fail( function( reason ) {
@@ -257,7 +250,6 @@ var WETU_IMPORTER = {
 		jQuery('#import-list input[type="submit"]').on('click',function(event){
 
 			event.preventDefault();
-			counter = 0;
 			var false_click = true;
 
 			jQuery('#import-list tr input:checked:not(.queued)').each(function(){
@@ -280,10 +272,13 @@ var WETU_IMPORTER = {
     },
     watchTourUpdate: function() {
         jQuery('.wetu-status.tour-wetu-status h3 a').on('click',function(event){
-			event.preventDefault();
-			jQuery('.wetu-status.tour-wetu-status').find('form').submit();
+			var $form = jQuery('.wetu-status.tour-wetu-status').find('form');
+			if ( $form.length ) {
+				event.preventDefault();
+				$form.submit();
+			}
         });
-	},
+	}
 }
 jQuery(document).ready( function() {
 	WETU_IMPORTER.init();

@@ -4,7 +4,7 @@
  *
  * @package   lsx_wetu_importer
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0+
  * @link
  * @copyright 2019 LightSpeed
  **/
@@ -38,42 +38,48 @@ function lsx_wetu_get_options() {
  *
  * @param string $post_type
  * @param string $post_status
- * @return void
+ * @return int|string
  */
 function lsx_wetu_get_post_count( $post_type = '', $post_status = '' ) {
 	global $wpdb;
 	$count = '0';
 	if ( '' !== $post_type && '' !== $post_status ) {
+		if ( 'tour' === $post_type ) {
+			$wetu_tours = get_transient( 'lsx_ti_tours' );
+			if ( false === $wetu_tours || ! is_array( $wetu_tours ) ) {
+				return 0;
+			}
+
+			$tour_wetu_ids = array();
+			foreach ( $wetu_tours as $wetu_tour ) {
+				if ( is_array( $wetu_tour ) && isset( $wetu_tour['identifier'] ) ) {
+					$tour_wetu_ids[] = strtolower( (string) $wetu_tour['identifier'] );
+				}
+			}
+			$tour_wetu_ids = array_values( array_unique( array_filter( $tour_wetu_ids ) ) );
+			if ( empty( $tour_wetu_ids ) ) {
+				return 0;
+			}
+
+			$placeholders = implode( ',', array_fill( 0, count( $tour_wetu_ids ), '%s' ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Bounded count, one query.
+			$result = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT( DISTINCT p.ID )
+					FROM {$wpdb->posts} p
+					INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = 'lsx_wetu_id'
+					WHERE p.post_type = 'tour'
+					AND p.post_status = %s
+					AND LOWER( m.meta_value ) IN ( {$placeholders} )",
+					array_merge( array( trim( $post_status ) ), $tour_wetu_ids )
+				)
+			);
+			return false !== $result && '' !== $result ? (int) $result : 0;
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$result = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(`ID`) FROM {$wpdb->posts} WHERE `post_status` = %s AND `post_type` = %s", trim( $post_status ), $post_type ) );
 		if ( false !== $result && '' !== $result ) {
-			if ( 'tour' === $post_type ) {
-				$wetu_tours = get_transient( 'lsx_ti_tours' );
-				if ( false !== $wetu_tours ) {
-
-					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-					$results = $wpdb->get_results( $wpdb->prepare( "SELECT `ID` FROM {$wpdb->posts} WHERE `post_status` = %s AND `post_type` = %s", trim( $post_status ), $post_type ) );
-					$result_count = 0;
-					$tour_wetu_ids = array();
-					foreach ( $wetu_tours as $wetu_tour ) {
-						$tour_wetu_ids[] = $wetu_tour['identifier'];
-					}
-
-					if ( ! empty( $results ) ) {
-						foreach ( $results as $tour ) {
-							$current_wetu_id = strtolower( get_post_meta( $tour->ID, 'lsx_wetu_id', true ) );
-
-							// Check if the current Wetu ID is in the list of Wetu tour IDs.
-							if ( in_array( $current_wetu_id, $tour_wetu_ids ) ) {
-								$result_count++;
-							}
-						}
-					}
-					$result = $result_count;
-				} else {
-					$result = 0;
-				}
-			}
 			$count = $result;
 		}
 	}
@@ -84,13 +90,39 @@ function lsx_wetu_get_post_count( $post_type = '', $post_status = '' ) {
  * Returns the wetu queue count.
  *
  * @param string $post_type
- * @return void
+ * @return int|string
  */
 function lsx_wetu_get_queue_count( $post_type = '' ) {
-	$count = '0';
 	$queued_imports = get_option( 'lsx_wetu_importer_que', array() );
-	if ( isset( $queued_imports[ $post_type ] ) ) {
-		$count = count( $queued_imports[ $post_type ] );
+	if ( ! is_array( $queued_imports ) ) {
+		return 0;
+	}
+
+	if ( '' === $post_type ) {
+		if ( isset( $queued_imports[0] ) ) {
+			return count( $queued_imports );
+		}
+		$total = 0;
+		foreach ( $queued_imports as $items ) {
+			$total += is_array( $items ) ? count( $items ) : 0;
+		}
+		return $total;
+	}
+
+	// Queue keyed by post type (e.g. array( 'accommodation' => array(...) )).
+	if ( array_key_exists( $post_type, $queued_imports ) && is_array( $queued_imports[ $post_type ] ) ) {
+		return count( $queued_imports[ $post_type ] );
+	}
+
+	// Flat list of post IDs.
+	$count = 0;
+	foreach ( $queued_imports as $post_id ) {
+		if ( is_array( $post_id ) ) {
+			continue;
+		}
+		if ( get_post_type( (int) $post_id ) === $post_type ) {
+			$count++;
+		}
 	}
 	return $count;
 }
@@ -99,7 +131,7 @@ function lsx_wetu_get_queue_count( $post_type = '' ) {
  * Returns the wetu tour count.
  *
  * @param string $post_type
- * @return void
+ * @return int|string
  */
 function lsx_wetu_get_tour_count( $post_type = '' ) {
 	$count = '0';

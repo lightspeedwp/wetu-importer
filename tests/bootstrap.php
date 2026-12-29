@@ -77,6 +77,35 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 
 		/** @var int|false */
 		public $banner_image = false;
+
+		/**
+		 * Takes a short option-based lock.
+		 *
+		 * @param string $name    Option name.
+		 * @param int    $timeout Seconds after which a lock is treated as abandoned.
+		 * @return bool
+		 */
+		protected function acquire_import_lock( $name, $timeout = 30 ) {
+			if ( add_option( $name, time(), '', false ) ) {
+				return true;
+			}
+			$locked_at = (int) get_option( $name, 0 );
+			if ( 0 < $locked_at && ( time() - $locked_at ) < $timeout ) {
+				return false;
+			}
+			delete_option( $name );
+			return add_option( $name, time(), '', false );
+		}
+
+		/**
+		 * Releases an option-based lock.
+		 *
+		 * @param string $name Option name.
+		 * @return void
+		 */
+		protected function release_import_lock( $name ) {
+			delete_option( $name );
+		}
 	}
 }
 

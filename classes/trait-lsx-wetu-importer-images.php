@@ -21,25 +21,45 @@ if ( ! defined( 'ABSPATH' ) ) {
 trait LSX_WETU_Importer_Images {
 
 	/**
+	 * Per-request cache for is_image_being_used_excluding() results.
+	 *
+	 * @var array<string, bool>
+	 */
+	protected $image_usage_cache = array();
+
+	/**
 	 * Checks whether an image is still used anywhere on the site, so it is safe to delete.
 	 *
 	 * Looks for the attachment ID in:
 	 * - post meta on any post, as a plain value (featured images, image fields) or inside a
 	 *   serialized array (galleries, room "units", banners);
 	 * - term meta, as a plain value or inside a serialized array;
-	 * - post content, as a block or classic-editor image.
+	 * - post content, as a block or classic-editor image;
+	 * - options and user meta, as a plain value or inside a serialized array.
 	 *
 	 * The attachment's own meta is ignored. Pass $ignore_meta_key to also ignore one meta key on
 	 * $post_id, for the meta a sync has just replaced (for example "gallery" or "units").
 	 *
 	 * A false match only keeps an image that could have been deleted, so the checks lean towards "in use".
 	 *
+	 * @param int|string $image_id The attachment ID.
+	 * @param int|string $post_id  The post being synced.
+	 * @param string     $ignore_meta_key A meta key on $post_id to leave out of the check.
+	 * @return bool True when the image is referenced somewhere.
+	 */
+	public function is_image_being_used( $image_id = '', $post_id = '', $ignore_meta_key = '' ) {
+		return $this->is_image_being_used_excluding( $image_id, $post_id, $ignore_meta_key );
+	}
+
+	/**
+	 * Same as is_image_being_used(), ignoring one meta key on $post_id.
+	 *
 	 * @param int|string $image_id        The attachment ID.
 	 * @param int|string $post_id         The post being synced.
 	 * @param string     $ignore_meta_key A meta key on $post_id to leave out of the check.
 	 * @return bool True when the image is referenced somewhere.
 	 */
-	public function is_image_being_used( $image_id = '', $post_id = '', $ignore_meta_key = '' ) {
+	public function is_image_being_used_excluding( $image_id = '', $post_id = '', $ignore_meta_key = '' ) {
 		global $wpdb;
 
 		$image_id = (int) $image_id;
@@ -47,17 +67,24 @@ trait LSX_WETU_Importer_Images {
 			return false;
 		}
 
+		$cache_key = $image_id . '|' . (int) $post_id . '|' . (string) $ignore_meta_key;
+		if ( isset( $this->image_usage_cache[ $cache_key ] ) ) {
+			return $this->image_usage_cache[ $cache_key ];
+		}
+
 		$value      = (string) $image_id;
 		$int_match  = '%' . $wpdb->esc_like( 'i:' . $image_id . ';' ) . '%';
 		$text_match = '%' . $wpdb->esc_like( '"' . $image_id . '"' ) . '%';
+		$in_use     = false;
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$post_meta = (int) $wpdb->get_var(
+		$post_meta = $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM `{$wpdb->postmeta}`
+				"SELECT 1 FROM `{$wpdb->postmeta}`
 				WHERE `post_id` != %d
 				AND NOT ( `post_id` = %d AND `meta_key` = %s )
-				AND ( `meta_value` = %s OR `meta_value` LIKE %s OR `meta_value` LIKE %s )",
+				AND ( `meta_value` = %s OR `meta_value` LIKE %s OR `meta_value` LIKE %s )
+				LIMIT 1",
 				$image_id,
 				(int) $post_id,
 				(string) $ignore_meta_key,
@@ -67,37 +94,78 @@ trait LSX_WETU_Importer_Images {
 			)
 		);
 
-		if ( 0 < $post_meta ) {
-			return true;
+		if ( ! empty( $post_meta ) ) {
+			$in_use = true;
 		}
 
-		$term_meta = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(*) FROM `{$wpdb->termmeta}`
-				WHERE `meta_value` = %s OR `meta_value` LIKE %s OR `meta_value` LIKE %s",
-				$value,
-				$int_match,
-				$text_match
-			)
-		);
-
-		if ( 0 < $term_meta ) {
-			return true;
+		if ( ! $in_use ) {
+			$term_meta = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT 1 FROM `{$wpdb->termmeta}`
+					WHERE `meta_value` = %s OR `meta_value` LIKE %s OR `meta_value` LIKE %s
+					LIMIT 1",
+					$value,
+					$int_match,
+					$text_match
+				)
+			);
+			if ( ! empty( $term_meta ) ) {
+				$in_use = true;
+			}
 		}
 
-		// Block images ("id":123, with any JSON whitespace) and classic-editor images (wp-image-123).
-		// Any non-digit may follow the ID, so either quote style and any whitespace match, but 1234 does not.
-		$content = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(*) FROM `{$wpdb->posts}`
-				WHERE `post_type` != 'revision'
-				AND `post_content` REGEXP %s",
-				'(wp-image-|"id"[[:space:]]*:[[:space:]]*)' . $image_id . '([^0-9]|$)'
-			)
-		);
+		if ( ! $in_use ) {
+			// Block images ("id":123, with any JSON whitespace) and classic-editor images (wp-image-123).
+			// Any non-digit may follow the ID, so either quote style and any whitespace match, but 1234 does not.
+			$content = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT 1 FROM `{$wpdb->posts}`
+					WHERE `post_type` != 'revision'
+					AND `post_content` REGEXP %s
+					LIMIT 1",
+					'(wp-image-|"id"[[:space:]]*:[[:space:]]*)' . $image_id . '([^0-9]|$)'
+				)
+			);
+			if ( ! empty( $content ) ) {
+				$in_use = true;
+			}
+		}
+
+		if ( ! $in_use ) {
+			$option_value = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT 1 FROM `{$wpdb->options}`
+					WHERE `option_value` = %s OR `option_value` LIKE %s OR `option_value` LIKE %s
+					LIMIT 1",
+					$value,
+					$int_match,
+					$text_match
+				)
+			);
+			if ( ! empty( $option_value ) ) {
+				$in_use = true;
+			}
+		}
+
+		if ( ! $in_use ) {
+			$user_meta = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT 1 FROM `{$wpdb->usermeta}`
+					WHERE `meta_value` = %s OR `meta_value` LIKE %s OR `meta_value` LIKE %s
+					LIMIT 1",
+					$value,
+					$int_match,
+					$text_match
+				)
+			);
+			if ( ! empty( $user_meta ) ) {
+				$in_use = true;
+			}
+		}
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
-		return 0 < $content;
+		$this->image_usage_cache[ $cache_key ] = $in_use;
+		return $in_use;
 	}
 
 	/**
@@ -140,6 +208,10 @@ trait LSX_WETU_Importer_Images {
 	protected function save_temp_image( $url, $contents ) {
 		global $wp_filesystem;
 
+		if ( ! is_object( $wp_filesystem ) ) {
+			return new WP_Error( 'wetu_temp_file', 'The WordPress filesystem is not available.' );
+		}
+
 		$tmp = wp_tempnam( $url );
 		if ( ! $tmp ) {
 			return new WP_Error( 'wetu_temp_file', 'Could not create a temporary file for the image.' );
@@ -156,22 +228,13 @@ trait LSX_WETU_Importer_Images {
 	/**
 	 * Attaches 1 image
 	 *
-	 * @param array|false $v              The WETU image data.
-	 * @param int         $parent_id      The post to attach the image to.
-	 * @param array|false $image_sizes    Scaling arguments for the WETU image URL.
-	 * @param bool        $banner         Unused, kept for compatibility.
-	 * @param bool        $reuse_existing Reuse this post's existing attachment of the same WETU image instead of downloading it again,
-	 *                                    even when "Replace Images" is on. Used for room images, which are not cleaned up on each sync.
+	 * @param array|false $v           The WETU image data.
+	 * @param int         $parent_id  The post to attach the image to.
+	 * @param array|false $image_sizes Scaling arguments for the WETU image URL.
+	 * @param bool        $banner      Unused, kept for compatibility.
 	 */
 	public function attach_image( $v = false, $parent_id = 0, $image_sizes = false, $banner = false, $reuse_existing = false ) {
 		if ( false !== $v ) {
-			if ( $reuse_existing && ! empty( $v['url_fragment'] ) ) {
-				$existing_id = $this->get_existing_wetu_attachment( $v['url_fragment'], $parent_id );
-				if ( 0 < $existing_id ) {
-					return $existing_id;
-				}
-			}
-
 			$temp_fragment = explode( '/', $v['url_fragment'] );
 			$url_filename  = $temp_fragment[ count( $temp_fragment ) - 1 ];
 			$url_filename  = str_replace( array( '.jpg', '.png', '.jpeg' ), '', $url_filename );
@@ -179,8 +242,11 @@ trait LSX_WETU_Importer_Images {
 			$title         = $url_filename;
 			$url_filename  = str_replace( ' ', '_', $url_filename );
 
-			if ( ! isset( $this->options['image_replacing'] ) && in_array( $url_filename, $this->found_attachments ) ) {
-				return array_search( $url_filename, $this->found_attachments );
+			if ( ( ! isset( $this->options['image_replacing'] ) || 'on' !== $this->options['image_replacing'] ) && in_array( $url_filename, $this->found_attachments, true ) ) {
+				$found_id = array_search( $url_filename, $this->found_attachments, true );
+				if ( false !== $found_id ) {
+					return $found_id;
+				}
 			}
 
 			$postdata = array();
@@ -199,6 +265,12 @@ trait LSX_WETU_Importer_Images {
 			}
 
 			$attach_id = null;
+			if ( true === $reuse_existing && ! empty( $v['url_fragment'] ) && ! empty( $parent_id ) ) {
+				$existing_id = $this->get_existing_wetu_attachment( $v['url_fragment'], $parent_id );
+				if ( $existing_id > 0 ) {
+					return $existing_id;
+				}
+			}
 			// Resizor - add option to setting if required.
 			$fragment  = str_replace( ' ', '%20', $v['url_fragment'] );
 			$url       = $this->get_scaling_url( $image_sizes ) . $fragment;

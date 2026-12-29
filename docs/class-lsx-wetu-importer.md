@@ -9,7 +9,7 @@
 
 - Loads plugin options/settings and the API key.
 - Registers the WordPress admin hooks that render the importer screen under **Tools → Import**.
-- Requires and wires up the other importer classes (`LSX_WETU_Importer_Welcome`, `LSX_WETU_Importer_Accommodation`, `LSX_WETU_Importer_Destination`, `LSX_WETU_Importer_Tours`, `LSX_WETU_Importer_Settings`, `WETU_Automation`, optionally `LSX_WETU_Importer_Post_Columns`), and selects which one (`$current_importer`) handles the current request based on the `tab` query var.
+- Requires and wires up the other importer classes (`LSX_WETU_Importer_Welcome`, `LSX_WETU_Importer_Accommodation`, `LSX_WETU_Importer_Destination`, `LSX_WETU_Importer_Tours`, `LSX_WETU_Importer_Settings`, `WETU_Automation`, `WETU_Sync_Rules`, `WETU_Placeholder_Titles`, optionally `LSX_WETU_Importer_Post_Columns`, `WETU_CLI` under WP-CLI and `WETU_Sync_Status` in admin), and selects which one (`$current_importer`) handles the current request based on the `tab` query var. It also uses the `LSX_WETU_Importer_Images` trait.
 - Acts as a **shared base/utility class**: the tab-specific classes (`Accommodation`, `Destination`, `Tours`) extend it directly to reuse its helper methods (`save_custom_field`, `attach_image`, `set_map_data`, `set_destination`, `set_country`, `queue_item`, etc.).
 - Proxies AJAX requests (`process_ajax_search`, `process_ajax_import`) to whichever `$current_importer` is active.
 - Handles all Wetu REST API communication for destination/country auto-creation (`wp_remote_get` calls to `https://wetu.com/API/Pins/...`), image sideloading from Wetu's `ImageHandler` CDN, and gallery/featured-image/banner-image management.
@@ -38,6 +38,8 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 | `$queued_imports` | public | no | `array`, default `array()` | Items previously queued for import, loaded from the `lsx_wetu_importer_que` option. |
 | `$import_queue` | public | no | `array`, default `array()` | Items queued during the current request, to be persisted via `save_queue()`. |
 | `$current_post` | public | no | `int\|false`, default `false` | Holds the post currently being imported (for content/excerpt checks). |
+| `$current_destinations` | public | no | `array\|false`, default `false` | Destinations found during the current import, keyed by WETU ID. |
+| `$destination_images` | public | no | `array\|false`, default `array()` | Destination and image candidates for the current tour import, keyed by tour post ID. |
 | `$post_columns` | public | no | `object\|false`, default `false` | Instance of `LSX_WETU_Importer_Post_Columns`, if the "enable tour ref column" option is on. |
 
 ## Methods
@@ -52,8 +54,8 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
   - `add_action( 'admin_enqueue_scripts', [ $this, 'admin_scripts' ], 11 )`
   - `add_action( 'admin_menu', [ $this, 'register_importer_page' ], 200 )`
   - `add_action( 'init', [ $this, 'load_class' ] )`
-  - Conditionally (if `$this->tab_slug !== 'default'`): `wp_ajax_lsx_tour_importer`, `wp_ajax_nopriv_lsx_tour_importer`, `wp_ajax_lsx_import_items`, `wp_ajax_nopriv_lsx_import_items`
-- **Side effects:** Requires 6 class files from disk; conditionally instantiates `LSX_WETU_Importer_Post_Columns` singleton.
+  - Conditionally (if `$this->tab_slug !== 'default'`): `wp_ajax_lsx_tour_importer`, `wp_ajax_lsx_import_items` (the `wp_ajax_nopriv_*` hooks were removed in 1.5.3)
+- **Side effects:** Requires 8 class files from disk unconditionally (`Welcome`, `Accommodation`, `Destination`, `Tours`, `WETU_Sync_Rules`, `Settings`, `WETU_Automation`, `WETU_Placeholder_Titles`) plus `WETU_CLI` under WP-CLI and `WETU_Sync_Status` in admin; registers `WETU_Placeholder_Titles::register()`; conditionally instantiates `LSX_WETU_Importer_Post_Columns` singleton.
 
 ### `get_instance()`
 
@@ -79,7 +81,7 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 ### `compatible_version()`
 
 - `public static function compatible_version()`
-- Returns `true`/`false` depending on whether the running PHP version is >= 5.6.
+- Returns `true`/`false` depending on whether the running PHP version is >= 8.3 (matching the plugin header).
 
 ### `compatible_version_check()`
 
@@ -90,7 +92,7 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 ### `compatible_version_notice()`
 
 - `public function compatible_version_notice()`
-- Prints the admin-notice HTML warning that the plugin requires PHP 5.6+.
+- Prints the admin-notice HTML warning that the plugin requires PHP 8.3 or higher.
 
 ### `compatible_version_check_on_activation()`
 
@@ -170,8 +172,8 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 ### `save_custom_field( $value = false, $meta_key = '', $id = 0, $decrease = false, $unique = true )`
 
 - `public function save_custom_field( $value = false, $meta_key = '', $id = 0, $decrease = false, $unique = true )`
-- Generic post-meta save helper. Optionally decrements an integer value first; if the meta key represents a Tour Operator "connection" field (checked against `tour_operator()->legacy->admin->connections`), delegates to `save_merged_field()` to merge/append rather than overwrite; otherwise does a normal `update_post_meta()` or `add_post_meta()` depending on `$unique`.
-- **Side effects:** `get_post_meta()`, `update_post_meta()`, or `add_post_meta()` writes; calls the global `tour_operator()` function from the Tour Operator plugin.
+- Generic post-meta save helper. Optionally decrements an integer value first; if the meta key represents a Tour Operator "connection" field (checked against `get_post_connections()`, which reads `tour_operator()->legacy->connections` first and falls back to `tour_operator()->legacy->admin->connections`), delegates to `save_merged_field()` to merge/append rather than overwrite; otherwise does a normal `update_post_meta()` or `add_post_meta()` depending on `$unique`.
+- **Side effects:** `get_post_meta()`, `update_post_meta()`, or `add_post_meta()` writes; calls the global `tour_operator()` function from the Tour Operator plugin through `get_post_connections()`.
 
 ### `save_merged_field( $value, $meta_key, $id, $prev )`
 
@@ -182,8 +184,13 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 ### `set_term( $id = false, $name = false, $taxonomy = false, $parent = false )`
 
 - `public function set_term( $id = false, $name = false, $taxonomy = false, $parent = false )`
-- Finds or creates a single taxonomy term (optionally under a parent term) and attaches it to post `$id` via `wp_set_object_terms()`.
-- **Side effects:** `term_exists()`, `wp_insert_term()`, `wp_set_object_terms()`; echoes an error message if term creation fails.
+- Finds or creates a single taxonomy term (optionally under a parent term) and attaches it to post `$id` via `wp_set_object_terms()`. If `wp_insert_term()` returns a `WP_Error`, it logs the message and returns `0` instead of indexing the `WP_Error` as an array.
+- **Side effects:** `term_exists()`, `wp_insert_term()`, `wp_set_object_terms()`; logs an error via `error_log()` if term creation fails.
+
+### `get_post_connections()`
+
+- `public function get_post_connections()`
+- Returns Tour Operator's post-connection meta key list: `tour_operator()->legacy->connections` when it is an array, otherwise `tour_operator()->legacy->admin->connections` when available, otherwise `array()`. Used by `save_custom_field()` so imports also work outside wp-admin (WP-Cron, Action Scheduler, WP-CLI).
 
 ### `taxonomy_checkboxes( $taxonomy = false, $selected = array() )`
 
@@ -209,28 +216,30 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 - Attaches a banner image — either a unique "destination_image" (if `'unique_banner_image'` is in `$content` and available) or the second image in the content images array — and stores it in the `image_group` post-meta structure (CMB2 field format) used for the banner display.
 - **Side effects:** Calls `attach_image()`; `delete_post_meta()` + `add_post_meta()` for `image_group`. Sets `$this->banner_image`.
 
-### `is_image_being_used( $image_id = '', $post_id = '' )`
+### `is_image_being_used( $image_id = '', $post_id = '' )` / `is_image_being_used_excluding( $image_id = '', $post_id = '', $ignore_meta_key = '' )`
 
-- `public function is_image_being_used( $image_id = '', $post_id = '' )`
-- Checks whether an attachment is set as `_thumbnail_id` on any post other than `$post_id`, to prevent deleting an image that's still in use elsewhere (used before deleting stale gallery images during replacement).
-- **Side effects:** Direct raw SQL query against `$wpdb->postmeta` (phpcs-suppressed direct DB query).
+- `public function is_image_being_used( $image_id = '', $post_id = '' )` — original 2-argument public signature, delegates to the excluding variant with an empty ignored meta key.
+- `public function is_image_being_used_excluding( $image_id = '', $post_id = '', $ignore_meta_key = '' )` (defined in the `LSX_WETU_Importer_Images` trait, `classes/trait-lsx-wetu-importer-images.php`)
+- Checks whether an attachment ID is still referenced anywhere on the site: exact or serialized values in post meta on any post (ignoring the attachment's own meta), term meta, post content (block `"id":<id>` or classic `wp-image-<id>`), options, or user meta. Pass `$ignore_meta_key` to also ignore one meta key on `$post_id` (for example `'gallery'` or `'units'` that a sync has just replaced). Uses `SELECT 1 ... LIMIT 1` existence checks and caches results per request in `$image_usage_cache`. A false match conservatively keeps the image.
+- **Side effects:** Direct raw SQL queries against `$wpdb->postmeta`, `$wpdb->termmeta`, `$wpdb->posts`, `$wpdb->options` and `$wpdb->usermeta` (phpcs-suppressed direct DB queries).
 
 ### `create_main_gallery( $data, $id )`
 
 - `public function create_main_gallery( $data, $id )`
-- Builds the post's `gallery` meta field from the Wetu content images array. If the "image_replacing" option is enabled, first deletes the existing gallery images (and the underlying attachment posts, if not used as a thumbnail elsewhere via `is_image_being_used()`). Skips images already used as featured/banner, and respects `$this->image_limit`.
-- **Side effects:** `delete_post_meta()` (repeatedly, and for the whole `gallery` key), `wp_delete_attachment()` (permanent file deletion), calls `attach_image()` for each new image, `add_post_meta()` for the final `gallery` array.
+- Builds the post's `gallery` meta field from the Wetu content images array, resetting `$this->gallery_meta` first. If the "image_replacing" option is enabled, iterates the existing gallery by attachment ID and deletes attachments that are attachments of this post, have a WETU `lsx_wetu_id`, and are no longer used anywhere else (`is_image_being_used_excluding( $id, $post_id, 'gallery' )`), then removes the old gallery meta. Skips images already used as featured/banner, and respects `$this->image_limit`.
+- **Side effects:** `delete_post_meta()` for the whole `gallery` key, `wp_delete_attachment()` (permanent file deletion for unreferenced WETU gallery images), calls `attach_image()` for each new image, `add_post_meta()` for the final `gallery` array.
 
 ### `get_scaling_url( $args = array() )`
 
 - `public function get_scaling_url( $args = array() )`
-- Builds a Wetu `ImageHandler` URL fragment (e.g., `https://wetu.com/ImageHandler/h1024x768/`) using width/height/cropping either from `$args`, plugin options, or hardcoded defaults.
+- Builds a Wetu `ImageHandler` URL fragment (e.g., `https://wetu.com/ImageHandler/h1024x768/`) using width/height from `$args` or plugin options and the `scaling` option as the `cropping` segment (the plugin previously read a non-existent `cropping` option).
 
 ### `attach_image( $v = false, $parent_id = 0, $image_sizes = false, $banner = false )`
 
-- `public function attach_image( $v = false, $parent_id = 0, $image_sizes = false, $banner = false )`
-- Given a single Wetu image data array (`$v`), derives a clean filename/title from `url_fragment`, returns an existing attachment ID if already found (and image replacing is off), otherwise builds the scaled Wetu image URL via `get_scaling_url()` and downloads/sideloads it via `attach_external_image2()`, recording the new attachment in `$this->found_attachments` and saving its Wetu URL fragment as `lsx_wetu_id` meta.
+- `public function attach_image( $v = false, $parent_id = 0, $image_sizes = false, $banner = false )` (defined in the `LSX_WETU_Importer_Images` trait, `classes/trait-lsx-wetu-importer-images.php`)
+- Given a single Wetu image data array (`$v`), derives a clean filename/title from `url_fragment`. Returns an existing attachment ID if already found (and `image_replacing` is not `'on'`), or builds the scaled Wetu image URL via `get_scaling_url()` and downloads/sideloads it via `attach_external_image2()`, recording the new attachment in `$this->found_attachments` and saving its Wetu URL fragment as `lsx_wetu_id` meta.
 - A newly downloaded image gets a caption: the Wetu section name or, without one, the description, with HTML removed. A reused image keeps its caption.
+- Room-image reuse by `lsx_wetu_id` is handled in `LSX_WETU_Importer_Accommodation::set_room_data()` with `get_existing_wetu_attachment()` so the public `attach_image()` signature stays compatible with external subclasses.
 - **Side effects:** Calls `attach_external_image2()` (network fetch + media sideload); `add_post_meta()` for `lsx_wetu_id` on the attachment.
 
 ### `attach_external_image2( $url = null, $post_id = null, $thumb = null, $filename = null, $post_data = array() )`
@@ -238,12 +247,12 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 - `public function attach_external_image2( $url = null, $post_id = null, $thumb = null, $filename = null, $post_data = array() )`
 - Low-level media-sideload routine: downloads a remote image via `wp_remote_get()`, saves it in the site's temp folder with `save_temp_image()`, optionally renames it to a sanitized custom filename, and hands it to `media_handle_sideload()` to create the WordPress attachment with custom post data (title, parent, etc.).
 - **Side effects:** Network request (`wp_remote_get`); filesystem writes (`save_temp_image()`, `chmod()`, `move()`); creates a new attachment post via `media_handle_sideload()`; deletes the temp file (`wp_delete_file()`) on failure. Requires WP core admin includes (`file.php`, `media.php`, `image.php`) and initializes `WP_Filesystem()`.
-- Returns a `WP_Error` when the temp file can't be created or written; `attach_image()` then returns `false`, so only that image is skipped.
-- **See [Known Issues](known-issues.md)** for the unchecked `preg_match()` result.
+- Returns `false` (after logging) when the temp file can't be created or written, the image URL has no supported extension, the temp file cannot be renamed, or the sideload fails; `attach_image()` then returns `false`, so only that image is skipped.
+- Checks `WP_Filesystem()`, `preg_match()`, `$wp_filesystem->move()` and logs `media_handle_sideload()` errors (fixed in 1.5.3).
 
 ### `process_ajax_search()` / `process_ajax_import()`
 
-- AJAX handlers bound to `wp_ajax_lsx_tour_importer`/`_nopriv_` and `wp_ajax_lsx_import_items`/`_nopriv_` respectively; each delegates to `$this->current_importer->process_ajax_search()`/`process_ajax_import()` then calls `die()`.
+- AJAX handlers bound to `wp_ajax_lsx_tour_importer` and `wp_ajax_lsx_import_items` (the `wp_ajax_nopriv_*` hooks were removed in 1.5.3); each checks `current_user_can( 'import' )`, rejecting with HTTP 403 otherwise, then delegates to `$this->current_importer->process_ajax_search()`/`process_ajax_import()` and calls `die()`. The subclass handlers still call `check_ajax_referer( 'lsx_wetu_ajax_action', 'security' )` for CSRF protection.
 
 ### `format_completed_row( $response )` / `format_error( $response )`
 
@@ -275,8 +284,8 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 ### `find_current_accommodation( $post_type = 'accommodation' )`
 
 - `public function find_current_accommodation( $post_type = 'accommodation' )`
-- Runs a direct SQL join query to fetch up to 5000 published/draft posts of the given type along with their `lsx_wetu_id` meta value, returning a `wetu_id => post_id` lookup map. Used to detect whether an item from Wetu already exists locally.
-- **Side effects:** Direct raw SQL query (phpcs-suppressed) with string-interpolated post type.
+- Runs a direct SQL join query to fetch up to 5000 posts of the given type in statuses `publish`, `draft`, `pending`, `private` or `future`, ordered by published first then newest post ID, and keeps the first match per WETU ID, returning a `wetu_id => post_id` lookup map. Used to detect whether an item from Wetu already exists locally.
+- **Side effects:** Prepared direct SQL query (`$wpdb->prepare()`), allow-listing `$post_type` to `accommodation`/`destination`, memoised per request in `$current_items_cache`.
 
 ### `find_current_destinations()`
 
@@ -288,7 +297,7 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 - `public function set_destination( $day, $id, $leg_counter )`
 - Core tour-import logic for resolving/creating a destination linked to a tour "day" entry. Looks up an existing local destination by `destination_content_entity_id`; if not found, calls the Wetu Pins API (`https://wetu.com/API/Pins/{api_key}/Get?ids=...`) to fetch destination details and creates a new draft `destination` post (optionally under a country parent, resolved via `set_country()`). Attaches the destination to the tour (and vice versa) via connection meta fields, records image candidates, and queues the destination for later sync.
 - **Side effects:** Network call (`wp_remote_get`); `wp_insert_post()` (creates draft destination posts); multiple `save_custom_field()` meta writes; populates `$this->destination_images`, calls `queue_item()`.
-- **Note:** references `$this->current_destinations` / `$this->destination_images` as dynamic properties — see [Known Issues](known-issues.md).
+- **Note:** uses the `$current_destinations` / `$destination_images` properties declared on this class.
 
 ### `set_country( $country_wetu_id, $id )`
 

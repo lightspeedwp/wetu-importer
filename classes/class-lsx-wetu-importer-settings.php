@@ -4,13 +4,17 @@
  *
  * @package   lsx_wetu_importer
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0+
  * @link
  * @copyright 2019 LightSpeed
  **/
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
- * The Welcome Screen for the Importer Plugin
+ * The Settings Screen for the Importer Plugin
  */
 class LSX_WETU_Importer_Settings {
 
@@ -94,8 +98,8 @@ class LSX_WETU_Importer_Settings {
 	 */
 	public function display_page() {
 		$options = lsx_wetu_get_options();
-		foreach ( $options as $key => $value ) {
-			$value = trim( $value );
+		if ( ! is_array( $options ) ) {
+			$options = array();
 		}
 		$options = wp_parse_args( $options, $this->defaults );
 		?>
@@ -111,11 +115,7 @@ class LSX_WETU_Importer_Settings {
 								<label for="wetu_api_key"><span title="The API key can be found on your My Account page of your WETU account." id="doc-tooltip" class="dashicons dashicons-editor-help tooltip"></span> <?php esc_html_e( 'API Key', 'lsx-wetu-importer' ); ?></label>
 							</th>
 							<td>
-								<input data-toggle="tooltip" data-placement="top" title="The API key can be found on your My Account page of your WETU account." type="text" value="<?php
-								if ( isset( $options['api_key'] ) ) {
-									echo esc_attr( $options['api_key'] );
-								}
-								?>" name="api_key" />
+								<input data-toggle="tooltip" data-placement="top" title="The API key can be found on your My Account page of your WETU account." type="text" value="<?php echo esc_attr( $options['api_key'] ); ?>" name="api_key" />
 							</td>
 						</tr>
 					</tbody>
@@ -372,21 +372,18 @@ class LSX_WETU_Importer_Settings {
 								?>" name="image_limit" />
 							</td>
 						</tr>
-
 						<tr class="form-field -wrap">
 							<th scope="row">
-								<label for="image_scaling"><?php esc_html_e( 'Enable Image Scaling', 'lsx-wetu-importer' ); ?></label>
+								<label for="image_scaling"> <?php esc_html_e( 'Enable Image Scaling', 'lsx-wetu-importer' ); ?></label>
 							</th>
 							<td>
-								<input type="checkbox"
-								<?php
+								<input type="checkbox" <?php
 								if ( isset( $options['image_scaling'] ) && '' !== $options['image_scaling'] ) {
 									echo esc_attr( 'checked="checked"' );
-								}
-								?>
-								name="image_scaling" />
+								} ?> name="image_scaling" />
 							</td>
 						</tr>
+
 						<tr class="form-field -wrap">
 							<th scope="row">
 								<label for="width"> <?php esc_html_e( 'Width (px)', 'lsx-wetu-importer' ); ?></label>
@@ -561,7 +558,7 @@ class LSX_WETU_Importer_Settings {
 							</th>
 							<td>
 								<?php $removed_action = \lsx\wetu_importer\classes\WETU_Sync_Rules::sanitize_removed_action( isset( $options['sync_removed_tours'] ) ? $options['sync_removed_tours'] : '' ); ?>
-								<select name="sync_removed_tours" id="sync_removed_tours">
+								<select id="sync_removed_tours" name="sync_removed_tours">
 									<option value="draft" <?php selected( $removed_action, 'draft' ); ?>><?php esc_html_e( 'Move to draft', 'lsx-wetu-importer' ); ?></option>
 									<option value="leave" <?php selected( $removed_action, 'leave' ); ?>><?php esc_html_e( 'Leave alone', 'lsx-wetu-importer' ); ?></option>
 								</select>
@@ -613,17 +610,39 @@ class LSX_WETU_Importer_Settings {
 	 * @return void
 	 */
 	public function save_options() {
-		if ( ! isset( $_POST['lsx_wetu_importer_save_options'] ) || ! wp_verify_nonce( $_POST['lsx_wetu_importer_save_options'], 'lsx_wetu_importer_save' ) ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+		if ( ! isset( $_POST['lsx_wetu_importer_save_options'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['lsx_wetu_importer_save_options'] ) ), 'lsx_wetu_importer_save' ) ) {
+			return;
+		}
+
+		$existing      = get_option( 'lsx_wetu_importer_settings', array() );
+		$existing      = is_array( $existing ) ? $existing : array();
 		$data_to_save = array();
 		foreach ( $this->defaults as $key => $field ) {
 			if ( isset( $_POST[ $key ] ) ) {
-				$data_to_save[ $key ] = sanitize_text_field( $_POST[ $key ] );
+				$data_to_save[ $key ] = sanitize_text_field( wp_unslash( $_POST[ $key ] ) );
 			} else {
 				$data_to_save[ $key ] = '';
 			}
 		}
+
+		// A blank API key field keeps the saved key.
+		if ( '' === $data_to_save['api_key'] && isset( $existing['api_key'] ) ) {
+			$data_to_save['api_key'] = $existing['api_key'];
+		}
+
+		if ( isset( $_POST['sync_removed_tours'] ) ) {
+			$data_to_save['sync_removed_tours'] = \lsx\wetu_importer\classes\WETU_Sync_Rules::sanitize_removed_action( $data_to_save['sync_removed_tours'] );
+		}
+
 		update_option( 'lsx_wetu_importer_settings', $data_to_save );
+		delete_transient( 'lsx_ti_tours' );
+		delete_option( 'lsx_ti_tours_api_options' );
+		delete_option( 'lsx_wetu_sync_upgrade_notice' );
+
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Audit trail for settings changes; never log the API key.
+		error_log( sprintf( '[lsx-wetu-importer] Settings saved by user %d.', get_current_user_id() ) );
 	}
 }

@@ -311,7 +311,7 @@ class WETU_Sync_Rules {
 		$value = trim( $value );
 
 		if ( 1 === preg_match( '#^https?://#i', $value ) ) {
-			$path  = (string) wp_parse_url( $value, PHP_URL_PATH );
+			$path  = (string) parse_url( $value, PHP_URL_PATH );
 			$parts = array_values( array_filter( explode( '/', $path ), 'strlen' ) );
 			$value = empty( $parts ) ? '' : (string) end( $parts );
 		}
