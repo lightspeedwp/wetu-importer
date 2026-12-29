@@ -196,7 +196,7 @@ class LSX_WETU_Importer_Banner_Integration extends LSX_WETU_Importer {
 
 			foreach ( $banners['banner_image'] as $banner_image ) {
 				$image_id = $this->attach_external_image2( $this->format_wetu_url( $banner_image ), array(), $post_id );
-				if ( null !== $image_id && '' !== $image_id ) {
+				if ( is_numeric( $image_id ) && $image_id > 0 ) {
 					$new_banner_array['banner_image'][ 'cmb-field-' . $array_index ] = $image_id;
 					$array_index++;
 				}

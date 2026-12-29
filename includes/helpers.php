@@ -94,12 +94,8 @@ function lsx_wetu_get_post_count( $post_type = '', $post_status = '' ) {
 function lsx_wetu_get_queue_count( $post_type = '' ) {
 	$count = '0';
 	$queued_imports = get_option( 'lsx_wetu_importer_que', array() );
-	if ( is_array( $queued_imports ) ) {
-		if ( isset( $queued_imports[ $post_type ] ) && is_array( $queued_imports[ $post_type ] ) ) {
-			$count = count( $queued_imports[ $post_type ] );
-		} elseif ( ! empty( $queued_imports ) ) {
-			$count = count( $queued_imports );
-		}
+	if ( is_array( $queued_imports ) && isset( $queued_imports[ $post_type ] ) && is_array( $queued_imports[ $post_type ] ) ) {
+		$count = count( $queued_imports[ $post_type ] );
 	}
 	return $count;
 }

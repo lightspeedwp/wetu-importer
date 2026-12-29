@@ -624,12 +624,8 @@ class WETU_Automation {
 	 * @return void
 	 */
 	private function log_error( $message ) {
-		if ( class_exists( 'ActionScheduler_Logger' ) ) {
-			\ActionScheduler_Logger::instance()->log( 'wetu_error', $message );
-		} elseif ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( 'Wetu Content Importer: ' . $message );
-		}
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		error_log( 'Wetu Content Importer: ' . $message );
 	}
 
 	/**
