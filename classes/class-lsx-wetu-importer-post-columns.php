@@ -129,8 +129,23 @@ class LSX_WETU_Importer_Post_Columns {
 		}
 
 		if ( 'lsx_wetu_ref' === $query->get( 'orderby' ) ) {
-			$query->set( 'meta_key', 'lsx_wetu_ref' ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Sorting the Ref column.
-			$query->set( 'orderby', 'meta_value' );
+			$order = $query->get( 'order' ) ? strtoupper( (string) $query->get( 'order' ) ) : 'ASC';
+			$query->set(
+				'meta_query',
+				array(
+					'relation'             => 'OR',
+					'lsx_wetu_ref_clause'  => array(
+						'key'     => 'lsx_wetu_ref',
+						'compare' => 'EXISTS',
+						'type'    => 'CHAR',
+					),
+					'lsx_wetu_ref_missing' => array(
+						'key'     => 'lsx_wetu_ref',
+						'compare' => 'NOT EXISTS',
+					),
+				)
+			); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Sorting the Ref column.
+			$query->set( 'orderby', array( 'lsx_wetu_ref_clause' => $order ) );
 		}
 
 		$term = $query->get( 's' );

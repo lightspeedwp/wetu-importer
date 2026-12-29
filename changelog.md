@@ -4,7 +4,7 @@
 
 ### Upgrade Notes
 - Automatic sync is off after upgrading from 1.4.x/1.5.2 because **Enable Sync** and **Sync Tags** are new settings. An existing `lsx_wetu_master_sync` WP-Cron event is cleared on the first request, an admin notice is shown, and the previous hardcoded tag was `Website`. Set the Sync Tags before enabling sync.
-- **Tours No Longer in WETU** now defaults to **Leave alone**, not **Move to draft**, so enabling sync cannot unpublish existing tours unless that option is explicitly changed.
+- **Tours No Longer in WETU** defaults to **Move to draft**. Change it to **Leave alone** before enabling sync if you do not want existing tours unpublished when they are no longer in the tagged WETU list.
 - The minimum PHP version is 8.3 or higher in the plugin header, `readme.txt`, the runtime check and the messages (sites on older PHP are deactivated with a notice instead of failing on newer syntax).
 - Updating from 1.5.2 is a behaviour change: AJAX list rows are escaped, search/import AJAX actions require the `import` capability and no longer register `wp_ajax_nopriv_*`, settings saving requires `manage_options`, tour search AND/OR matching is corrected, private tours stay private, and invalid/duplicate data handling below is fixed. See **Behaviour Changes** below.
 
@@ -67,7 +67,7 @@
 - `set_term()` no longer echoes term errors into AJAX responses and returns `0` instead of indexing a `WP_Error`; image download checks `preg_match()`, `WP_Filesystem::move()` and logs sideload failures.
 
 ### Behaviour Changes
-- **Tours No Longer in WETU** defaults to **Leave alone** instead of **Move to draft**; explicit **Move to draft** still drafts published tours that are absent from the tagged WETU list.
+- **Tours No Longer in WETU** defaults to **Move to draft**; select **Leave alone** to keep published tours published when they are absent from the tagged WETU list.
 - **Upgrade notice:** when an existing master sync event is cleared because the new schedule option was absent, `lsx_wetu_sync_upgrade_notice` is set and administrators see a warning notice until settings are saved.
 - **AJAX authorization:** search/import actions require the `import` capability and `wp_ajax_nopriv_*` hooks were removed. Settings saving requires `manage_options`. Existing users without those capabilities lose those actions/links.
 - **Escaping:** AJAX list rows are now HTML-escaped; titles or WETU values containing raw HTML are displayed as text instead of markup.

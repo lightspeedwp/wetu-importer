@@ -211,7 +211,7 @@ class WETU_Automation {
 		// waiting. Tours left "queued" are synced again when it is turned on.
 		if ( 'off' === $signature && function_exists( 'as_unschedule_all_actions' ) ) {
 			foreach ( array( 'lsx_wetu_sync_tour', 'lsx_wetu_sync_new_tour', 'lsx_wetu_sync_que', 'lsx_wetu_sync_pin', 'lsx_wetu_sync_images' ) as $hook ) {
-				as_unschedule_all_actions( $hook, array(), self::GROUP );
+				as_unschedule_all_actions( $hook, null, self::GROUP );
 			}
 		}
 
@@ -717,7 +717,9 @@ class WETU_Automation {
 			}
 
 			$id = (int) $id;
-			$importer->save_queue();
+			if ( false === $importer->save_queue() ) {
+				throw new \RuntimeException( __( 'Could not save the import queue.', 'lsx-wetu-importer' ) );
+			}
 			$this->schedule_linked_items();
 
 			$modified = WETU_Sync_Rules::to_timestamp( isset( $data['last_modified'] ) ? $data['last_modified'] : '' );
@@ -1063,7 +1065,7 @@ class WETU_Automation {
 	protected function get_tour_destination_pins( $tour_id ) {
 		$pins = array();
 
-		foreach ( (array) get_post_meta( $tour_id, 'tour_to_destination', false ) as $value ) {
+		foreach ( (array) get_post_meta( $tour_id, 'destination_to_tour', false ) as $value ) {
 			foreach ( (array) $value as $destination_id ) {
 				$destination_id = absint( $destination_id );
 				$wetu_id        = $destination_id ? (string) get_post_meta( $destination_id, 'lsx_wetu_id', true ) : '';

@@ -80,7 +80,7 @@ Tours additionally cascade into creating/linking `accommodation` and `destinatio
 | `lsx_wetu_importer_que` | `save_queue()` / `remove_from_queue()` | `set_variables()`, `WETU_Automation::que_sync_action()` | The cross-type import queue. |
 | `lsx_ti_tours` (transient) | `LSX_WETU_Importer::update_options()` | `process_ajax_search()` (Tours), `lsx_wetu_get_post_count()`/`lsx_wetu_get_tour_count()` helpers | 4-hour cache of the Wetu tour/itinerary list. |
 | `lsx_ti_tours_api_options` | `update_options()` | `update_options_form()` | Which list filter (Personal/Sample) was last used to populate the transient above. |
-| `lsx_wetu_sync_schedule` | `WETU_Automation::schedule_main_action()` | `schedule_main_action()` | Last schedule signature (`off` or `schedule|hour|timezone`); deleted on deactivation. |
+| `lsx_wetu_sync_schedule` | `WETU_Automation::schedule_main_action()` | `schedule_main_action()` | Last schedule signature (`off` or `schedule\|hour\|timezone`); deleted on deactivation. |
 | `lsx_wetu_sync_last_run` | `WETU_Automation::record_run()` | `WETU_Sync_Status::render_panel()` | Last main sync time/status/message/counts. |
 | `lsx_wetu_sync_failed_new` | `WETU_Automation::tour_failed()` / `forget_failed_new_tour()` | `WETU_Sync_Status` | New WETU itineraries that failed before a tour existed, keyed by WETU ID. |
 | `lsx_wetu_sync_upgrade_notice` | `WETU_Automation::schedule_main_action()` | `WETU_Automation::render_admin_notices()` | Set when an upgrade clears a legacy master cron event. |

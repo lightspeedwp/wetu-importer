@@ -422,10 +422,10 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 			}
 
 			$row_html = '
-			<tr class="post-' . $post_id . ' type-tour" id="post-' . $post_id . '">
+			<tr class="post-' . esc_attr( (string) $post_id ) . ' type-tour" id="post-' . esc_attr( (string) $post_id ) . '">
 				<th class="check-column" scope="row">
 					<label for="cb-select-' . $id_attr . '" class="screen-reader-text">' . esc_html( (string) $row['name'] ) . '</label>
-					<input type="checkbox" data-identifier="' . $id_attr . '" value="' . $post_id . '" name="post[]" id="cb-select-' . $id_attr . '">
+					<input type="checkbox" data-identifier="' . $id_attr . '" value="' . esc_attr( (string) $post_id ) . '" name="post[]" id="cb-select-' . $id_attr . '">
 				</th>
 				<td class="column-order">
 					' . ( $row_key + 1 ) . '
@@ -552,7 +552,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 				}
 			}
 
-			if ( false !== $id && '0' !== $id ) {
+			if ( is_numeric( $id ) && 0 < (int) $id ) {
 				$post['ID'] = $id;
 				$custom_titles_enabled = isset( $this->options ) && isset( $this->options['disable_destination_title'] ) && 'on' === $this->options['disable_destination_title'];
 				if ( ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) ) && isset( $data[0]['name'] ) ) {

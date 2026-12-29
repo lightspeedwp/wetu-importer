@@ -633,6 +633,12 @@ if ( ! function_exists( 'esc_attr' ) ) {
 	}
 }
 if ( ! function_exists( 'esc_url' ) ) {
+	/**
+	 * Escapes a URL for safe output.
+	 *
+	 * @param string $url URL to escape.
+	 * @return string
+	 */
 	function esc_url( $url ) {
 		return esc_html( $url );
 	}
@@ -716,21 +722,49 @@ if ( ! function_exists( 'wp_verify_nonce' ) ) {
 	}
 }
 if ( ! function_exists( 'sanitize_text_field' ) ) {
+	/**
+	 * Sanitizes a string as a plain text field.
+	 *
+	 * @param string $text Text to sanitize.
+	 * @return string
+	 */
 	function sanitize_text_field( $text ) {
 		return trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $text ) ) );
 	}
 }
 if ( ! function_exists( 'wp_unslash' ) ) {
+	/**
+	 * Removes slashes from a string or array of strings.
+	 *
+	 * @param mixed $value Value to unslash.
+	 * @return mixed
+	 */
 	function wp_unslash( $value ) {
 		return is_array( $value ) ? array_map( 'wp_unslash', $value ) : stripslashes( (string) $value );
 	}
 }
 if ( ! function_exists( 'current_user_can' ) ) {
+	/**
+	 * Stand-in for current_user_can() controlled by a test global.
+	 *
+	 * Uses $GLOBALS['wetu_test_current_user_can'] when set; defaults to true.
+	 *
+	 * @param string $capability Capability name.
+	 * @param mixed  ...$args    Optional extra arguments.
+	 * @return bool
+	 */
 	function current_user_can( $capability = '', ...$args ) {
 		return array_key_exists( 'wetu_test_current_user_can', $GLOBALS ) ? (bool) $GLOBALS['wetu_test_current_user_can'] : true;
 	}
 }
 if ( ! function_exists( 'get_current_user_id' ) ) {
+	/**
+	 * Stand-in for get_current_user_id() controlled by a test global.
+	 *
+	 * Uses $GLOBALS['wetu_test_user_id'] when set; defaults to 0.
+	 *
+	 * @return int
+	 */
 	function get_current_user_id() {
 		return isset( $GLOBALS['wetu_test_user_id'] ) ? (int) $GLOBALS['wetu_test_user_id'] : 0;
 	}

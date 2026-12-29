@@ -491,8 +491,11 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 			if ( ! is_wp_error( $jdata ) && ! empty( $jdata ) && isset( $jdata['response'] ) && isset( $jdata['response']['code'] ) && 200 === $jdata['response']['code'] ) {
 				$jdata  = json_decode( $jdata['body'], true );
 				$return = $this->import_row( $jdata, $wetu_id, $post_id, $team_members, $content );
-				$this->format_completed_row( $return );
-				$this->save_queue();
+				if ( false === $this->save_queue() ) {
+					$this->format_error( __( 'The tour was imported, but the import queue could not be saved. Please try again.', 'lsx-wetu-importer' ) );
+				} else {
+					$this->format_completed_row( $return );
+				}
 				$this->attach_destination_images( $content );
 				$this->clean_attached_destinations( $return );
 			} else {
@@ -545,7 +548,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 		}
 
 		// Create or update the post.
-		if ( false !== $id && '0' !== $id ) {
+		if ( is_numeric( $id ) && 0 < (int) $id ) {
 			$post['ID']          = $id;
 			$post['post_status'] = lsx_wetu_get_synced_post_status( $id );
 			$custom_titles_enabled = isset( $this->options ) && isset( $this->options['disable_tour_title'] ) && 'on' === $this->options['disable_tour_title'];

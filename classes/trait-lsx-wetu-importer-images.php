@@ -228,10 +228,11 @@ trait LSX_WETU_Importer_Images {
 	/**
 	 * Attaches 1 image
 	 *
-	 * @param array|false $v           The WETU image data.
-	 * @param int         $parent_id  The post to attach the image to.
-	 * @param array|false $image_sizes Scaling arguments for the WETU image URL.
-	 * @param bool        $banner      Unused, kept for compatibility.
+	 * @param array|false $v              The WETU image data.
+	 * @param int         $parent_id      The post to attach the image to.
+	 * @param array|false $image_sizes    Scaling arguments for the WETU image URL.
+	 * @param bool        $banner         Unused, kept for compatibility.
+	 * @param bool        $reuse_existing Whether to reuse an existing attachment with the same WETU URL fragment before downloading.
 	 */
 	public function attach_image( $v = false, $parent_id = 0, $image_sizes = false, $banner = false, $reuse_existing = false ) {
 		if ( false !== $v ) {
@@ -241,6 +242,13 @@ trait LSX_WETU_Importer_Images {
 			$url_filename  = trim( $url_filename );
 			$title         = $url_filename;
 			$url_filename  = str_replace( ' ', '_', $url_filename );
+
+			if ( true === $reuse_existing && ! empty( $v['url_fragment'] ) && ! empty( $parent_id ) ) {
+				$existing_id = $this->get_existing_wetu_attachment( $v['url_fragment'], $parent_id );
+				if ( $existing_id > 0 ) {
+					return $existing_id;
+				}
+			}
 
 			if ( ( ! isset( $this->options['image_replacing'] ) || 'on' !== $this->options['image_replacing'] ) && in_array( $url_filename, $this->found_attachments, true ) ) {
 				$found_id = array_search( $url_filename, $this->found_attachments, true );
@@ -265,12 +273,6 @@ trait LSX_WETU_Importer_Images {
 			}
 
 			$attach_id = null;
-			if ( true === $reuse_existing && ! empty( $v['url_fragment'] ) && ! empty( $parent_id ) ) {
-				$existing_id = $this->get_existing_wetu_attachment( $v['url_fragment'], $parent_id );
-				if ( $existing_id > 0 ) {
-					return $existing_id;
-				}
-			}
 			// Resizor - add option to setting if required.
 			$fragment  = str_replace( ' ', '%20', $v['url_fragment'] );
 			$url       = $this->get_scaling_url( $image_sizes ) . $fragment;

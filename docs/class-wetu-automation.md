@@ -13,7 +13,7 @@ Runs the automatic WETU sync in the background with WP-Cron and [Action Schedule
 |---|---|---|
 | `MASTER_HOOK` | `lsx_wetu_master_sync` | WP-Cron hook of the main sync. |
 | `GROUP` | `lsx_wetu_sync` | Action Scheduler group of the sync actions. |
-| `SCHEDULE_OPTION` | `lsx_wetu_sync_schedule` | Stores the last schedule signature (`off` or `schedule|hour|timezone`). |
+| `SCHEDULE_OPTION` | `lsx_wetu_sync_schedule` | Stores the last schedule signature (`off` or `schedule\|hour\|timezone`). |
 | `LAST_RUN_OPTION` | `lsx_wetu_sync_last_run` | Result of the last main sync (`time`, `status`, `message`, `counts`). |
 | `FAILED_NEW_OPTION` | `lsx_wetu_sync_failed_new` | New itineraries that failed to import, keyed by WETU ID (`error`, `time`). |
 | `META_STATUS` | `lsx_wetu_sync_status` | Post meta: last sync status (`ok`, `failed`, `queued`, `removed`, `untagged`). |
@@ -44,7 +44,7 @@ Runs the automatic WETU sync in the background with WP-Cron and [Action Schedule
 
 ### `init()`
 
-`public function init()` — registers hooks (see Lifecycle) and reconciles the schedule. Action Scheduler passes action arguments by name, so the callbacks' parameter names (`$tour_id`, `$overrides`, `$wetu_id`, `$item_id`, `$gallery`) match the queued argument keys.
+`public function init()` — registers hooks (see Lifecycle) and reconciles the schedule. Action Scheduler passes action argument values by position (it calls the hook with `array_values()` of the stored args), so the queued argument order must match each callback parameter order. Matching names alone does not preserve the binding.
 
 ### `schedule_main_action()`
 

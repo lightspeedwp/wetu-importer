@@ -1552,14 +1552,24 @@ class LSX_WETU_Importer {
 
 	/**
 	 * Saves the queue to the option.
+	 *
+	 * @return bool Whether the queue was saved or there was nothing to save.
 	 */
 	public function save_queue() {
 		if ( empty( $this->import_queue ) ) {
-			return;
+			return true;
 		}
 
-		if ( ! $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' ) ) {
-			return;
+		$acquired = $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' );
+		$attempts = 0;
+		while ( ! $acquired && $attempts < 2 ) {
+			usleep( 200000 );
+			$acquired = $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' );
+			$attempts++;
+		}
+
+		if ( ! $acquired ) {
+			return false;
 		}
 
 		try {
@@ -1575,6 +1585,8 @@ class LSX_WETU_Importer {
 		} finally {
 			$this->release_import_lock( 'lsx_wetu_import_queue_lock' );
 		}
+
+		return true;
 	}
 
 	/**

@@ -366,10 +366,10 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 			}
 
 			$row_html = '
-			<tr class="post-' . $post_id . ' type-tour" id="post-' . $post_id . '">
+			<tr class="post-' . esc_attr( (string) $post_id ) . ' type-tour" id="post-' . esc_attr( (string) $post_id ) . '">
 				<th class="check-column" scope="row">
 					<label for="cb-select-' . $id_attr . '" class="screen-reader-text">' . esc_html( (string) $row['name'] ) . '</label>
-					<input type="checkbox" data-identifier="' . $id_attr . '" value="' . $post_id . '" name="post[]" id="cb-select-' . $id_attr . '">
+					<input type="checkbox" data-identifier="' . $id_attr . '" value="' . esc_attr( (string) $post_id ) . '" name="post[]" id="cb-select-' . $id_attr . '">
 				</th>
 				<td class="column-order">
 					' . ( $row_key + 1 ) . '
@@ -528,7 +528,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 			$post['post_excerpt'] = $data_post_excerpt;
 		}
 
-		if ( false !== $id && '0' !== $id ) {
+		if ( is_numeric( $id ) && 0 < (int) $id ) {
 			$post['ID'] = $id;
 
 			if ( isset( $data[0]['name'] ) && $this->should_import_title( $id, $wetu_id, $importable_content ) ) {
@@ -753,7 +753,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 					$rooms[] = $temp_room;
 				}
 
-				if ( false !== $id && '0' !== $id ) {
+				if ( is_numeric( $id ) && 0 < (int) $id ) {
 					delete_post_meta( $id, 'units' );
 				}
 
@@ -774,7 +774,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				$room_count = count( $data[0]['rooms'] );
 			}
 
-			if ( false !== $id && '0' !== $id ) {
+			if ( is_numeric( $id ) && 0 < (int) $id ) {
 				$prev_rooms = get_post_meta( $id, 'number_of_rooms', true );
 				update_post_meta( $id, 'number_of_rooms', $room_count, $prev_rooms );
 			} else {

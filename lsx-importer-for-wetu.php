@@ -42,9 +42,9 @@ function lsx_wetu_importer_deactivate() {
 
 	if ( function_exists( 'as_unschedule_all_actions' ) ) {
 		foreach ( array( 'lsx_wetu_sync_tour', 'lsx_wetu_sync_new_tour', 'lsx_wetu_sync_que', 'lsx_wetu_sync_pin', 'lsx_wetu_sync_images' ) as $hook ) {
-			as_unschedule_all_actions( $hook, array(), 'lsx_wetu_sync' );
+			as_unschedule_all_actions( $hook, null, 'lsx_wetu_sync' );
 		}
-		as_unschedule_all_actions( 'lsx_wetu_fill_placeholder_title', array(), 'lsx_wetu_titles' );
+		as_unschedule_all_actions( 'lsx_wetu_fill_placeholder_title', null, 'lsx_wetu_titles' );
 	}
 }
 
