@@ -2,12 +2,23 @@
 /**
  * @package   LSX_WETU_Importer_Banner_Integration
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0-or-later
  * @link
  * @copyright 2016 LightSpeed
  **/
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class LSX_WETU_Importer_Banner_Integration extends LSX_WETU_Importer {
+
+	/**
+	 * The current WETU ID.
+	 *
+	 * @var string|false
+	 */
+	public $wetu_id = false;
 
 	/**
 	 * The url to list items from WETU
@@ -27,7 +38,6 @@ class LSX_WETU_Importer_Banner_Integration extends LSX_WETU_Importer {
 	 */
 	public function __construct() {
 		add_action( 'wp_ajax_lsx_import_sync_banners', array( $this, 'sync_new_banner' ) );
-		add_action( 'wp_ajax_nopriv_lsx_import_sync_banners', array( $this, 'sync_new_banner' ) );
 	}
 
 	/**
@@ -42,18 +52,18 @@ class LSX_WETU_Importer_Banner_Integration extends LSX_WETU_Importer {
 				<input type="hidden" name="post_type" class="post_type" value="<?php echo esc_attr( $this->tab_slug ); ?>" />
 
 			   <div class="ajax-loader-small" style="display:none;width:100%;text-align:center;">
-					<img style="width:32px;" src="<?php echo esc_url( LSX_WETU_IMPORTER_URL . 'assets/images/ajaxloader.gif' ); ?>" />
+					<span class="spinner is-active"></span>
 				</div>
 
 				<table class="wp-list-table widefat fixed posts">
 					<thead>
 						<tr>
 							<th style="" class="manage-column column-cb check-column" id="cb" scope="col">
-								<label for="cb-select-all-1" class="screen-reader-text">Select All</label>
+								<label for="cb-select-all-1" class="screen-reader-text"><?php esc_html_e( 'Select All', 'lsx-wetu-importer' ); ?></label>
 								<input type="checkbox" id="cb-select-all-1">
 							</th>
-							<th style="width:15%" class="manage-column column-title " id="title" scope="col">Title</th>
-							<th style="" class="manage-column column-date" id="date" scope="col">Images</th>
+							<th style="width:15%" class="manage-column column-title " id="title" scope="col"><?php esc_html_e( 'Title', 'lsx-wetu-importer' ); ?></th>
+							<th style="" class="manage-column column-date" id="date" scope="col"><?php esc_html_e( 'Images', 'lsx-wetu-importer' ); ?></th>
 						</tr>
 					</thead>
 
@@ -61,7 +71,6 @@ class LSX_WETU_Importer_Banner_Integration extends LSX_WETU_Importer {
 						$accommodation_args = array(
 							'post_type'      => 'accommodation',
 							'post_status'    => array( 'publish', 'pending', 'draft', 'future', 'private' ),
-							'nopagin'        => 'true',
 							'posts_per_page' => '1000',
 							'meta_query'     => array(
 								'relation' => 'AND',
@@ -113,8 +122,8 @@ class LSX_WETU_Importer_Banner_Integration extends LSX_WETU_Importer {
 											$thumbnail         = wp_get_attachment_image_src( $banner_image, 'thumbnail' );
 											$thumbnails_html[] = '
 													<div style="display:block;float:left;">
-														<img src="' . $thumbnail[0] . '" />
-														<p style="text-align:center;">' . $real_width . 'px by ' . $real_height . 'px</p>
+														<img src="' . esc_url( $thumbnail[0] ) . '" />
+														<p style="text-align:center;">' . esc_html( $real_width ) . 'px by ' . esc_html( $real_height ) . 'px</p>
 													</div>';
 										}
 									}
@@ -137,7 +146,7 @@ class LSX_WETU_Importer_Banner_Integration extends LSX_WETU_Importer {
 									if ( false !== $thumbnails_html ) {
 										echo wp_kses_post( implode( '', $thumbnails_html ) );
 									} else {
-										echo '<p>There was an error retrieving your images.</p>';
+										echo '<p>' . esc_html__( 'There was an error retrieving your images.', 'lsx-wetu-importer' ) . '</p>';
 									}
 									?>
 										</td>
@@ -151,17 +160,17 @@ class LSX_WETU_Importer_Banner_Integration extends LSX_WETU_Importer {
 					<tfoot>
 						<tr>
 							<th style="" class="manage-column column-cb check-column" id="cb" scope="col">
-								<label for="cb-select-all-1" class="screen-reader-text">Select All</label>
+								<label for="cb-select-all-1" class="screen-reader-text"><?php esc_html_e( 'Select All', 'lsx-wetu-importer' ); ?></label>
 								<input type="checkbox" id="cb-select-all-1">
 							</th>
-							<th style="width:15%;" class="manage-column column-title " id="title" scope="col">Title</th>
-							<th style="" class="manage-column column-date" id="date" scope="col">Images</th>
+							<th style="width:15%;" class="manage-column column-title " id="title" scope="col"><?php esc_html_e( 'Title', 'lsx-wetu-importer' ); ?></th>
+							<th style="" class="manage-column column-date" id="date" scope="col"><?php esc_html_e( 'Images', 'lsx-wetu-importer' ); ?></th>
 						</tr>
 					</tfoot>
 
 				</table>
 
-				<p><input class="button button-primary download" type="button" value="<?php esc_html_e( 'Download new Banners', 'lsx-wetu-importer' ); ?>" />
+				<p><input class="button button-primary download" type="button" value="<?php esc_attr_e( 'Download new Banners', 'lsx-wetu-importer' ); ?>" />
 				</p>
 			</form>
 		</div>
@@ -173,9 +182,12 @@ class LSX_WETU_Importer_Banner_Integration extends LSX_WETU_Importer {
 	 */
 	public function sync_new_banner() {
 		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
+		if ( ! current_user_can( 'import' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'lsx-wetu-importer' ), '', array( 'response' => 403 ) );
+		}
 		if ( isset( $_POST['action'] ) && 'lsx_import_sync_banners' === $_POST['action'] && isset( $_POST['post_id'] ) ) {
 
-			$post_id       = sanitize_text_field( $_POST['post_id'] );
+			$post_id       = sanitize_text_field( wp_unslash( $_POST['post_id'] ) );
 			$banners       = get_post_meta( $post_id, 'image_group', true );
 			$this->wetu_id = get_post_meta( $post_id, 'lsx_wetu_id', true );
 
@@ -193,15 +205,13 @@ class LSX_WETU_Importer_Banner_Integration extends LSX_WETU_Importer {
 			if ( false !== $new_banner_array ) {
 				delete_post_meta( $post_id, 'image_group' );
 				add_post_meta( $post_id, 'image_group', $new_banner_array, true );
-				echo true;
+				wp_send_json_success( $new_banner_array );
 			} else {
-				echo false;
+				wp_send_json_error();
 			}
 		} else {
-			echo false;
+			wp_send_json_error();
 		}
-
-		die();
 	}
 
 	/**
@@ -247,31 +257,29 @@ class LSX_WETU_Importer_Banner_Integration extends LSX_WETU_Importer {
 
 		WP_Filesystem();
 
-		$tmp   = tempnam( '/tmp', 'FOO' );
-		$image = wp_remote_get( $url );
+		$image = wp_remote_get( $url, array( 'timeout' => 30 ) );
 
-		if ( ! empty( $image ) && isset( $image['response'] ) && isset( $image['response']['code'] ) && 200 === $image['response']['code'] ) {
-			$wp_filesystem->put_contents( $tmp, $image['body'] );
+		if ( ! is_wp_error( $image ) && ! empty( $image ) && isset( $image['response'] ) && isset( $image['response']['code'] ) && 200 === (int) $image['response']['code'] ) {
+			$tmp = wp_tempnam( 'wetu-banner' );
+			if ( ! $tmp ) {
+				return false;
+			}
+			$wp_filesystem->put_contents( $tmp, wp_remote_retrieve_body( $image ) );
 			$wp_filesystem->chmod( $tmp, FS_CHMOD_FILE );
 
 			preg_match( '/[^\?]+\.(tif|TIFF|jpg|JPG|jpe|JPE|jpeg|JPEG|gif|GIF|png|PNG|pdf|PDF|bmp|BMP)/', $url, $matches );
-			$url_filename = basename( $matches[0] );
+			$url_filename = isset( $matches[0] ) ? basename( $matches[0] ) : 'image.jpg';
 			$url_filename = str_replace( '%20', '_', $url_filename );
 			// extract filename from url for title.
 			$url_type = wp_check_filetype( $url_filename );
 
 			// assemble file data (should be built like $_FILES since wp_handle_sideload() will be using).
 			$file_array['tmp_name'] = $tmp;
-
-			if ( ! empty( $filename ) && ' ' != $filename ) {
-				$file_array['name'] = $filename . '.' . $url_type['ext'];
-			} else {
-				$file_array['name'] = $url_filename;
-			}
+			$file_array['name']     = $url_filename;
 
 			// set additional wp_posts columns.
 			if ( empty( $post_data['post_title'] ) ) {
-				$url_filename            = str_replace( '%20', ' ', $url_filename );
+				$url_filename             = str_replace( '%20', ' ', $url_filename );
 				$post_data['post_title'] = basename( $url_filename, '.' . $url_type['ext'] );
 			}
 

@@ -1,5 +1,26 @@
 # Change log
 #
+## [[1.5.4]](https://github.com/lightspeeddevelopment/wetu-importer/releases/tag/1.5.4) - 2026-12-29
+
+**Action needed:** PHP 8.3 is now required. Please check that your own Wetu API key is entered under Tools -> Import -> Wetu Content Importer -> Settings. A `WETU_API_KEY` constant, when defined, is used instead of the saved setting.
+
+### Changed
+- PHP 8.3 is now the minimum supported version (tested up to WordPress 7.2).
+- Automated syncs skip Wetu API requests when no API key is configured and record a clear log/status message instead of failing silently.
+- The automated master sync follows the Sync -> Schedule setting and is cleared on deactivation.
+
+### Fixed
+- A failed Wetu tour list request no longer queues every published tour for sync.
+- Automated pin sync requests are no longer sent with an empty API key.
+- Importer searches and imports handle Wetu request errors more safely.
+- Imported image descriptions are saved, and temporary files are removed when an image import fails.
+- Destination and accommodation data handling was corrected for missing or invalid values.
+
+### Security
+- Searching, importing and saving settings require the appropriate permission; logged-out AJAX handlers are removed.
+- Saved settings are sanitised and validated, the API key field is masked on the settings screen, and the settings refresh action is nonce-protected.
+- Values received from Wetu are escaped before display in importer result tables.
+
 ## [1.5.3]
 
 ### Security

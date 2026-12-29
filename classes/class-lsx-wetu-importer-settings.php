@@ -4,10 +4,14 @@
  *
  * @package   lsx_wetu_importer
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0-or-later
  * @link
  * @copyright 2019 LightSpeed
  **/
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * The Welcome Screen for the Importer Plugin
@@ -90,9 +94,6 @@ class LSX_WETU_Importer_Settings {
 	 */
 	public function display_page() {
 		$options = lsx_wetu_get_options();
-		foreach ( $options as $key => $value ) {
-			$value = trim( $value );
-		}
 		$options = wp_parse_args( $options, $this->defaults );
 		?>
 		<div class="wrap to-wrapper">
@@ -107,11 +108,8 @@ class LSX_WETU_Importer_Settings {
 								<label for="wetu_api_key"><span title="The API key can be found on your My Account page of your WETU account." id="doc-tooltip" class="dashicons dashicons-editor-help tooltip"></span> <?php esc_html_e( 'API Key', 'lsx-wetu-importer' ); ?></label>
 							</th>
 							<td>
-								<input data-toggle="tooltip" data-placement="top" title="The API key can be found on your My Account page of your WETU account." type="text" value="<?php
-								if ( isset( $options['api_key'] ) ) {
-									echo esc_attr( $options['api_key'] );
-								}
-								?>" name="api_key" />
+								<input data-toggle="tooltip" data-placement="top" title="The API key can be found on your My Account page of your WETU account." type="password" autocomplete="new-password" value="" placeholder="<?php echo ( isset( $options['api_key'] ) && '' !== $options['api_key'] ) ? esc_attr__( 'Saved - leave blank to keep the current key', 'lsx-wetu-importer' ) : ''; ?>" name="api_key" />
+								<small><?php esc_html_e( 'Enter your own Wetu API key. Leave blank to keep the saved key. If the WETU_API_KEY constant is defined, it overrides this setting.', 'lsx-wetu-importer' ); ?></small>
 							</td>
 						</tr>
 					</tbody>
@@ -128,7 +126,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['disable_tour_title'] ) && '' !== $options['disable_tour_title'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="disable_tour_title" />
@@ -144,7 +142,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['disable_tour_descriptions'] ) && '' !== $options['disable_tour_descriptions'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="disable_tour_descriptions" />
@@ -160,7 +158,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['disable_tour_tags'] ) && '' !== $options['disable_tour_tags'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="disable_tour_tags" />
@@ -177,7 +175,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['enable_tour_ref_column'] ) && '' !== $options['enable_tour_ref_column'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="enable_tour_ref_column" />
@@ -193,7 +191,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['enable_tour_featured_random'] ) && '' !== $options['enable_tour_featured_random'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="enable_tour_featured_random" />
@@ -215,7 +213,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['disable_accommodation_title'] ) && '' !== $options['disable_accommodation_title'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="disable_accommodation_title" />
@@ -231,7 +229,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['disable_accommodation_descriptions'] ) && '' !== $options['disable_accommodation_descriptions'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="disable_accommodation_descriptions" />
@@ -246,7 +244,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['disable_accommodation_filtering'] ) && '' !== $options['disable_accommodation_filtering'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="disable_accommodation_filtering" />
@@ -262,7 +260,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['disable_accommodation_excerpts'] ) && '' !== $options['disable_accommodation_excerpts'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="disable_accommodation_excerpts" />
@@ -284,7 +282,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['disable_destination_title'] ) && '' !== $options['disable_destination_title'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="disable_destination_title" />
@@ -300,7 +298,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['disable_destination_descriptions'] ) && '' !== $options['disable_destination_descriptions'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="disable_destination_descriptions" />
@@ -315,7 +313,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['disable_destination_image_featured'] ) && '' !== $options['disable_destination_image_featured'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="disable_destination_image_featured" />
@@ -330,7 +328,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['disable_destination_image_banner'] ) && '' !== $options['disable_destination_image_banner'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="disable_destination_image_banner" />
@@ -351,7 +349,7 @@ class LSX_WETU_Importer_Settings {
 							<td>
 								<input type="checkbox" <?php
 								if ( isset( $options['image_replacing'] ) && '' !== $options['image_replacing'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								} ?> name="image_replacing" />
 								<p><?php esc_html_e( 'Do you want your images to be replaced on each import.', 'lsx-wetu-importer' ); ?></p>
 							</td>
@@ -377,7 +375,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['image_scaling'] ) && '' !== $options['image_scaling'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="image_scaling" />
@@ -416,49 +414,49 @@ class LSX_WETU_Importer_Settings {
 								<input type="radio"
 								<?php
 								if ( isset( $options['scaling'] ) && '' !== $options['scaling'] && 'raw' === $options['scaling'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="scaling" value="raw" /> <?php esc_html_e( 'Get the Full size image, no cropping takes place.', 'lsx-wetu-importer' ); ?><br />
 								<input type="radio"
 								<?php
 								if ( isset( $options['scaling'] ) && '' !== $options['scaling'] && 'c' === $options['scaling'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="scaling"  value="c" /> <?php esc_html_e( 'Crop image to fit fully into the frame, Crop is taken from middle, preserving as much of the image as possible.', 'lsx-wetu-importer' ); ?><br />
 								<input type="radio"
 								<?php
 								if ( isset( $options['scaling'] ) && '' !== $options['scaling'] && 'h' === $options['scaling'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="scaling"  value="h" /> <?php esc_html_e( 'Crop image to fit fully into the frame, but resize to height first, then crop on width if needed', 'lsx-wetu-importer' ); ?><br />
 								<input type="radio"
 								<?php
 								if ( isset( $options['scaling'] ) && '' !== $options['scaling'] && 'w' === $options['scaling'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="scaling"  value="w" /> <?php esc_html_e( 'Crop image to fit fully into the frame, but resize to width first, then crop on height if needed', 'lsx-wetu-importer' ); ?><br />
 								<input type="radio"
 								<?php
 								if ( isset( $options['scaling'] ) && '' !== $options['scaling'] && 'nf' === $options['scaling'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="scaling"  value="nf" /> <?php esc_html_e( 'Resize the image to fit within the frame. but pad the image with white to ensure the resolution matches the frame', 'lsx-wetu-importer' ); ?><br />
 								<input type="radio"
 								<?php
 								if ( isset( $options['scaling'] ) && '' !== $options['scaling'] && 'n' === $options['scaling'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="scaling"  value="n" /> <?php esc_html_e( 'Resize the image to fit within the frame. but do not upscale the image.', 'lsx-wetu-importer' ); ?><br />
 								<input type="radio"
 								<?php
 								if ( isset( $options['scaling'] ) && '' !== $options['scaling'] && 'W' === $options['scaling'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="scaling"  value="W" /> <?php esc_html_e( 'Resize the image to fit within the frame. Image will not exceed specified dimensions', 'lsx-wetu-importer' ); ?>
@@ -494,9 +492,8 @@ class LSX_WETU_Importer_Settings {
 										'weekly-sun' => __( 'Weekly (Sunday)', 'lsx-wetu-importer' ),
 									);
 									foreach ( $timeslots as $key => $name ) {
-										$selected = ( $schedule == $key ) ? ' selected="selected"' : '';
 										?>
-										<option value="<?php echo wp_kses_post( $key ); ?>" id="<?php echo wp_kses_post( $key ); ?>" <?php echo wp_kses_post( $selected ); ?>><?php echo wp_kses_post( $name ); ?></option>
+										<option value="<?php echo esc_attr( $key ); ?>" id="<?php echo esc_attr( $key ); ?>" <?php echo ( $schedule == $key ) ? 'selected="selected"' : ''; ?>><?php echo esc_html( $name ); ?></option>
 										<?php
 									}
 									?>
@@ -511,7 +508,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['accommodation_images_cron'] ) && '' !== $options['accommodation_images_cron'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="accommodation_images_cron" />
@@ -526,7 +523,7 @@ class LSX_WETU_Importer_Settings {
 								<input type="checkbox"
 								<?php
 								if ( isset( $options['accommodation_images_cron_featured'] ) && '' !== $options['accommodation_images_cron_featured'] ) {
-									echo esc_attr( 'checked="checked"' );
+									echo 'checked="checked"';
 								}
 								?>
 								name="accommodation_images_cron_featured" />
@@ -536,7 +533,7 @@ class LSX_WETU_Importer_Settings {
 					</tbody>
 				</table>
 
-				<p class="submit"><input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_html_e( 'Save Changes', 'lsx-wetu-importer' ); ?>"></p>
+				<p class="submit"><input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_attr_e( 'Save Changes', 'lsx-wetu-importer' ); ?>"></p>
 			</form>
 		</div>
 		<?php
@@ -548,17 +545,34 @@ class LSX_WETU_Importer_Settings {
 	 * @return void
 	 */
 	public function save_options() {
-		if ( ! isset( $_POST['lsx_wetu_importer_save_options'] ) || ! wp_verify_nonce( $_POST['lsx_wetu_importer_save_options'], 'lsx_wetu_importer_save' ) ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		$data_to_save = array();
+		if ( ! isset( $_POST['lsx_wetu_importer_save_options'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['lsx_wetu_importer_save_options'] ) ), 'lsx_wetu_importer_save' ) ) {
+			return;
+		}
+		$existing_options = lsx_wetu_get_options();
+		$data_to_save     = array();
 		foreach ( $this->defaults as $key => $field ) {
 			if ( isset( $_POST[ $key ] ) ) {
-				$data_to_save[ $key ] = sanitize_text_field( $_POST[ $key ] );
+				$value = sanitize_text_field( wp_unslash( $_POST[ $key ] ) );
 			} else {
-				$data_to_save[ $key ] = '';
+				$value = '';
 			}
+			if ( 'api_key' === $key && '' === $value && isset( $existing_options['api_key'] ) ) {
+				$value = $existing_options['api_key'];
+			}
+			if ( 'scaling' === $key && ! in_array( $value, array( 'raw', 'c', 'h', 'w', 'nf', 'n', 'W' ), true ) ) {
+				$value = $this->defaults['scaling'];
+			}
+			if ( in_array( $key, array( 'width', 'height', 'image_limit' ), true ) ) {
+				$value = '' === $value ? $this->defaults[ $key ] : (string) absint( $value );
+			}
+			if ( 'cron_schedule' === $key && ! in_array( $value, array( 'daily', 'weekly-mon', 'weekly-tue', 'weekly-wed', 'weekly-thu', 'weekly-fri', 'weekly-sat', 'weekly-sun' ), true ) ) {
+				$value = $this->defaults['cron_schedule'];
+			}
+			$data_to_save[ $key ] = $value;
 		}
-		update_option( 'lsx_wetu_importer_settings', $data_to_save );
+		update_option( 'lsx_wetu_importer_settings', $data_to_save, false );
 	}
 }
