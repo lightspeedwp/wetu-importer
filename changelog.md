@@ -24,7 +24,7 @@
 - Renovate now handles dependency updates, set by `renovate.json`: weekly on Monday mornings (Africa/Johannesburg) for npm, Composer and GitHub Actions, with a weekly lock-file refresh. Major updates and lock-file refreshes open as draft pull requests, and Mergify only merges a Renovate pull request once Node.js CI passes on Node 24 and 26.
 - Node.js CI runs on pull requests into `develop` as well as `master`. The `Cancel` workflow, which failed on every run because GitHub disabled the `set-env` command, is replaced by a `concurrency` group.
 - The minimum PHP version is now 8.3 or higher everywhere: plugin header, `readme.txt`, runtime compatibility check and messages.
-- The Settings screen now removes the unused Image Scaling, Accommodation Images and Featured Images controls; the Scaling mode is now read from the `scaling` option (it previously read a non-existent `cropping` option).
+- The Scaling mode is now read from the `scaling` option (it previously read a non-existent `cropping` option).
 - Node.js CI tests Node 24 (Maintenance LTS) and 26 (Active LTS); Node 22 is no longer tested. Mergify waits for those two checks before merging a Renovate pull request.
 - `10up/action-wordpress-plugin-deploy` is pinned to the commit for `2.3.0` instead of its moving `stable` branch, and the Sentry release workflow uses `getsentry/action-release` v3.9.2. The deploy workflow now declares a read-only `contents` token and does not persist checkout credentials.
 - Composer development dependencies updated: `phpunit/phpunit` 13.5.4, `nikic/php-parser` 5.10.0 and the `sebastian/*` packages.
@@ -35,7 +35,6 @@
 - `check_if_image_is_used()` and its calls when choosing tour images, because it never excluded an image. Custom versions of it no longer run. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
 - Unused `WETU_Automation` methods `get_current_tours()` and `clear_schedule()`. ([#260](https://github.com/lightspeedwp/wetu-importer/pull/260))
 - Unused minified assets `assets/js/datatables.min.js`, `assets/js/lsx-wetu-importer.min.js`, `assets/css/datatables.min.css`, `assets/css/datatables.css`, the banner/connect button JavaScript, and `package.json.bak`.
-- Unused settings controls `image_scaling`, `accommodation_images_cron` and `accommodation_images_cron_featured`.
 
 ### Fixed
 - Imports no longer stop with a fatal error on sites where PHP can't write to `/tmp`, such as WordPress Studio. If an image can't be saved, only that image is skipped. ([#261](https://github.com/lightspeedwp/wetu-importer/pull/261))
@@ -80,7 +79,7 @@
 
 ### Developer / Test notes
 - Public `attach_image()` keeps its original 4-argument signature; `is_image_being_used()` keeps its original 2-argument signature and the ignored-meta variant is the new `is_image_being_used_excluding( $image_id, $post_id, $ignore_meta_key )`.
-- A self-contained test suite was added under `tests/` (no WordPress, network or PHPUnit required): run `php tests/run-tests.php`. CI runs it on PHP 8.3, 8.4, 8.5 and 8.6 in `.github/workflows/php-checks.yml`.
+- A self-contained test suite was added under `tests/` (no WordPress or network required): run `vendor/bin/phpunit`. CI runs PHP syntax checks on PHP 8.3, 8.4, 8.5 and 8.6 and PHPUnit on PHP 8.4 and 8.5 in `.github/workflows/php.yml`.
 - `.distignore` and `uninstall.php` were added; uninstall removes plugin options, transients and lock options, and keeps imported content.
 
 ## [[1.5.2]](https://github.com/lightspeeddevelopment/wetu-importer/releases/tag/1.5.2) - [WIP]

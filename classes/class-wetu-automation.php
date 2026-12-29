@@ -229,14 +229,15 @@ class WETU_Automation {
 	 * @return bool Whether the sync ran.
 	 */
 	public function run_main_actions() {
-		if ( ! $this->acquire_sync_lock( self::MASTER_LOCK_OPTION, self::MASTER_LOCK_TIMEOUT ) ) {
+		$lock = $this->acquire_sync_lock( self::MASTER_LOCK_OPTION, self::MASTER_LOCK_TIMEOUT );
+		if ( false === $lock ) {
 			return false;
 		}
 
 		try {
 			return $this->run_main_actions_locked();
 		} finally {
-			$this->release_sync_lock( self::MASTER_LOCK_OPTION );
+			$this->release_sync_lock( self::MASTER_LOCK_OPTION, $lock );
 		}
 	}
 
@@ -664,8 +665,9 @@ class WETU_Automation {
 			return false;
 		}
 
-		$lock = 'lsx_wetu_new_tour_lock_' . md5( strtolower( $wetu_id ) );
-		if ( ! $this->acquire_sync_lock( $lock, 10 * MINUTE_IN_SECONDS ) ) {
+		$lock_name = 'lsx_wetu_new_tour_lock_' . md5( strtolower( $wetu_id ) );
+		$lock      = $this->acquire_sync_lock( $lock_name, 10 * MINUTE_IN_SECONDS );
+		if ( false === $lock ) {
 			return false;
 		}
 
@@ -685,7 +687,7 @@ class WETU_Automation {
 
 			return 0 !== $this->import_tour( $wetu_id, 0, $importable );
 		} finally {
-			$this->release_sync_lock( $lock );
+			$this->release_sync_lock( $lock_name, $lock );
 		}
 	}
 
@@ -836,7 +838,11 @@ class WETU_Automation {
 	 * @return void
 	 */
 	public function que_sync_action() {
-		if ( ! $this->acquire_sync_lock( 'lsx_wetu_import_queue_lock', 30 ) ) {
+		$lock = $this->acquire_sync_lock( 'lsx_wetu_import_queue_lock', 30 );
+		if ( false === $lock ) {
+			if ( function_exists( 'as_schedule_single_action' ) && ! empty( get_option( 'lsx_wetu_importer_que', array() ) ) ) {
+				as_schedule_single_action( time() + 5 * MINUTE_IN_SECONDS, 'lsx_wetu_sync_que', array(), self::GROUP );
+			}
 			return;
 		}
 
@@ -851,7 +857,7 @@ class WETU_Automation {
 				delete_option( 'lsx_wetu_importer_que' );
 			}
 		} finally {
-			$this->release_sync_lock( 'lsx_wetu_import_queue_lock' );
+			$this->release_sync_lock( 'lsx_wetu_import_queue_lock', $lock );
 		}
 	}
 
@@ -1312,30 +1318,104 @@ class WETU_Automation {
 	 *
 	 * @param string $option  Option name.
 	 * @param int    $timeout Seconds after which a lock is treated as abandoned.
-	 * @return bool True when the lock was taken.
+	 * @return string|false The lock token when the lock was taken, or false.
 	 */
 	protected function acquire_sync_lock( $option, $timeout ) {
-		if ( add_option( $option, time(), '', false ) ) {
-			return true;
+		$token = $this->create_sync_lock_token();
+
+		if ( add_option( $option, $token, '', false ) ) {
+			return $token;
 		}
 
-		$locked_at = (int) get_option( $option, 0 );
+		$current   = (string) get_option( $option, '' );
+		$locked_at = (int) $current;
 		if ( 0 < $locked_at && ( time() - $locked_at ) < $timeout ) {
 			return false;
 		}
 
-		delete_option( $option );
-		return add_option( $option, time(), '', false );
+		if ( $this->replace_sync_lock_value( $option, $current, $token ) ) {
+			return $token;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Atomically replaces an expired lock value.
+	 *
+	 * @param string $option Option name.
+	 * @param string $old    Expected current value.
+	 * @param string $new    New lock value.
+	 * @return bool Whether the value was replaced.
+	 */
+	protected function replace_sync_lock_value( $option, $old, $new ) {
+		global $wpdb;
+
+		if ( isset( $wpdb ) && is_object( $wpdb ) && method_exists( $wpdb, 'query' ) && isset( $wpdb->options ) ) {
+			$updated = $wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s",
+					$new,
+					$option,
+					$old
+				)
+			);
+			// The row changed behind the options API, so drop its cached value.
+			if ( function_exists( 'wp_cache_delete' ) ) {
+				wp_cache_delete( $option, 'options' );
+			}
+			return false !== $updated && 0 < (int) $updated;
+		}
+
+		$current = (string) get_option( $option, '' );
+		if ( $current !== $old ) {
+			return false;
+		}
+		update_option( $option, $new, false );
+		return (string) get_option( $option, '' ) === $new;
+	}
+
+	/**
+	 * Creates a lock token that embeds the acquisition time.
+	 *
+	 * @return string
+	 */
+	protected function create_sync_lock_token() {
+		return time() . '|' . uniqid( 'lsx_wetu_lock_', true );
 	}
 
 	/**
 	 * Releases an option-based lock.
 	 *
-	 * @param string $option Option name.
+	 * @param string      $option Option name.
+	 * @param string|false $token  Lock token returned by acquire_sync_lock().
 	 * @return void
 	 */
-	protected function release_sync_lock( $option ) {
-		delete_option( $option );
+	protected function release_sync_lock( $option, $token = false ) {
+		if ( false === $token || '' === (string) $token ) {
+			return;
+		}
+
+		global $wpdb;
+
+		if ( isset( $wpdb ) && is_object( $wpdb ) && method_exists( $wpdb, 'query' ) && isset( $wpdb->options ) ) {
+			$wpdb->query(
+				$wpdb->prepare(
+					"DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s",
+					$option,
+					(string) $token
+				)
+			);
+			// The row changed behind the options API, so drop its cached value.
+			if ( function_exists( 'wp_cache_delete' ) ) {
+				wp_cache_delete( $option, 'options' );
+			}
+			return;
+		}
+
+		if ( (string) get_option( $option, '' ) === (string) $token ) {
+			delete_option( $option );
+		}
 	}
 
 	/**

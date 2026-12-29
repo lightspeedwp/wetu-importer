@@ -115,7 +115,8 @@ class LSX_WETU_Importer_Settings {
 								<label for="wetu_api_key"><span title="The API key can be found on your My Account page of your WETU account." id="doc-tooltip" class="dashicons dashicons-editor-help tooltip"></span> <?php esc_html_e( 'API Key', 'lsx-wetu-importer' ); ?></label>
 							</th>
 							<td>
-								<input data-toggle="tooltip" data-placement="top" title="The API key can be found on your My Account page of your WETU account." type="text" value="<?php echo esc_attr( $options['api_key'] ); ?>" name="api_key" />
+								<?php $api_key_placeholder = ! empty( $options['api_key'] ) ? __( 'A key is saved', 'lsx-wetu-importer' ) : __( 'Enter your WETU API key', 'lsx-wetu-importer' ); ?>
+								<input data-toggle="tooltip" data-placement="top" title="The API key can be found on your My Account page of your WETU account." type="password" autocomplete="off" value="" placeholder="<?php echo esc_attr( $api_key_placeholder ); ?>" name="api_key" />
 							</td>
 						</tr>
 					</tbody>

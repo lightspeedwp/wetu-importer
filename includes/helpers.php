@@ -104,7 +104,7 @@ function lsx_wetu_get_queue_count( $post_type = '' ) {
 		}
 		$total = 0;
 		foreach ( $queued_imports as $items ) {
-			$total += is_array( $items ) ? count( $items ) : 0;
+			$total += is_array( $items ) ? count( $items ) : 1;
 		}
 		return $total;
 	}

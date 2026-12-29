@@ -498,7 +498,8 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 	 * Saves the queue to the option.
 	 */
 	public function remove_from_queue( $id ) {
-		if ( ! $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' ) ) {
+		$lock = $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' );
+		if ( false === $lock ) {
 			return;
 		}
 
@@ -515,7 +516,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 				}
 			}
 		} finally {
-			$this->release_import_lock( 'lsx_wetu_import_queue_lock' );
+			$this->release_import_lock( 'lsx_wetu_import_queue_lock', $lock );
 		}
 	}
 

@@ -10,7 +10,7 @@
     "<label for=\"wetu_api_key\"> API Key",
     "<span class=\"dashicons dashicons-editor-help tooltip\" id=\"doc-tooltip\" title=\"The API key can be found on your My Account page of your WETU account.\">",
     "<td>",
-    "<input data-placement=\"top\" data-toggle=\"tooltip\" name=\"api_key\" title=\"The API key can be found on your My Account page of your WETU account.\" type=\"text\" value=\"\">",
+    "<input autocomplete=\"off\" data-placement=\"top\" data-toggle=\"tooltip\" name=\"api_key\" placeholder=\"Enter your WETU API key\" title=\"The API key can be found on your My Account page of your WETU account.\" type=\"password\" value=\"\">",
     "<h1> Tours",
     "<table class=\"form-table\">",
     "<tbody>",

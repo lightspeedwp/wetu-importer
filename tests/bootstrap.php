@@ -83,28 +83,43 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		 *
 		 * @param string $name    Option name.
 		 * @param int    $timeout Seconds after which a lock is treated as abandoned.
-		 * @return bool
+		 * @return string|false The lock token when the lock was taken, or false.
 		 */
 		protected function acquire_import_lock( $name, $timeout = 30 ) {
-			if ( add_option( $name, time(), '', false ) ) {
-				return true;
+			$token = time() . '|' . uniqid( 'lsx_wetu_lock_', true );
+
+			if ( add_option( $name, $token, '', false ) ) {
+				return $token;
 			}
-			$locked_at = (int) get_option( $name, 0 );
+
+			$current   = (string) get_option( $name, '' );
+			$locked_at = (int) $current;
 			if ( 0 < $locked_at && ( time() - $locked_at ) < $timeout ) {
 				return false;
 			}
-			delete_option( $name );
-			return add_option( $name, time(), '', false );
+
+			if ( (string) get_option( $name, '' ) !== $current ) {
+				return false;
+			}
+			update_option( $name, $token, false );
+			return (string) get_option( $name, '' ) === $token ? $token : false;
 		}
 
 		/**
 		 * Releases an option-based lock.
 		 *
-		 * @param string $name Option name.
+		 * @param string      $name  Option name.
+		 * @param string|false $token Lock token returned by acquire_import_lock().
 		 * @return void
 		 */
-		protected function release_import_lock( $name ) {
-			delete_option( $name );
+		protected function release_import_lock( $name, $token = false ) {
+			if ( false === $token || '' === (string) $token ) {
+				return;
+			}
+
+			if ( (string) get_option( $name, '' ) === (string) $token ) {
+				delete_option( $name );
+			}
 		}
 	}
 }

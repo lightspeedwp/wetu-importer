@@ -612,6 +612,12 @@ if ( ! function_exists( 'get_transient' ) ) {
 	}
 }
 if ( ! function_exists( 'delete_transient' ) ) {
+	/**
+	 * Deletes a transient from the fake options store.
+	 *
+	 * @param string $transient Transient name.
+	 * @return bool
+	 */
 	function delete_transient( $transient ) {
 		delete_option( '_transient_' . $transient );
 		return true;
