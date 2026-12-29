@@ -15,6 +15,7 @@
 - Importer searches and imports handle Wetu request errors more safely.
 - Imported image descriptions are saved, and temporary files are removed when an image import fails.
 - Destination and accommodation data handling was corrected for missing or invalid values.
+- The Refresh link next to Wetu Status now works, and the queue count shows the number of queued items.
 
 ### Security
 - Searching, importing and saving settings require the appropriate permission; logged-out AJAX handlers are removed.

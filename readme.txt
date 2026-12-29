@@ -59,6 +59,7 @@ The plugin uses Action Scheduler background processing to manage large imports e
 * Automated syncs now skip Wetu API requests when no API key is configured and record a clear status/log message instead of failing silently.
 * Improved security and reliability: importer actions require the correct permission, settings and requests are validated, and Wetu values are escaped before display.
 * Fixed import handling for failed Wetu responses, destination searches, image cleanup, and tour/destination data saving.
+* The Refresh link next to Wetu Status now works, and the queue count shows the number of queued items.
 
 = 1.5.3 =
 * The automated accommodation and destination sync now uses the Wetu API key configured in the importer settings, or the `WETU_API_KEY` constant when defined.
