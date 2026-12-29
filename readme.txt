@@ -1,11 +1,11 @@
-=== Wetu Content Importer  ===
+=== Wetu Content Importer ===
 Contributors: lightspeedwp, wetudev, feedmymedia , krugazul
 Donate link: https://lightspeedwp.agency/donate/
 Tags: lsx, tour operator, travel, tourism, itinerary
 Requires at least: 6.7
-Tested up to: 7.0
-Requires PHP: 8.0
-Stable tag: 1.5.3
+Tested up to: 7.2
+Requires PHP: 8.3
+Stable tag: 1.5.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -18,32 +18,62 @@ Wetu Content Importer integrates with the Wetu Tour Operator system to import de
 - Imports Wetu destinations, accommodations, and tours.
 - Aligns imported data to Tour Operator plugin format.
 - Fully compatible with the Gutenberg (block) editor.
-- Supports background processing for large-scale imports.
+- Supports scheduled background processing for large-scale imports via Action Scheduler.
 - Requires Tour Operator plugin for optimal functionality.
 
 **Minimum Requirements:**
 - WordPress 6.7 or higher
-- PHP 8.0 or higher
+- PHP 8.3 or higher
 - Tour Operator plugin active
+- Action Scheduler for scheduled imports and background jobs (provided by a compatible plugin or library)
 
 == Installation ==
 1. Install and activate the [Tour Operator](https://wordpress.org/plugins/tour-operator/) plugin.
 2. Download and install Wetu Content Importer from WordPress.org or upload it to `/wp-content/plugins/`.
 3. Activate the plugin through the 'Plugins' menu in WordPress.
-4. Configure your Wetu API credentials in the plugin’s settings page.
+4. Enter your own Wetu API key under Tools -> Import -> Wetu Content Importer -> Settings.
 5. Start importing Wetu data into your Tour Operator environment.
 
 == Frequently Asked Questions ==
 = Do I need the Tour Operator plugin? =
 Yes. The Wetu Content Importer relies on Tour Operator to properly handle and display imported tour data.
 
-= What happens if I don’t meet the minimum requirements? =
-You must have WordPress 6.7 or newer and PHP 8.0 or newer. Without these, the plugin may not function as intended. Consider upgrading your environment before using this plugin.
+= Where do I enter my Wetu API key? =
+Open Tools -> Import -> Wetu Content Importer -> Settings and enter your own Wetu API key in the General section. If the `WETU_API_KEY` constant is defined in PHP it overrides the saved setting. When no key is configured, the plugin skips WETU API requests.
+
+= What happens if I don't meet the minimum requirements? =
+You must have WordPress 6.7 or newer and PHP 8.3 or newer. Without these, the plugin may not function as intended. Consider upgrading your environment before using this plugin.
 
 = How does it handle large imports? =
-The plugin uses background processing to manage large imports efficiently, preventing timeouts and performance bottlenecks.
+The plugin uses Action Scheduler background processing to manage large imports efficiently, preventing timeouts and performance bottlenecks. The Sync -> Schedule setting controls the scheduled master sync when Action Scheduler is available.
 
 == Screenshots ==
 1. **Wetu Import Settings:** Easily configure and manage your Wetu API credentials.
 2. **Imported Destinations:** View imported locations seamlessly integrated into Tour Operator.
 3. **Itinerary Blocks:** Display your itineraries in beautiful, Gutenberg-compatible layouts.
+
+== Changelog ==
+= 1.5.4 =
+* PHP 8.3 is now required. Please confirm your site runs PHP 8.3 or higher before updating.
+* Please check that your own Wetu API key is entered under Tools -> Import -> Wetu Content Importer -> Settings.
+* Automated syncs now skip Wetu API requests when no API key is configured and record a clear status/log message instead of failing silently.
+* Improved security and reliability: importer actions require the correct permission, settings and requests are validated, and Wetu values are escaped before display.
+* Fixed import handling for failed Wetu responses, destination searches, image cleanup, and tour/destination data saving.
+* The Refresh link next to Wetu Status now works, and the queue count shows the number of queued items.
+
+= 1.5.3 =
+* The automated accommodation and destination sync now uses the Wetu API key configured in the importer settings, or the `WETU_API_KEY` constant when defined.
+* Enter your own Wetu API key under Tools -> Import -> Wetu Content Importer -> Settings.
+
+= 1.5.2 =
+* Added "AND" search logic and identifier search for tours.
+* Added per-run title sync control and updated localisation/assets.
+* Fixed destination mapping, title handling, and several import edge cases.
+
+= 1.5.1 =
+* Fixed the Category selection when selecting tour info to import.
+* Updated references, links, and plugin assets.
+
+== Upgrade Notice ==
+= 1.5.4 =
+Requires PHP 8.3 or higher. Please check that your own Wetu API key is entered under Tools -> Import -> Wetu Content Importer -> Settings. Automated syncs will not send Wetu API requests when no key is configured.
