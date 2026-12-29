@@ -98,6 +98,7 @@ function lsx_wetu_get_queue_count( $post_type = '' ) {
 		$count = count( $queued_imports[ $post_type ] );
 	} elseif ( is_array( $queued_imports ) ) {
 		// The importer saves the queue as a flat list of post IDs.
+		_prime_post_caches( array_filter( array_map( 'intval', array_filter( $queued_imports, 'is_numeric' ) ) ), false, false );
 		foreach ( $queued_imports as $queued_id ) {
 			if ( is_numeric( $queued_id ) && get_post_type( (int) $queued_id ) === $post_type ) {
 				++$count;
