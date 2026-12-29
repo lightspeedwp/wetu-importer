@@ -5,8 +5,8 @@ on:
   schedule:
   - cron: "30 1 * * *"
 
-# The org default token is read-only; actions/stale labels, comments on and
-# closes issues and pull requests.
+# The org default token is read-only; actions/stale labels and comments on
+# inactive issues and pull requests. It never closes them.
 permissions:
   issues: write
   pull-requests: write
@@ -20,7 +20,12 @@ jobs:
     - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11
       with:
         repo-token: ${{ secrets.GITHUB_TOKEN }}
-        stale-issue-message: 'Stale issue message'
-        stale-pr-message: 'Stale pull request message'
+        stale-issue-message: 'This issue has had no activity for 60 days, so it has been marked as stale. To keep it open, comment on it or remove the `no-issue-activity` label. Stale issues are not closed automatically.'
+        stale-pr-message: 'This pull request has had no activity for 60 days, so it has been marked as stale. To keep it open, comment on it, push an update or remove the `no-pr-activity` label. Stale pull requests are not closed automatically.'
+        days-before-issue-stale: 60
+        days-before-pr-stale: 60
+        days-before-issue-close: -1
+        days-before-pr-close: -1
         stale-issue-label: 'no-issue-activity'
         stale-pr-label: 'no-pr-activity'
+        remove-stale-when-updated: true

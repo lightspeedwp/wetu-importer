@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "22438215f8c286b62a79d83003693649",
+    "content-hash": "6e5678e6d1141563a2e964e88148754d",
     "packages": [
         {
             "name": "composer/installers",
@@ -2681,24 +2681,6 @@
             },
             "type": "wordpress-plugin",
             "homepage": "https://wordpress.org/plugins/tour-operator/"
-        },
-        {
-            "name": "wpackagist-theme/lsx",
-            "version": "3.0.2",
-            "source": {
-                "type": "svn",
-                "url": "https://themes.svn.wordpress.org/lsx/",
-                "reference": "3.0.2"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://downloads.wordpress.org/theme/lsx.3.0.2.zip"
-            },
-            "require": {
-                "composer/installers": "^1.0 || ^2.0"
-            },
-            "type": "wordpress-theme",
-            "homepage": "https://wordpress.org/themes/lsx/"
         }
     ],
     "aliases": [],
