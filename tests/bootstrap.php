@@ -42,8 +42,10 @@ require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-team.php';
 
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
+	#[\AllowDynamicProperties]
 	class LSX_WETU_Importer {
 		use LSX_WETU_Importer_Images;
+		public $api_key = false;
 		use LSX_WETU_Importer_Team;
 
 		/** @var array|false */
@@ -141,6 +143,13 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 				return $current_status;
 			}
 			return 'publish';
+		}
+
+		/**
+		 * No-op for methods not needed in unit tests.
+		 */
+		public function __call( $name, $arguments ) {
+			return null;
 		}
 
 		/**

@@ -755,6 +755,36 @@ if ( ! function_exists( 'apply_filters' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_remote_get' ) ) {
+	function wp_remote_get( $url, $args = array() ) {
+		return $GLOBALS['wetu_test_store']['remote_get_response'] ?? new WP_Error( 'no_stub', 'No stubbed response' );
+	}
+}
+
+if ( ! function_exists( 'wp_remote_retrieve_response_code' ) ) {
+	function wp_remote_retrieve_response_code( $response ) {
+		return $response['response']['code'] ?? 0;
+	}
+}
+
+if ( ! function_exists( 'wp_remote_retrieve_body' ) ) {
+	function wp_remote_retrieve_body( $response ) {
+		return $response['body'] ?? '';
+	}
+}
+
+if ( ! function_exists( 'has_post_thumbnail' ) ) {
+	function has_post_thumbnail( $post = 0 ) {
+		return ! empty( $GLOBALS['wetu_test_store']['has_thumbnail'][ (int) $post ] );
+	}
+}
+
+if ( ! function_exists( 'lsx_wetu_get_options' ) ) {
+	function lsx_wetu_get_options() {
+		return $GLOBALS['wetu_test_store']['wetu_options'] ?? array();
+	}
+}
+
 if ( ! function_exists( 'add_action' ) ) {
 	function add_action( $hook_name, $callback, $priority = 10, $accepted_args = 1 ) {
 		return true;

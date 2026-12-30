@@ -404,4 +404,45 @@ class Test_Room_Image_Sync extends PHPUnit\Framework\TestCase {
 		$this->assertSame( $before, $first );
 		$this->assertSame( array(), $second );
 	}
+
+	/**
+	 * When two rooms share a name, the first downloads fine and the second has no images,
+	 * the second must not get the first one's previous gallery.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_duplicate_named_rooms_first_downloads_fine_second_has_no_images() {
+		$this->importer()->set_room_data( $this->wetu_data( array( 'Suite' => array( '1/suite_a.jpg' ) ) ), $this->post_id );
+		$before = $this->saved_room_image_ids();
+
+		$importer = $this->importer();
+		$importer->set_room_data(
+			array(
+				array(
+					'rooms' => array(
+						array(
+							'name'        => 'Suite',
+							'description' => 'A room.',
+							'images'      => array(
+								array( 'url_fragment' => '1/suite_new.jpg', 'label' => 'Suite' ),
+							),
+						),
+						array(
+							'name'        => 'Suite',
+							'description' => 'A room.',
+						),
+					),
+				),
+			),
+			$this->post_id
+		);
+
+		$units = get_post_meta( $this->post_id, 'units', true );
+		$this->assertCount( 2, $units );
+		$first  = isset( $units[0]['gallery'] ) ? array_keys( $units[0]['gallery'] ) : array();
+		$second = isset( $units[1]['gallery'] ) ? array_keys( $units[1]['gallery'] ) : array();
+		$this->assertNotEmpty( $first, 'The first room should have its newly downloaded image.' );
+		$this->assertNotSame( $before, $first, 'The first room downloaded a new image, not the previous one.' );
+		$this->assertSame( array(), $second, 'The second room must not get the first one\'s previous gallery.' );
+	}
 }

@@ -705,7 +705,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 						$day_count_label = '';
 					}
 					$current_day['title'] = esc_attr__( 'Day ', 'lsx-wetu-importer' ) . $day_counter . $day_count_label;
-					$position             = $this->find_itinerary_day( $current, $current_day['title'] );
+					$position             = $this->find_itinerary_day( $current, $current_day['title'], count( $days ) + 1 );
 					$saved                = $current[ $position ] ?? array();
 
 					// Description.
@@ -787,7 +787,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				if ( 0 !== (int) $leg['nights'] ) {
 					$current_day['title'] .= ' - ' . $day_count_label;
 				}
-				$position = $this->find_itinerary_day( $current, $current_day['title'] );
+				$position = $this->find_itinerary_day( $current, $current_day['title'], count( $days ) + 1 );
 				$saved    = $current[ $position ] ?? array();
 
 				// Description.
@@ -877,11 +877,12 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	 *
 	 * The day numbers are compared, not the words, because the title may be translated.
 	 *
-	 * @param array  $days  The saved entries.
-	 * @param string $title The new entry's title, such as "Day 2 - 4".
+	 * @param array  $days     The saved entries.
+	 * @param string $title    The new entry's title, such as "Day 2 - 4".
+	 * @param int    $position The new entry's 1-based position.
 	 * @return int The key of the entry with the same days, or else of the first that starts on the same day. 0 when there is none.
 	 */
-	private function find_itinerary_day( array $days, $title ) {
+	private function find_itinerary_day( array $days, $title, $position = 0 ) {
 		$numbers = fn( $text ) => preg_match_all( '/\d+/', (string) $text, $found ) ? $found[0] : array();
 		$wanted  = $numbers( $title );
 		$starts  = 0;
@@ -893,6 +894,13 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 			}
 			if ( 0 === $starts && isset( $saved[0], $wanted[0] ) && $saved[0] === $wanted[0] ) {
 				$starts = $key;
+			}
+		}
+
+		if ( 0 === $starts && $position > 0 && isset( $days[ $position ] ) ) {
+			$saved = $numbers( $days[ $position ]['title'] ?? '' );
+			if ( empty( $saved ) ) {
+				return $position;
 			}
 		}
 

@@ -63,6 +63,7 @@ The plugin uses Action Scheduler background processing to manage large imports e
 * Fixed: when Wetu sends no images for a room, the room's existing gallery is kept and not treated as replaced.
 * Fixed: tour re-import keeps itinerary day images when itinerary meta is stored as a single wrapped array.
 * Fixed: tour re-import keeps unticked itinerary fields instead of clearing them.
+* Fixed: itinerary re-import keeps unticked fields when saved day titles contain no day numbers.
 * Fixed: manually re-importing an existing tour keeps its draft, pending, private or scheduled status.
 * Fixed: accommodation re-import no longer duplicates spoken languages, visitor types or special interests.
 * Fixed: importing a tour with no content boxes ticked no longer causes a PHP error.
@@ -76,8 +77,9 @@ The plugin uses Action Scheduler background processing to manage large imports e
 * Fixed: automated syncs with no team selection no longer remove existing team assignments.
 * Fixed: when custom titles are enabled, posts whose title is still the WETU ID placeholder are renamed on re-import.
 * Fixed: settings screen values take precedence over legacy `_lsx-to_settings` values when settings have been saved.
-* Fixed: the Title checkbox is always shown on import screens; the custom title setting only controls its default tick state.
+* Fixed: The Title checkbox is always shown on import screens. With custom titles disabled, titles are still updated on every import, as before.
 * Fixed: scheduled syncs run at 01:00 in the site time zone.
+* Fixed: automated pin sync no longer marks a draft placeholder as imported before the first import succeeds.
 * Fixed: accommodation and destination re-imports keep draft, pending, private or scheduled status for posts that were fully imported before; draft placeholders without an import date are published.
 * Fixed: importer term creation sets a temporary thumbnail nonce so Tour Operator term hooks do not block imports.
 * Fixed: declared the image scaling URL property to avoid PHP 8.2+ dynamic property deprecation notices.

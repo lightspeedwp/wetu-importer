@@ -711,6 +711,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				$temp_room['price'] = 0;
 				$temp_room['type']  = 'room';
 
+				$previous_room = $this->find_previous_room( $previous_rooms, isset( $room['name'] ) ? $room['name'] : '', $room_index, $room_names, $used_indices );
+
 				if ( ! empty( $room['images'] ) && is_array( $room['images'] ) ) {
 					$temp_room['gallery'] = array();
 
@@ -734,13 +736,11 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 					// Keep the room's previous images until every new one can be attached.
 					if ( $room_image_failed ) {
-						$previous_room         = $this->find_previous_room( $previous_rooms, isset( $room['name'] ) ? $room['name'] : '', $room_index, $room_names, $used_indices );
 						$temp_room['gallery'] += $this->get_room_gallery( $previous_room );
 					}
 				} else {
 					// Wetu sent no images for this room; keep its previous gallery.
-					$previous_room = $this->find_previous_room( $previous_rooms, isset( $room['name'] ) ? $room['name'] : '', $room_index, $room_names, $used_indices );
-					$gallery       = $this->get_room_gallery( $previous_room );
+					$gallery = $this->get_room_gallery( $previous_room );
 					if ( ! empty( $gallery ) ) {
 						$temp_room['gallery'] = $gallery;
 					}

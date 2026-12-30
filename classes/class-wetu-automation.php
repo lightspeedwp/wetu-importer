@@ -536,10 +536,6 @@ class WETU_Automation {
 							$skip_import = true;
 							update_post_meta( $item_id, 'lsx_wetu_modified_date', $last_modified );
 						}
-					} else {
-						if ( '' !== $last_modified ) {
-							update_post_meta( $item_id, 'lsx_wetu_modified_date', $last_modified );
-						}
 					}
 
 					if ( false === $skip_import ) {
@@ -549,6 +545,7 @@ class WETU_Automation {
 							$importable[] = 'banner_image';
 						}
 						$importer     = false;
+						$response     = false;
 						$has_gallery = get_post_meta( $item_id, 'gallery', false );
 						if ( false === $has_gallery || empty( $has_gallery ) ) {
 							$importable[] = 'gallery';
@@ -580,6 +577,9 @@ class WETU_Automation {
 
 						if ( false !== $importer ) {
 							$importer->cleanup_posts();
+							if ( '' !== $last_modified && false !== $response && ! is_wp_error( $response ) ) {
+								update_post_meta( $item_id, 'lsx_wetu_modified_date', $last_modified );
+							}
 						}
 					}
 				} else {

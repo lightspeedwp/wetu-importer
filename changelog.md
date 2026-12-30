@@ -12,6 +12,7 @@
 - When Wetu sends no images for a room, the room's existing gallery is kept and not treated as replaced.
 - Tour re-import keeps itinerary day images when itinerary meta is stored as a single wrapped array.
 - Tour re-import keeps unticked itinerary fields instead of clearing them.
+- Itinerary re-import keeps unticked fields when saved day titles contain no day numbers.
 - Manually re-importing an existing tour keeps its draft/pending/private/scheduled status.
 - Accommodation re-import no longer duplicates spoken languages, visitor types or special interests.
 - Importing a tour with no content boxes ticked no longer causes a PHP error.
@@ -25,8 +26,9 @@
 - Automated syncs with no team selection no longer remove existing team assignments.
 - When custom titles are enabled, posts whose title is still the WETU ID placeholder are renamed on re-import.
 - Settings screen values take precedence over legacy `_lsx-to_settings` values when settings have been saved.
-- The Title checkbox is always shown on import screens; the custom title setting only controls its default tick state.
+- The Title checkbox is always shown on import screens. With custom titles disabled, titles are still updated on every import, as before.
 - Scheduled syncs run at 01:00 in the site time zone.
+- Automated pin sync no longer marks a draft placeholder as imported before the first import succeeds.
 - Accommodation and destination re-imports keep draft, pending, private or scheduled status for posts that were fully imported before; draft placeholders without an import date are published.
 - Importer term creation sets a temporary thumbnail nonce so Tour Operator term hooks do not block imports.
 - Declared the image scaling URL property to avoid PHP 8.2+ dynamic property deprecation notices.

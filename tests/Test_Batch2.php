@@ -143,4 +143,77 @@ class Test_Batch2 extends PHPUnit\Framework\TestCase {
 
 		$this->assertSame( array(), wp_get_object_terms( $id, 'travel-style' ) );
 	}
+
+	/**
+	 * Point 3: when saved itinerary titles have no digits, fall back to the 1-based position.
+	 */
+	public function test_point3_find_itinerary_day_uses_position_when_saved_title_has_no_digits() {
+		$importer = new Test_Batch2_Tour();
+		$method   = new \ReflectionMethod( $importer, 'find_itinerary_day' );
+		$method->setAccessible( true );
+
+		$days = array(
+			1 => array( 'title' => 'Arrival in Cape Town' ),
+			2 => array( 'title' => 'Safari time' ),
+		);
+
+		$this->assertSame( 1, $method->invoke( $importer, $days, 'Day 1', 1 ) );
+		$this->assertSame( 2, $method->invoke( $importer, $days, 'Day 2', 2 ) );
+	}
+
+	/**
+	 * Point 3: when titles already match by number, keep the existing behaviour.
+	 */
+	public function test_point3_find_itinerary_day_keeps_numeric_match_behaviour() {
+		$importer = new Test_Batch2_Tour();
+		$method   = new \ReflectionMethod( $importer, 'find_itinerary_day' );
+		$method->setAccessible( true );
+
+		$days = array(
+			1 => array( 'title' => 'Day 1' ),
+			2 => array( 'title' => 'Day 2' ),
+		);
+
+		$this->assertSame( 2, $method->invoke( $importer, $days, 'Day 2', 1 ), 'Exact numeric match still wins.' );
+		$this->assertSame( 0, $method->invoke( $importer, $days, 'Day 9', 1 ), 'No match and saved title at position has digits: no position fallback.' );
+	}
+
+	/**
+	 * Point 1: a first-time pin sync must not write lsx_wetu_modified_date before import,
+	 * or a draft placeholder stays draft.
+	 */
+	public function test_point1_pin_sync_writes_modified_date_only_after_successful_import() {
+		$reflection = new ReflectionClass( 'lsx\\wetu_importer\\classes\\WETU_Automation' );
+		$automation = $reflection->newInstanceWithoutConstructor();
+
+		$id = wetu_test_insert_post( 'accommodation' );
+		$GLOBALS['wetu_test_store']['posts'][ $id ]['post_status'] = 'draft';
+		$GLOBALS['wetu_test_store']['posts'][ $id ]['post_title']  = 'WETU-123';
+		update_post_meta( $id, 'lsx_wetu_id', 'WETU-123' );
+		// No lsx_wetu_modified_date: this is a first-time placeholder.
+
+		$GLOBALS['wetu_test_store']['wetu_options']            = array( 'api_key' => 'test-key' );
+		$GLOBALS['wetu_test_store']['has_thumbnail'][ $id ]     = true;
+		update_post_meta( $id, 'gallery', array( 999 => 'https://example.test/999.jpg' ) );
+
+		$pin = array(
+			array(
+				'name'          => 'Test Lodge',
+				'last_modified' => '2026-06-10 10:00:00',
+				'map_object_id' => 1,
+				'content'       => array(),
+				'position'      => array(),
+				'features'      => array(),
+			),
+		);
+		$GLOBALS['wetu_test_store']['remote_get_response'] = array(
+			'response' => array( 'code' => 200 ),
+			'body'     => json_encode( $pin ),
+		);
+
+		$automation->pins_sync_action( $id );
+
+		$this->assertSame( 'publish', get_post_status( $id ), 'A draft placeholder should be published on first successful import.' );
+		$this->assertNotSame( '', get_post_meta( $id, 'lsx_wetu_modified_date', true ), 'Modified date should be saved after a successful import.' );
+	}
 }
