@@ -94,4 +94,76 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 		$this->assertNotSame( $first, $second );
 		$this->assertSame( 2, $importer->downloads );
 	}
+
+	public function test_h_mode_reuses_older_attachment_by_height() {
+		$importer = $this->importer();
+		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
+
+		$old = wetu_test_insert_post( 'attachment', $this->post_id );
+		add_post_meta( $old, 'lsx_wetu_id', 'A/1/photo.jpg' );
+		update_post_meta( $old, '_wp_attachment_metadata', array( 'width' => 835, 'height' => 600 ) );
+
+		$matched = $importer->attach_image( $image, $this->post_id, array( 'width' => '800', 'height' => '600', 'cropping' => 'h' ) );
+
+		$this->assertSame( $old, $matched );
+		$this->assertSame( 0, $importer->downloads );
+	}
+
+	public function test_w_mode_reuses_older_attachment_by_width() {
+		$importer = $this->importer();
+		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
+
+		$old = wetu_test_insert_post( 'attachment', $this->post_id );
+		add_post_meta( $old, 'lsx_wetu_id', 'A/1/photo.jpg' );
+		update_post_meta( $old, '_wp_attachment_metadata', array( 'width' => 800, 'height' => 533 ) );
+
+		$matched = $importer->attach_image( $image, $this->post_id, array( 'width' => '800', 'height' => '600', 'cropping' => 'w' ) );
+
+		$this->assertSame( $old, $matched );
+		$this->assertSame( 0, $importer->downloads );
+	}
+
+	public function test_c_mode_requires_exact_dimensions_for_older_attachment() {
+		$importer = $this->importer();
+		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
+
+		$old = wetu_test_insert_post( 'attachment', $this->post_id );
+		add_post_meta( $old, 'lsx_wetu_id', 'A/1/photo.jpg' );
+		update_post_meta( $old, '_wp_attachment_metadata', array( 'width' => 835, 'height' => 600 ) );
+
+		$matched = $importer->attach_image( $image, $this->post_id, array( 'width' => '800', 'height' => '600', 'cropping' => 'c' ) );
+
+		$this->assertNotSame( $old, $matched );
+		$this->assertSame( 1, $importer->downloads );
+	}
+
+	public function test_banner_not_reused_for_narrower_request() {
+		$importer = $this->importer();
+		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
+
+		$banner = wetu_test_insert_post( 'attachment', $this->post_id );
+		add_post_meta( $banner, 'lsx_wetu_id', 'A/1/photo.jpg' );
+		update_post_meta( $banner, '_wp_attachment_metadata', array( 'width' => 1920, 'height' => 600 ) );
+
+		$matched = $importer->attach_image( $image, $this->post_id, array( 'width' => '800', 'height' => '600', 'cropping' => 'c' ) );
+
+		$this->assertNotSame( $banner, $matched );
+		$this->assertSame( 1, $importer->downloads );
+	}
+
+	public function test_legacy_banner_not_reused_for_h_mode_request_with_different_width() {
+		$importer = $this->importer();
+
+		$banner = wetu_test_insert_post( 'attachment', $this->post_id );
+		add_post_meta( $banner, 'lsx_wetu_id', 'A/1/photo.jpg' );
+		update_post_meta( $banner, '_wp_attachment_metadata', array( 'width' => 1920, 'height' => 600 ) );
+
+		$matched = $importer->get_existing_wetu_attachment(
+			'A/1/photo.jpg',
+			$this->post_id,
+			array( 'width' => '800', 'height' => '600', 'cropping' => 'h' )
+		);
+
+		$this->assertSame( 0, $matched );
+	}
 }

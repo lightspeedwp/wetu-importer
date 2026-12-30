@@ -289,6 +289,7 @@ trait LSX_WETU_Importer_Images {
 		$requested_key = $this->get_wetu_image_size_key( $image_sizes );
 		$explicit      = is_array( $image_sizes ) && ! empty( $image_sizes );
 		$requested     = $this->get_resolved_image_size( $image_sizes );
+		$fallback      = 0;
 
 		foreach ( $ids as $attach_id ) {
 			$stored_key = get_post_meta( $attach_id, 'lsx_wetu_size', true );
@@ -299,28 +300,45 @@ trait LSX_WETU_Importer_Images {
 				continue;
 			}
 
+			$meta   = function_exists( 'wp_get_attachment_metadata' ) ? wp_get_attachment_metadata( $attach_id ) : array();
+			$width  = is_array( $meta ) && isset( $meta['width'] ) ? (int) $meta['width'] : 0;
+			$height = is_array( $meta ) && isset( $meta['height'] ) ? (int) $meta['height'] : 0;
+
+			// A legacy banner (1920x600) must not be reused for a request with a different width.
+			if ( 1920 === $width && 600 === $height && 1920 !== (int) $requested['width'] ) {
+				continue;
+			}
+
 			// Older attachment without size meta.
 			if ( $explicit ) {
-				$meta   = function_exists( 'wp_get_attachment_metadata' ) ? wp_get_attachment_metadata( $attach_id ) : array();
-				$width  = is_array( $meta ) && isset( $meta['width'] ) ? (int) $meta['width'] : 0;
-				$height = is_array( $meta ) && isset( $meta['height'] ) ? (int) $meta['height'] : 0;
-				if ( $width === (int) $requested['width'] && $height === (int) $requested['height'] ) {
-					return $attach_id;
+				$matches = false;
+				if ( 'h' === $requested['cropping'] ) {
+					$matches = ( $height === (int) $requested['height'] && $height > 0 );
+				} elseif ( 'w' === $requested['cropping'] ) {
+					$matches = ( $width === (int) $requested['width'] && $width > 0 );
+				} else {
+					$matches = ( $width === (int) $requested['width'] && $height === (int) $requested['height'] );
+				}
+				if ( $matches ) {
+					// Prefer an exact dimension match when several older attachments qualify.
+					if ( $width === (int) $requested['width'] && $height === (int) $requested['height'] ) {
+						return $attach_id;
+					}
+					if ( 0 === $fallback ) {
+						$fallback = $attach_id;
+					}
 				}
 				continue;
 			}
 
 			// Default-size request: reuse any that is not banner-sized (1920x600).
-			$meta   = function_exists( 'wp_get_attachment_metadata' ) ? wp_get_attachment_metadata( $attach_id ) : array();
-			$width  = is_array( $meta ) && isset( $meta['width'] ) ? (int) $meta['width'] : 0;
-			$height = is_array( $meta ) && isset( $meta['height'] ) ? (int) $meta['height'] : 0;
 			if ( 1920 === $width && 600 === $height ) {
 				continue;
 			}
 			return $attach_id;
 		}
 
-		return 0;
+		return $fallback;
 	}
 
 	/**

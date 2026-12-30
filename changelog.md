@@ -8,6 +8,8 @@
 - Image cleanup no longer deletes attachments still referenced elsewhere (featured images, galleries, room `units` galleries, banner/image meta fields, post content ID classes/file URLs, term meta, options).
 - Re-importing the same item reuses unchanged images (matched by Wetu `url_fragment` / `lsx_wetu_id`) instead of creating duplicate attachments, with Replace Images on or off. Existing duplicates are not mass-deleted.
 - Room images are no longer removed when a Wetu room image fails to download.
+- Older images without stored size metadata are reused by Wetu handler mode (height for `h`, width for `w`, exact for others) instead of being downloaded again.
+- When Wetu sends no images for a room, the room's existing gallery is kept and not treated as replaced.
 
 ## [[1.5.4]](https://github.com/lightspeeddevelopment/wetu-importer/releases/tag/1.5.4) - 2026-12-29
 

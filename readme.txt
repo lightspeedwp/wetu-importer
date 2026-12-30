@@ -59,6 +59,8 @@ The plugin uses Action Scheduler background processing to manage large imports e
 * Fixed: image cleanup no longer deletes attachments that are still used elsewhere (featured images, galleries, room images, banner/image meta, post content, term meta, options).
 * Fixed: re-importing the same item reuses unchanged images (matched by Wetu URL fragment) instead of creating duplicate attachments, with Replace Images on or off. Existing duplicates are not mass-deleted.
 * Fixed: room images are no longer removed when a Wetu room image fails to download.
+* Fixed: older images without stored size metadata are reused by Wetu handler mode (height for h, width for w, exact for others) instead of being downloaded again.
+* Fixed: when Wetu sends no images for a room, the room's existing gallery is kept and not treated as replaced.
 
 = 1.5.4 =
 * PHP 8.3 is now required. Please confirm your site runs PHP 8.3 or higher before updating.

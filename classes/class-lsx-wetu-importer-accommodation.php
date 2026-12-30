@@ -737,6 +737,13 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 						$previous_room         = $this->find_previous_room( $previous_rooms, isset( $room['name'] ) ? $room['name'] : '', $room_index, $room_names );
 						$temp_room['gallery'] += $this->get_room_gallery( $previous_room );
 					}
+				} else {
+					// Wetu sent no images for this room; keep its previous gallery.
+					$previous_room = $this->find_previous_room( $previous_rooms, isset( $room['name'] ) ? $room['name'] : '', $room_index, $room_names );
+					$gallery       = $this->get_room_gallery( $previous_room );
+					if ( ! empty( $gallery ) ) {
+						$temp_room['gallery'] = $gallery;
+					}
 				}
 				$rooms[] = $temp_room;
 			}

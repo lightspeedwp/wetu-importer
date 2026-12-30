@@ -278,4 +278,24 @@ class Test_Room_Image_Sync extends PHPUnit\Framework\TestCase {
 		$this->assertSame( $before, $this->saved_room_image_ids() );
 		$this->assertCount( 2, wetu_test_attachment_ids() );
 	}
+
+	public function test_room_with_no_wetu_images_keeps_previous_gallery() {
+		$this->importer()->set_room_data( $this->wetu_data( array( 'Suite' => array( '1/suite_a.jpg', '1/suite_b.jpg' ) ) ), $this->post_id );
+		$before_ids = $this->saved_room_image_ids();
+		$before     = $this->saved_galleries();
+
+		$importer = $this->importer();
+		$importer->set_room_data( array( array( 'rooms' => array( array( 'name' => 'Suite', 'description' => 'A room.' ) ) ) ), $this->post_id );
+
+		$this->assertSame( $before, $this->saved_galleries() );
+		$this->assertSame( $before_ids, $this->saved_room_image_ids() );
+		$this->assertCount( 2, wetu_test_attachment_ids() );
+
+		// A second import changes nothing.
+		$importer2 = $this->importer();
+		$importer2->set_room_data( array( array( 'rooms' => array( array( 'name' => 'Suite', 'description' => 'A room.' ) ) ) ), $this->post_id );
+		$this->assertSame( $before, $this->saved_galleries() );
+		$this->assertSame( $before_ids, $this->saved_room_image_ids() );
+		$this->assertCount( 2, wetu_test_attachment_ids() );
+	}
 }
