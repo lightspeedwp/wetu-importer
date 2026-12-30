@@ -261,4 +261,33 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 		$this->assertNotSame( $old, $matched );
 		$this->assertSame( 1, $importer->downloads );
 	}
+
+	/**
+	 * Replace-off: a banner-sized attachment is not reused for a gallery request at a different size.
+	 *
+	 * @since 1.5.5
+	 * @return void
+	 */
+	public function test_replace_off_banner_not_reused_for_gallery_different_size() {
+		$importer                              = $this->importer();
+		$importer->options['image_replacing']  = '';
+		$image                                 = array( 'url_fragment' => 'A/1/photo.jpg' );
+
+		$banner_id = $importer->attach_image(
+			$image,
+			$this->post_id,
+			array(
+				'width'    => '1920',
+				'height'   => '600',
+				'cropping' => 'c',
+			)
+		);
+
+		$gallery_id = $importer->attach_image( $image, $this->post_id );
+
+		$this->assertNotSame( $banner_id, $gallery_id );
+		$this->assertSame( 2, $importer->downloads );
+		$this->assertSame( 'c|1920|600', get_post_meta( $banner_id, 'lsx_wetu_size', true ) );
+		$this->assertSame( 'h|1200|800', get_post_meta( $gallery_id, 'lsx_wetu_size', true ) );
+	}
 }

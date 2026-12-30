@@ -263,7 +263,10 @@ trait LSX_WETU_Importer_Images {
 		}
 
 		$sql = "SELECT COUNT(*) FROM `{$table}` WHERE {$where} AND ( " . implode( ' OR ', $conditions ) . ' )';
-		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) ) > 0;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Bounded existence check; result depends on searched reference.
+		$count = (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return $count > 0;
 	}
 
 	/**
@@ -293,7 +296,10 @@ trait LSX_WETU_Importer_Images {
 		}
 
 		$sql = "SELECT COUNT(*) FROM `{$wpdb->posts}` WHERE `post_type` != 'revision' AND ( " . implode( ' OR ', $conditions ) . ' )';
-		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $patterns ) ) > 0;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Bounded existence check; result depends on searched reference.
+		$count = (int) $wpdb->get_var( $wpdb->prepare( $sql, $patterns ) );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return $count > 0;
 	}
 
 	/**
@@ -497,8 +503,18 @@ trait LSX_WETU_Importer_Images {
 			$url_filename  = str_replace( ' ', '_', $url_filename );
 
 			$image_replacing = isset( $this->options['image_replacing'] ) ? $this->options['image_replacing'] : '';
-			if ( 'on' !== $image_replacing && in_array( $url_filename, $this->found_attachments ) ) {
-				return array_search( $url_filename, $this->found_attachments );
+			if ( 'on' !== $image_replacing && in_array( $url_filename, $this->found_attachments, true ) ) {
+				$wanted_size = $this->get_wetu_image_size_key( $image_sizes );
+				foreach ( $this->found_attachments as $candidate_id => $candidate_name ) {
+					if ( $candidate_name !== $url_filename ) {
+						continue;
+					}
+					$stored_size = (string) get_post_meta( (int) $candidate_id, 'lsx_wetu_size', true );
+					// Legacy attachments without size metadata are not reused here, so the requested size is downloaded once and recorded.
+					if ( '' !== $stored_size && $stored_size === $wanted_size ) {
+						return (int) $candidate_id;
+					}
+				}
 			}
 
 			$postdata = array();

@@ -222,6 +222,13 @@ class Test_WETU_Sync_Rules extends PHPUnit\Framework\TestCase {
 		$this->assertSame( array(), $plan['draft'] );
 	}
 
+	/**
+	 * Sync-drafted tours are re-synced when they return, even when status is not removed.
+	 *
+	 * Covers failed, queued, and untagged sync-drafted recovery cases.
+	 *
+	 * @return void
+	 */
 	public function test_plan_syncs_a_sync_drafted_tour_even_when_status_is_not_removed() {
 		$plan = WETU_Sync_Rules::plan(
 			array(

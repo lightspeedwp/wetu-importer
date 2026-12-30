@@ -426,6 +426,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 					$return = implode( $searched_items );
 				}
 			}
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rows are escaped in format_row(); wp_kses_post() would strip the checkbox inputs.
 			echo $return;
 			wp_die();
 		}
@@ -1212,7 +1213,9 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 					)
 				);
 
-				if ( ! is_wp_error( $ac_id ) && false !== $ac_id ) {
+				if ( is_wp_error( $ac_id ) || empty( $ac_id ) ) {
+					$ac_id = false;
+				} else {
 					$this->current_accommodation[ $day['content_entity_id'] ] = $ac_id;
 					$this->save_custom_field( $day['content_entity_id'], 'lsx_wetu_id', $ac_id );
 
@@ -1221,7 +1224,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				}
 			}
 
-			if ( '' !== $ac_id && false !== $ac_id ) {
+			if ( false !== $ac_id ) {
 				// Attach the current accommodation to the tour.
 				$this->save_custom_field( $ac_id, 'accommodation_to_tour', $id, false, true );
 

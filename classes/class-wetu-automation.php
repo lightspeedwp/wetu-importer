@@ -413,6 +413,13 @@ class WETU_Automation {
 			return;
 		}
 
+		// Legacy sync-drafted tours can have STATUS_REMOVED but no marker.
+		// Capture ownership before queueing overwrites the status.
+		$current_status = (string) get_post_meta( (int) $tour_id, self::META_STATUS, true );
+		if ( WETU_Sync_Rules::STATUS_REMOVED === $current_status && 'draft' === get_post_status( (int) $tour_id ) && ! get_post_meta( (int) $tour_id, self::META_SYNC_DRAFTED, true ) ) {
+			update_post_meta( (int) $tour_id, self::META_SYNC_DRAFTED, 1 );
+		}
+
 		$this->set_status( $tour_id, WETU_Sync_Rules::STATUS_QUEUED );
 		$action_id = as_enqueue_async_action( 'lsx_wetu_sync_tour', $args, self::GROUP );
 		update_post_meta( $tour_id, 'lsx_wetu_sync_action_id', $action_id );
@@ -867,7 +874,7 @@ class WETU_Automation {
 
 		// Accept both a list of pins and a single pin object.
 		if ( ! isset( $data[0] ) ) {
-			if ( isset( $data['error'] ) || ( empty( $data['name'] ) && empty( $data['content'] ) ) ) {
+			if ( isset( $data['error'] ) || empty( $data['name'] ) || empty( $data['content'] ) ) {
 				/* translators: %d: the HTTP status code. */
 				return new \WP_Error( 'lsx_wetu_get_failed', sprintf( __( 'The content could not be read from WETU (HTTP %d).', 'lsx-wetu-importer' ), $code ) );
 			}

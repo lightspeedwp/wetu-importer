@@ -7,8 +7,16 @@
 
 use lsx\wetu_importer\classes\WETU_Sync_Rules;
 
+/**
+ * URL redaction tests.
+ */
 class Test_Importer_Url_Redaction extends PHPUnit\Framework\TestCase {
 
+	/**
+	 * Redacts request URLs from error messages.
+	 *
+	 * @return void
+	 */
 	public function test_redact_message_removes_request_url() {
 		$this->assertSame(
 			'cURL error: [url removed] failed',

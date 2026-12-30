@@ -3,7 +3,7 @@
 Minimum: PHP 8.3 (tested against PHP 8.3, 8.4, 8.5 and 8.6), WordPress 6.7+ (latest WordPress 7.2).
 
 === Constants ===
-WETU_API_KEY                Optional. Overrides the API key saved in the importer settings when defined.
+WETU_API_KEY                Optional. When defined, this constant overrides the saved key, even if it is empty. Remove the constant definition to use the saved key.
 LSX_WETU_IMPORTER_PATH      Absolute filesystem path to the plugin directory.
 LSX_WETU_IMPORTER_CORE      Absolute filesystem path to the main plugin file.
 LSX_WETU_IMPORTER_URL       Public URL of the plugin directory.
@@ -22,12 +22,14 @@ lsx_wetu_departs_from_id
 lsx_wetu_ends_in_id
 lsx_wetu_itinerary_complete
 lsx_wetu_importer_accommodation_type_term
-lsx_wetu_importer_search_form
-lsx_wetu_importer_settings_before
-lsx_wetu_search_results_limit            Default: 200. Maximum tour search rows returned.
+lsx_wetu_search_results_limit            Default: 0 (unlimited). Positive values cap returned rows.
 wetu_automation_tour_flags
 wetu_automation_destination_flags
 wetu_automation_accommodation_flags
+
+=== Actions ===
+lsx_wetu_importer_search_form             Fires in the importer search form. Args: ( $importer ). Callbacks must output markup.
+lsx_wetu_importer_settings_before         Fires before the settings form fields. No args. Callbacks must output markup.
 
 === Stored options / transients ===
 lsx_wetu_importer_settings             Plugin settings (including api_key).
@@ -39,8 +41,10 @@ lsx_ti_tours                           Cached WETU itinerary list (4 hours).
 lsx_ti_tours_api_options              Last tour refresh type selection.
 lsx_ti_tours_error                   Short-lived error cache for the admin status bar.
 
+=== WP-Cron hooks ===
+lsx_wetu_master_sync      Runs the scheduled master sync (daily or weekly-<weekday> per the Sync -> Schedule setting). Registered with wp_schedule_event().
+
 === Action Scheduler hooks ===
-lsx_wetu_master_sync      Runs the scheduled master sync (daily or weekly-<weekday> per the Sync -> Schedule setting).
 lsx_wetu_sync_tour        Syncs one tour post.
 lsx_wetu_sync_que         Queues pin sync actions from lsx_wetu_importer_que.
 lsx_wetu_sync_pin         Syncs one accommodation or destination post.

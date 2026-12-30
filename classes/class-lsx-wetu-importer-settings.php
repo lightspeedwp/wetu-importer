@@ -631,7 +631,12 @@ class LSX_WETU_Importer_Settings {
 				$value = $this->defaults['scaling'];
 			}
 			if ( in_array( $key, array( 'width', 'height', 'image_limit' ), true ) ) {
-				$value = '' === $value ? $this->defaults[ $key ] : (string) absint( $value );
+				$number = absint( $value );
+				if ( 'image_limit' === $key ) {
+					$value = '' === $value ? $this->defaults[ $key ] : (string) $number;
+				} else {
+					$value = 0 === $number ? $this->defaults[ $key ] : (string) $number;
+				}
 			}
 			if ( 'cron_schedule' === $key && ! in_array( $value, array( 'daily', 'weekly-mon', 'weekly-tue', 'weekly-wed', 'weekly-thu', 'weekly-fri', 'weekly-sat', 'weekly-sun' ), true ) ) {
 				$value = $this->defaults['cron_schedule'];

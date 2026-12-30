@@ -27,7 +27,7 @@
 - When custom titles are enabled, posts whose title is still the WETU ID placeholder are renamed on re-import.
 - Settings screen values take precedence over legacy `_lsx-to_settings` values when settings have been saved.
 - The Title checkbox is always shown on import screens. With custom titles disabled, titles are still updated on every import, as before.
-- Scheduled syncs run at 01:00 in the site time zone.
+- Scheduled syncs run at the configured Sync Hour in the site time zone (default 01:00).
 - Automated pin sync no longer marks a draft placeholder as imported before the first import succeeds.
 - Accommodation and destination re-imports keep draft, pending, private or scheduled status for posts that were fully imported before; draft placeholders without an import date are published.
 - Importer term creation sets a temporary thumbnail nonce so Tour Operator term hooks do not block imports.
