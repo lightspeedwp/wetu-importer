@@ -20,7 +20,7 @@
  *
  * @package   lsx\wetu_importer\classes
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0-or-later
  * @link
  * @copyright 2020 LightSpeed
  */
@@ -1106,6 +1106,35 @@ class WETU_Automation {
 	}
 
 	/**
+	 * Decides whether the remote WETU item is no newer than the local copy.
+	 *
+	 * @param mixed $local_modified  Stored local modified date.
+	 * @param mixed $remote_modified WETU modified date.
+	 * @return bool
+	 */
+	public function is_remote_older_or_same( $local_modified, $remote_modified ) {
+		$local  = is_numeric( $local_modified ) ? (int) $local_modified : strtotime( (string) $local_modified );
+		$remote = is_numeric( $remote_modified ) ? (int) $remote_modified : strtotime( (string) $remote_modified );
+		if ( empty( $local ) || empty( $remote ) ) {
+			return false;
+		}
+		return $remote <= $local;
+	}
+
+	/**
+	 * Gets the next timestamp for the selected schedule.
+	 *
+	 * @param string $schedule Schedule name.
+	 * @return int
+	 */
+	private function get_next_schedule_timestamp( $schedule ) {
+		$options = $this->get_options();
+		$hour    = WETU_Sync_Rules::sanitize_hour( isset( $options['sync_hour'] ) ? $options['sync_hour'] : '' );
+		$run     = WETU_Sync_Rules::next_run( $schedule, $hour, new \DateTimeImmutable( 'now', wp_timezone() ) );
+		return $run['timestamp'];
+	}
+
+	/**
 	 * The importer settings.
 	 *
 	 * @return array<string, mixed>
@@ -1113,6 +1142,18 @@ class WETU_Automation {
 	protected function get_options() {
 		$options = function_exists( 'lsx_wetu_get_options' ) ? lsx_wetu_get_options() : array();
 		return is_array( $options ) ? $options : array();
+	}
+
+	/**
+	 * Logs a WETU automation error without exposing the API key.
+	 *
+	 * @param string $message Error message.
+	 * @return void
+	 */
+	private function log_error( $message ) {
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		// Request errors can quote the URL, which carries the API key.
+		error_log( 'Wetu Content Importer: ' . preg_replace( '#https?://[^\s"\']+#i', '[url removed]', $message ) );
 	}
 
 	/**
