@@ -41,6 +41,7 @@ function wetu_test_insert_post( $post_type = 'post', $post_parent = 0, $post_con
 	$GLOBALS['wetu_test_store']['posts'][ $id ] = array(
 		'ID'           => $id,
 		'post_type'    => $post_type,
+		'post_status'  => ( 'attachment' === $post_type ) ? 'inherit' : 'publish',
 		'post_parent'  => (int) $post_parent,
 		'post_content' => $post_content,
 	);
@@ -179,7 +180,7 @@ class WETU_Test_WPDB {
 			$found                       = null;
 			foreach ( $store['postmeta'] as $row ) {
 				$post = $store['posts'][ $row['post_id'] ] ?? null;
-				if ( $post && 'attachment' === $post['post_type'] && (int) $parent_id === $post['post_parent']
+				if ( $post && 'attachment' === $post['post_type'] && ( 'trash' !== ( $post['post_status'] ?? '' ) ) && (int) $parent_id === $post['post_parent']
 					&& 'lsx_wetu_id' === $row['meta_key'] && (string) $fragment === $row['meta_value'] ) {
 					$found = max( (int) $found, $post['ID'] );
 				}
@@ -280,7 +281,7 @@ class WETU_Test_WPDB {
 			$found                       = array();
 			foreach ( $store['postmeta'] as $row ) {
 				$post = $store['posts'][ $row['post_id'] ] ?? null;
-				if ( $post && 'attachment' === $post['post_type'] && (int) $parent_id === $post['post_parent']
+				if ( $post && 'attachment' === $post['post_type'] && ( 'trash' !== ( $post['post_status'] ?? '' ) ) && (int) $parent_id === $post['post_parent']
 					&& 'lsx_wetu_id' === $row['meta_key'] && (string) $fragment === $row['meta_value'] ) {
 					$found[] = (int) $post['ID'];
 				}

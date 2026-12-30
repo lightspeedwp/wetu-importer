@@ -6,6 +6,7 @@
  * without loading the whole plugin.
  *
  * @package LSX_WETU_Importer
+ * @since   1.5.5
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -22,6 +23,8 @@ trait LSX_WETU_Importer_Images {
 
 	/**
 	 * Resolves the requested image size to concrete cropping/width/height values.
+	 *
+	 * @since 1.5.5
 	 *
 	 * @param array|false $args width/height/cropping overrides.
 	 * @return array{cropping:string,width:string,height:string}
@@ -67,7 +70,9 @@ trait LSX_WETU_Importer_Images {
 	/**
 	 * Builds the Wetu ImageHandler URL.
 	 *
-	 * @param array $args width/height/cropping overrides.
+	 * @since 1.5.5
+	 *
+	 * @param array|false $args width/height/cropping overrides.
 	 * @return string
 	 */
 	public function get_scaling_url( $args = array() ) {
@@ -78,6 +83,8 @@ trait LSX_WETU_Importer_Images {
 
 	/**
 	 * Returns the stored size key for a requested image size.
+	 *
+	 * @since 1.5.5
 	 *
 	 * @param array|false $image_sizes Requested size.
 	 * @return string
@@ -102,6 +109,8 @@ trait LSX_WETU_Importer_Images {
 	 * $post_id, for the meta a sync has just replaced (for example "gallery" or "units").
 	 *
 	 * A false match only keeps an image that could have been deleted, so the checks lean towards "in use".
+	 *
+	 * @since 1.5.5
 	 *
 	 * @param int|string $image_id        The attachment ID.
 	 * @param int|string $post_id         The post being synced.
@@ -191,7 +200,7 @@ trait LSX_WETU_Importer_Images {
 				"SELECT COUNT(*) FROM `{$wpdb->posts}`
 				WHERE `post_type` != 'revision'
 				AND `post_content` REGEXP %s",
-				'\\[gallery[^\\]]*ids[[:space:]]*=[[:space:]]*[\'"][^\'"]*([^0-9]|^)' . $image_id . '([^0-9]|$)'
+				'\\[gallery[^\\]]*ids[[:space:]]*=[[:space:]]*[\'"]?([0-9]+[[:space:]]*,[[:space:]]*)*' . $image_id . '([^0-9]|$)'
 			)
 		);
 
@@ -228,6 +237,8 @@ trait LSX_WETU_Importer_Images {
 	/**
 	 * Gets attachment IDs for a WETU fragment attached to a post, newest first.
 	 *
+	 * @since 1.5.5
+	 *
 	 * @param string $url_fragment WETU URL fragment.
 	 * @param int    $parent_id    Parent post ID.
 	 * @return int[]
@@ -244,7 +255,7 @@ trait LSX_WETU_Importer_Images {
 			$wpdb->prepare(
 				"SELECT p.ID FROM `{$wpdb->posts}` p
 				INNER JOIN `{$wpdb->postmeta}` m ON m.post_id = p.ID AND m.meta_key = 'lsx_wetu_id'
-				WHERE p.post_type = 'attachment' AND p.post_parent = %d AND m.meta_value = %s
+				WHERE p.post_type = 'attachment' AND p.post_status != 'trash' AND p.post_parent = %d AND m.meta_value = %s
 				ORDER BY p.ID DESC",
 				(int) $parent_id,
 				(string) $url_fragment
@@ -261,6 +272,8 @@ trait LSX_WETU_Importer_Images {
 
 	/**
 	 * Finds an attachment already imported from WETU for this post and requested size.
+	 *
+	 * @since 1.5.5
 	 *
 	 * @param string      $url_fragment The WETU image URL fragment, stored in the attachment's lsx_wetu_id meta.
 	 * @param int         $parent_id    The post the image is attached to.
@@ -313,10 +326,13 @@ trait LSX_WETU_Importer_Images {
 	/**
 	 * Attaches 1 image
 	 *
+	 * @since 1.5.5
+	 *
 	 * @param array|false $v           The WETU image data.
 	 * @param int         $parent_id   The post to attach the image to.
 	 * @param array|false $image_sizes Scaling arguments for the WETU image URL.
 	 * @param bool        $banner      Unused, kept for compatibility.
+	 * @return int|false Attachment ID on success, false on failure.
 	 */
 	public function attach_image( $v = false, $parent_id = 0, $image_sizes = false, $banner = false ) {
 		if ( false !== $v ) {
@@ -376,6 +392,12 @@ trait LSX_WETU_Importer_Images {
 
 	/**
 	 * Creates the main gallery data
+	 *
+	 * @since 1.5.5
+	 *
+	 * @param array $data WETU item data.
+	 * @param int   $id   Post ID.
+	 * @return void
 	 */
 	public function create_main_gallery( $data, $id ) {
 		if ( is_array( $data[0]['content']['images'] ) && ! empty( $data[0]['content']['images'] ) ) {

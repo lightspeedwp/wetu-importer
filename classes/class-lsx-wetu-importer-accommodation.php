@@ -773,6 +773,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 *
 	 * Handles both stored shapes: one meta row holding a list of rooms, or one meta row per room.
 	 *
+	 * @since 1.5.5
+	 *
 	 * @param array $unit_rows Values of the "units" meta (get_post_meta( $id, 'units', false )).
 	 * @return array[] Rooms, in their saved order.
 	 */
@@ -794,6 +796,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 	/**
 	 * Finds a room as the last sync saved it: by name, or by position when it has been renamed.
+	 *
+	 * @since 1.5.5
 	 *
 	 * @param array[]  $previous_rooms Rooms from the last sync.
 	 * @param string   $name           The room's name now.
@@ -828,6 +832,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	/**
 	 * A saved room's gallery as attachment ID => URL, without images that no longer exist.
 	 *
+	 * @since 1.5.5
+	 *
 	 * @param array $room A room from the "units" meta.
 	 * @return array<int, string>
 	 */
@@ -846,6 +852,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * Collects the attachment IDs held in the room galleries of the "units" meta.
 	 *
 	 * Handles galleries keyed by attachment ID (ID => URL) or listing the IDs as values.
+	 *
+	 * @since 1.5.5
 	 *
 	 * @param array $unit_rows Values of the "units" meta (get_post_meta( $id, 'units', false )).
 	 * @return int[] Unique attachment IDs.
@@ -874,6 +882,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * Deletes room images that a sync replaced, as long as nothing else uses them.
 	 *
 	 * Skips anything outside uploads and anything still referenced by another post or this one.
+	 *
+	 * @since 1.5.5
 	 *
 	 * @param int[] $previous_ids Image IDs from the last sync.
 	 * @param int[] $current_ids  Image IDs kept by this sync.

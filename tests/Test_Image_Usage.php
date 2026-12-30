@@ -135,14 +135,18 @@ class Test_Image_Usage extends PHPUnit\Framework\TestCase {
 		);
 	}
 
-	#[PHPUnit\Framework\Attributes\DataProvider( 'content_references' )]
+	/**
+	 * @dataProvider content_references
+	 */
 	public function test_every_valid_way_of_writing_the_reference_is_in_use( $content ) {
 		wetu_test_insert_post( 'page', 0, sprintf( $content, $this->image_id ) );
 
 		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
 	}
 
-	#[PHPUnit\Framework\Attributes\DataProvider( 'content_references' )]
+	/**
+	 * @dataProvider content_references
+	 */
 	public function test_a_longer_id_written_the_same_way_does_not_count( $content ) {
 		wetu_test_insert_post( 'page', 0, sprintf( $content, (int) ( $this->image_id . '5' ) ) );
 
@@ -191,6 +195,24 @@ class Test_Image_Usage extends PHPUnit\Framework\TestCase {
 
 	public function test_gallery_shortcode_ids_in_post_content_is_in_use() {
 		wetu_test_insert_post( 'page', 0, '[gallery ids="11,' . $this->image_id . ',99"]' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	public function test_gallery_shortcode_first_id_is_in_use() {
+		wetu_test_insert_post( 'page', 0, '[gallery ids="' . $this->image_id . ',22,33"]' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	public function test_gallery_shortcode_single_quotes_is_in_use() {
+		wetu_test_insert_post( 'page', 0, "[gallery ids='" . $this->image_id . ",22']" );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	public function test_gallery_shortcode_no_quotes_is_in_use() {
+		wetu_test_insert_post( 'page', 0, '[gallery ids=' . $this->image_id . ',22]' );
 
 		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
 	}

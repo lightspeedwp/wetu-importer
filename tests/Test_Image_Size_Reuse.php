@@ -81,4 +81,17 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 		$this->assertNotSame( $old, $gallery_id );
 		$this->assertSame( 1, $importer->downloads );
 	}
+
+	public function test_trashed_attachment_is_not_reused() {
+		$importer = $this->importer();
+		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
+
+		$first = $importer->attach_image( $image, $this->post_id );
+		$GLOBALS['wetu_test_store']['posts'][ $first ]['post_status'] = 'trash';
+
+		$second = $importer->attach_image( $image, $this->post_id );
+
+		$this->assertNotSame( $first, $second );
+		$this->assertSame( 2, $importer->downloads );
+	}
 }

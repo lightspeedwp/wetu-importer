@@ -38,6 +38,7 @@ class Test_Gallery_Replace extends PHPUnit\Framework\TestCase {
 	public function test_failed_download_keeps_existing_gallery() {
 		// Seed an existing gallery.
 		$old = wetu_test_insert_post( 'attachment', $this->post_id );
+		add_post_meta( $old, 'lsx_wetu_id', 'a/old.jpg' );
 		update_post_meta( $this->post_id, 'gallery', array( $old => 'https://example.test/uploads/' . $old . '.jpg' ) );
 
 		$this->importer->fail_urls = array( 'new.jpg' );

@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// Image import helpers shared with the accommodation importer.
 require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
 
 /**
