@@ -190,6 +190,17 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		public function set_variables() {}
 
 		/**
+		 * Remove request URLs from an error message so an API key is never stored.
+		 *
+		 * @param string $message Error message.
+		 * @return string
+		 */
+		public function redact_message( $message ) {
+			// Request errors can quote the URL, which carries the API key.
+			return preg_replace( '#https?://[^\s"\']+#i', '[url removed]', (string) $message );
+		}
+
+		/**
 		 * Copy of fixed find_current_accommodation() for tests.
 		 */
 		public function find_current_accommodation( $post_type = 'accommodation' ) {

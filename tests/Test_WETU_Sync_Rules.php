@@ -222,6 +222,47 @@ class Test_WETU_Sync_Rules extends PHPUnit\Framework\TestCase {
 		$this->assertSame( array(), $plan['draft'] );
 	}
 
+	public function test_plan_syncs_a_sync_drafted_tour_even_when_status_is_not_removed() {
+		$plan = WETU_Sync_Rules::plan(
+			array(
+				array(
+					'id'           => 1,
+					'wetu_id'      => 'AAA',
+					'post_status'  => 'draft',
+					'modified'     => 1700000000,
+					'sync_status'  => 'failed',
+					'sync_drafted' => 1,
+				),
+				array(
+					'id'           => 2,
+					'wetu_id'      => 'BBB',
+					'post_status'  => 'draft',
+					'modified'     => 1700000000,
+					'sync_status'  => 'queued',
+					'sync_drafted' => 1,
+				),
+				array(
+					'id'           => 3,
+					'wetu_id'      => 'CCC',
+					'post_status'  => 'draft',
+					'modified'     => 1700000000,
+					'sync_status'  => 'untagged',
+					'sync_drafted' => 1,
+				),
+			),
+			array(
+				'AAA' => array( 'last_modified' => '2020-01-01T00:00:00' ),
+				'BBB' => array( 'last_modified' => '2020-01-01T00:00:00' ),
+				'CCC' => array( 'last_modified' => '2020-01-01T00:00:00' ),
+			),
+			'draft'
+		);
+
+		$this->assertSame( array( 1, 2, 3 ), $plan['sync'] );
+		$this->assertSame( array(), $plan['draft'] );
+		$this->assertSame( array(), $plan['untagged'] );
+	}
+
 	public function test_content_settings_keep_tour_titles_and_descriptions() {
 		$flags   = array( 'title', 'price', 'description', 'itineraries' );
 		$options = array(

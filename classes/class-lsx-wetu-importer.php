@@ -1550,6 +1550,17 @@ class LSX_WETU_Importer {
 	 */
 
 	/**
+	 * Remove request URLs from an error message so an API key is never stored.
+	 *
+	 * @param string $message Error message.
+	 * @return string
+	 */
+	protected function redact_message( $message ) {
+		// Request errors can quote the URL, which carries the API key.
+		return preg_replace( '#https?://[^\s"\']+#i', '[url removed]', (string) $message );
+	}
+
+	/**
 	 * Save the list of Tours into an option
 	 */
 	public function update_options() {
@@ -1582,7 +1593,7 @@ class LSX_WETU_Importer {
 		add_option( 'lsx_ti_tours_api_options', $options );
 		$data = wp_remote_get( $url, array( 'timeout' => 20 ) );
 		if ( is_wp_error( $data ) ) {
-			$message = $data->get_error_message();
+			$message = $this->redact_message( $data->get_error_message() );
 			set_transient( 'lsx_ti_tours_error', $message, 5 * MINUTE_IN_SECONDS );
 			return $message;
 		}

@@ -146,6 +146,7 @@ class WETU_Automation {
 	 */
 	public function init() {
 		add_action( self::MASTER_HOOK, array( $this, 'run_main_actions' ), 10 );
+		add_action( 'transition_post_status', array( $this, 'clear_sync_drafted_marker' ), 10, 3 );
 
 		if ( function_exists( 'as_enqueue_async_action' ) ) {
 			add_action( 'lsx_wetu_sync_tour', array( $this, 'tour_sync_action' ), 10, 2 );
@@ -294,7 +295,7 @@ class WETU_Automation {
 	/**
 	 * Every tour with a WETU ID, in any status except trash and auto-draft.
 	 *
-	 * @return array<int, array{id: int, wetu_id: string, post_status: string, modified: mixed, sync_status: string}>
+	 * @return array<int, array{id: int, wetu_id: string, post_status: string, modified: mixed, sync_status: string, sync_drafted: int}>
 	 */
 	public function get_site_tours() {
 		$ids = get_posts(
@@ -323,11 +324,12 @@ class WETU_Automation {
 				continue;
 			}
 			$tours[] = array(
-				'id'          => (int) $id,
-				'wetu_id'     => $wetu_id,
-				'post_status' => (string) get_post_status( $id ),
-				'modified'    => get_post_meta( $id, 'lsx_wetu_modified_date', true ),
-				'sync_status' => (string) get_post_meta( $id, self::META_STATUS, true ),
+				'id'           => (int) $id,
+				'wetu_id'      => $wetu_id,
+				'post_status'  => (string) get_post_status( $id ),
+				'modified'     => get_post_meta( $id, 'lsx_wetu_modified_date', true ),
+				'sync_status'  => (string) get_post_meta( $id, self::META_STATUS, true ),
+				'sync_drafted' => (int) get_post_meta( $id, self::META_SYNC_DRAFTED, true ),
 			);
 		}
 
@@ -494,6 +496,27 @@ class WETU_Automation {
 		// Mark this as the sync's own draft so it can be republished if it returns.
 		update_post_meta( (int) $tour_id, self::META_SYNC_DRAFTED, 1 );
 		$this->set_status( $tour_id, WETU_Sync_Rules::STATUS_REMOVED, __( 'Moved to draft: the tour is no longer in WETU with a sync tag.', 'lsx-wetu-importer' ) );
+	}
+
+	/**
+	 * Clear the "drafted by sync" marker when someone else changes the status.
+	 *
+	 * The sync writes the marker after its own draft update, so its own
+	 * transition does not clear it.
+	 *
+	 * @param string   $new_status New post status.
+	 * @param string   $old_status Old post status.
+	 * @param \WP_Post $post       The post.
+	 * @return void
+	 */
+	public function clear_sync_drafted_marker( $new_status, $old_status, $post ) {
+		if ( $new_status === $old_status || ! isset( $post->ID ) ) {
+			return;
+		}
+
+		if ( get_post_meta( (int) $post->ID, self::META_SYNC_DRAFTED, true ) ) {
+			delete_post_meta( (int) $post->ID, self::META_SYNC_DRAFTED );
+		}
 	}
 
 	/**
@@ -838,6 +861,10 @@ class WETU_Automation {
 
 		// Accept both a list of pins and a single pin object.
 		if ( ! isset( $data[0] ) ) {
+			if ( isset( $data['error'] ) || ( ! isset( $data['name'] ) && ! isset( $data['identifier'] ) && ! isset( $data['last_modified'] ) ) ) {
+				/* translators: %d: the HTTP status code. */
+				return new \WP_Error( 'lsx_wetu_get_failed', sprintf( __( 'The content could not be read from WETU (HTTP %d).', 'lsx-wetu-importer' ), $code ) );
+			}
 			$data = array( $data );
 		}
 

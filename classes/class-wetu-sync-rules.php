@@ -432,7 +432,8 @@ class WETU_Sync_Rules {
 			if ( isset( $wetu[ $key ] ) ) {
 				// Sync published tours, and tours the sync drafted that are back
 				// in WETU. Leave tours an editor keeps as drafts alone.
-				$synced_by_us = 'publish' === $tour['post_status'] || self::STATUS_REMOVED === $tour['sync_status'];
+				$sync_drafted = ! empty( $tour['sync_drafted'] );
+				$synced_by_us = 'publish' === $tour['post_status'] || self::STATUS_REMOVED === $tour['sync_status'] || $sync_drafted;
 				$modified     = isset( $wetu[ $key ]['last_modified'] ) ? $wetu[ $key ]['last_modified'] : '';
 
 				if ( $synced_by_us && self::needs_sync( $tour['modified'], $modified, $tour['sync_status'] ) ) {

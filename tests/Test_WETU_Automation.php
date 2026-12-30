@@ -134,6 +134,27 @@ class Test_WETU_Automation extends PHPUnit\Framework\TestCase {
 		$this->assertSame( 'Lodge', $result[0]['name'] );
 	}
 
+	public function test_get_pin_rejects_error_or_unrecognised_single_object() {
+		update_option( 'lsx_wetu_importer_settings', array( 'api_key' => 'KEY' ) );
+		$automation = WETU_Automation::get_instance();
+
+		$GLOBALS['wetu_test_http'] = array(
+			'response' => array( 'code' => 200 ),
+			'body'     => json_encode( array( 'error' => 'No pin' ) ),
+		);
+		$result = $automation->get_pin( 'PIN-1' );
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'lsx_wetu_get_failed', $result->code );
+
+		$GLOBALS['wetu_test_http'] = array(
+			'response' => array( 'code' => 200 ),
+			'body'     => json_encode( array( 'foo' => 'bar' ) ),
+		);
+		$result = $automation->get_pin( 'PIN-2' );
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'lsx_wetu_get_failed', $result->code );
+	}
+
 	public function test_failed_sync_error_redacts_request_url() {
 		$id = wetu_test_insert_post( 'tour' );
 
@@ -154,5 +175,18 @@ class Test_WETU_Automation extends PHPUnit\Framework\TestCase {
 		$this->assertArrayHasKey( 'WETU-NEW', $failed );
 		$this->assertStringNotContainsString( 'SECRET123', $failed['WETU-NEW']['error'] );
 		$this->assertStringContainsString( '[url removed]', $failed['WETU-NEW']['error'] );
+	}
+
+	public function test_clear_sync_drafted_marker_removes_marker_only_when_status_changes() {
+		$id = wetu_test_insert_post( 'tour' );
+		update_post_meta( $id, WETU_Automation::META_SYNC_DRAFTED, 1 );
+		$post       = (object) array( 'ID' => $id );
+		$automation = WETU_Automation::get_instance();
+
+		$automation->clear_sync_drafted_marker( 'draft', 'draft', $post );
+		$this->assertSame( 1, (int) get_post_meta( $id, WETU_Automation::META_SYNC_DRAFTED, true ) );
+
+		$automation->clear_sync_drafted_marker( 'publish', 'draft', $post );
+		$this->assertSame( '', get_post_meta( $id, WETU_Automation::META_SYNC_DRAFTED, true ) );
 	}
 }
