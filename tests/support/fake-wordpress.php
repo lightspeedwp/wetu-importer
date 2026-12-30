@@ -694,6 +694,9 @@ if ( ! function_exists( 'get_post_status' ) ) {
 if ( ! function_exists( 'wp_update_post' ) ) {
 	function wp_update_post( $postarr ) {
 		$id = (int) ( $postarr['ID'] ?? 0 );
+		if ( ! empty( $GLOBALS['wetu_test_store']['wp_update_post_return_zero'] ) ) {
+			return 0;
+		}
 		if ( ! isset( $GLOBALS['wetu_test_store']['posts'][ $id ] ) ) {
 			return 0;
 		}

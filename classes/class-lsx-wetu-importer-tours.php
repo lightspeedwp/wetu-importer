@@ -880,7 +880,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	 * @param array  $days     The saved entries.
 	 * @param string $title    The new entry's title, such as "Day 2 - 4".
 	 * @param int    $position The new entry's 1-based position.
-	 * @return int The key of the entry with the same days, or else of the first that starts on the same day. 0 when there is none.
+	 * @return int The key of the entry with the same days, or else of the first that starts on the same day, or else the 1-based position fallback when the saved title at that position has no digits. 0 when there is none.
 	 */
 	private function find_itinerary_day( array $days, $title, $position = 0 ) {
 		$numbers = fn( $text ) => preg_match_all( '/\d+/', (string) $text, $found ) ? $found[0] : array();
