@@ -4,7 +4,7 @@
  *
  * @package   lsx_wetu_importer
  * @author    LightSpeed
- * @license   GPL-3.0+
+ * @license   GPL-3.0-or-later
  * @link
  * @copyright 2019 LightSpeed
  **/
@@ -35,7 +35,6 @@ class LSX_WETU_Importer_Post_Columns {
 	public function __construct() {
 		add_filter( 'manage_tour_posts_columns', array( $this, 'register_tour_columns' ) );
 		add_action( 'manage_tour_posts_custom_column', array( $this, 'output_tour_ref_column' ), 10, 2 );
-		add_filter( 'manage_edit-tour_sortable_columns', array( $this, 'register_sortable_columns' ) );
 
 		add_action( 'pre_get_posts', array( $this, 'tour_search_by_wetu_ref' ) );
 	}
@@ -51,13 +50,6 @@ class LSX_WETU_Importer_Post_Columns {
 			self::$instance = new self();
 		}
 		return self::$instance;
-	}
-
-	/**
-	 * Display the importer welcome screen
-	 */
-	public function display_page() {
-
 	}
 
 	/**
@@ -90,19 +82,8 @@ class LSX_WETU_Importer_Post_Columns {
 	 */
 	public function output_tour_ref_column( $column, $post_id ) {
 		if ( 'wetu_ref' === $column ) {
-			echo esc_html( (string) get_post_meta( $post_id, 'lsx_wetu_ref', true ) );
+			echo esc_attr( get_post_meta( $post_id, 'lsx_wetu_ref', true ) );
 		}
-	}
-
-	/**
-	 * Register the columns that will be sortable
-	 *
-	 * @param array $columns
-	 * @return array
-	 */
-	public function register_sortable_columns( $columns = array() ) {
-		$columns['wetu_ref'] = 'lsx_wetu_ref';
-		return $columns;
 	}
 
 	/**
@@ -111,13 +92,6 @@ class LSX_WETU_Importer_Post_Columns {
 	 * @var int[]
 	 */
 	private $wetu_ref_post_ids = array();
-
-	/**
-	 * Sort direction for the WETU ref column, or empty when not sorting by ref.
-	 *
-	 * @var string
-	 */
-	private $wetu_ref_order = '';
 
 	/**
 	 * Looks up tour IDs matching the search term by lsx_wetu_ref, then hooks
@@ -135,15 +109,6 @@ class LSX_WETU_Importer_Post_Columns {
 			return;
 		}
 
-		if ( 'lsx_wetu_ref' === $query->get( 'orderby' ) ) {
-			$order = $query->get( 'order' ) ? strtoupper( (string) $query->get( 'order' ) ) : 'ASC';
-			$order = in_array( $order, array( 'ASC', 'DESC' ), true ) ? $order : 'ASC';
-
-			$this->wetu_ref_order = $order;
-			add_filter( 'posts_join', array( $this, 'tour_ref_posts_join' ), 10, 2 );
-			add_filter( 'posts_orderby', array( $this, 'tour_ref_posts_orderby' ), 10, 2 );
-		}
-
 		$term = $query->get( 's' );
 		if ( empty( $term ) ) {
 			return;
@@ -154,7 +119,8 @@ class LSX_WETU_Importer_Post_Columns {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Targeted WETU ref search; result is not worth caching.
 		$ids  = $wpdb->get_col( $wpdb->prepare(
 			"SELECT DISTINCT post_id FROM {$wpdb->postmeta}
-			WHERE meta_key = 'lsx_wetu_ref' AND meta_value LIKE %s",
+			WHERE meta_key = 'lsx_wetu_ref' AND meta_value LIKE %s
+			LIMIT 500",
 			$like
 		) );
 
@@ -162,49 +128,6 @@ class LSX_WETU_Importer_Post_Columns {
 			$this->wetu_ref_post_ids = array_map( 'intval', $ids );
 			add_filter( 'posts_search', array( $this, 'tour_wetu_ref_posts_search' ), 10, 2 );
 		}
-	}
-
-	/**
-	 * Joins the WETU ref meta for Ref column sorting.
-	 *
-	 * @param string   $join
-	 * @param WP_Query $query
-	 * @return string
-	 */
-	public function tour_ref_posts_join( $join, $query ) {
-		global $wpdb;
-
-		remove_filter( 'posts_join', array( $this, 'tour_ref_posts_join' ), 10 );
-
-		if ( '' === $this->wetu_ref_order || 'tour' !== $query->get( 'post_type' ) ) {
-			$this->wetu_ref_order = '';
-			return $join;
-		}
-
-		$join .= " LEFT JOIN {$wpdb->postmeta} AS lsx_wetu_ref_sort ON ({$wpdb->posts}.ID = lsx_wetu_ref_sort.post_id AND lsx_wetu_ref_sort.meta_key = 'lsx_wetu_ref')";
-
-		return $join;
-	}
-
-	/**
-	 * Orders the Ref column by the joined WETU ref value.
-	 *
-	 * @param string   $orderby
-	 * @param WP_Query $query
-	 * @return string
-	 */
-	public function tour_ref_posts_orderby( $orderby, $query ) {
-		remove_filter( 'posts_orderby', array( $this, 'tour_ref_posts_orderby' ), 10 );
-
-		if ( '' === $this->wetu_ref_order || 'tour' !== $query->get( 'post_type' ) ) {
-			$this->wetu_ref_order = '';
-			return $orderby;
-		}
-
-		$order                = $this->wetu_ref_order;
-		$this->wetu_ref_order = '';
-
-		return "lsx_wetu_ref_sort.meta_value {$order}";
 	}
 
 	/**

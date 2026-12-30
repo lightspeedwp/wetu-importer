@@ -97,8 +97,6 @@ var WETU_IMPORTER = {
 				}).done(function(){
 					WETU_IMPORTER.data_table = jQuery('#posts-filter .wp-list-table').DataTable({
 						searching: false,
-						deferRender: true,
-						pageLength: 25,
 						dom: '<"top"ip<"clear">>rt<"bottom"lp<"clear">>',
 						order: order,
 						columnDefs: [
@@ -152,6 +150,10 @@ var WETU_IMPORTER = {
 			jQuery('#posts-filter tbody tr input:checked').each(function(){
 		        jQuery('#import-list tbody').append(jQuery(this).parent().parent());
 			});
+
+			jQuery('#import-list tbody tr input:checked').each(function(){
+				//jQuery(this).parent().parent().fadeIn('fast');
+			});
 		});
 	},
 
@@ -182,7 +184,6 @@ var WETU_IMPORTER = {
         } )
         .fail( function( reason ) {
 			// Handles errors only
-			console.log($row.find('.check-column'));
 			$row.find('.post-title').css('color','red');
 			$row.find('.check-column input').attr('checked','');
 			$row.find('.check-column input').removeClass('importing');
@@ -250,6 +251,7 @@ var WETU_IMPORTER = {
 		jQuery('#import-list input[type="submit"]').on('click',function(event){
 
 			event.preventDefault();
+			var counter = 0;
 			var false_click = true;
 
 			jQuery('#import-list tr input:checked:not(.queued)').each(function(){
@@ -272,13 +274,10 @@ var WETU_IMPORTER = {
     },
     watchTourUpdate: function() {
         jQuery('.wetu-status.tour-wetu-status h3 a').on('click',function(event){
-			var $form = jQuery('.wetu-status.tour-wetu-status').find('form');
-			if ( $form.length ) {
-				event.preventDefault();
-				$form.submit();
-			}
+			event.preventDefault();
+			jQuery('form.tour-refresh-form').first().submit();
         });
-	}
+	},
 }
 jQuery(document).ready( function() {
 	WETU_IMPORTER.init();

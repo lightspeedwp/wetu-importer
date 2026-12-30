@@ -2,7 +2,7 @@
 /**
  * @package   LSX_WETU_Importer_Destination
  * @author    LightSpeed
- * @license   GPL-3.0+
+ * @license   GPL-3.0-or-later
  * @link
  * @copyright 2016 LightSpeed
  **/
@@ -74,7 +74,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 	 */
 	public function set_variables() {
 		parent::set_variables();
-		$this->url    = 'https://wetu.com/API/Pins/' . $this->api_key;
+		$this->url    = 'https://wetu.com/API/Pins/' . rawurlencode( $this->api_key );
 		$this->url_qs = 'all=include';
 		$temp_options = get_option( '_lsx-to_settings', false );
 
@@ -130,9 +130,9 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 				</table>
 
 				<p><input class="button button-primary add" type="button"
-						  value="<?php esc_html_e( 'Add to List', 'lsx-wetu-importer' ); ?>"/>
+						  value="<?php esc_attr_e( 'Add to List', 'lsx-wetu-importer' ); ?>"/>
 					<input class="button button-primary clear" type="button"
-						   value="<?php esc_html_e( 'Clear', 'lsx-wetu-importer' ); ?>"/>
+						   value="<?php esc_attr_e( 'Clear', 'lsx-wetu-importer' ); ?>"/>
 				</p>
 			</form>
 
@@ -144,12 +144,11 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 						<div class="settings-all" style="width:30%;display:block;float:left;">
 							<h3><?php esc_html_e( 'What content to Sync from WETU', 'lsx-wetu-importer' ); ?></h3>
 							<ul>
-								<?php if ( isset( $this->options ) && isset( $this->options['disable_destination_title'] ) && 'on' === $this->options['disable_destination_title'] ) { ?>
-								<li>
-									<input class="content" checked="checked"
+									<li>
+									<input class="content" <?php echo ( isset( $this->options['disable_destination_title'] ) && 'on' === $this->options['disable_destination_title'] ) ? 'checked="checked"' : ''; ?>
+
 										   type="checkbox" name="content[]"
 										   value="title"/> <?php esc_html_e( 'Title', 'lsx-wetu-importer' ); ?></li>
-								<?php } ?>
 								<?php if ( isset( $this->options ) && isset( $this->options['disable_destination_descriptions'] ) && 'on' !== $this->options['disable_destination_descriptions'] ) { ?>
 								<li>
 									<input class="content" checked="checked"
@@ -256,7 +255,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 
 					<h3><?php esc_html_e( 'Your List', 'lsx-wetu-importer' ); ?></h3>
 					<p><input class="button button-primary" type="submit"
-							  value="<?php esc_html_e( 'Sync', 'lsx-wetu-importer' ); ?>"/></p>
+							  value="<?php esc_attr_e( 'Sync', 'lsx-wetu-importer' ); ?>"/></p>
 					<table class="wp-list-table widefat fixed posts">
 						<?php $this->table_header(); ?>
 
@@ -269,7 +268,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 					</table>
 
 					<p><input class="button button-primary" type="submit"
-							  value="<?php esc_html_e( 'Sync', 'lsx-wetu-importer' ); ?>"/></p>
+							  value="<?php esc_attr_e( 'Sync', 'lsx-wetu-importer' ); ?>"/></p>
 				</form>
 			</div>
 
@@ -288,6 +287,9 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 	public function process_ajax_search() {
 		$return = false;
 		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
+		if ( ! current_user_can( 'import' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'lsx-wetu-importer' ), '', array( 'response' => 403 ) );
+		}
 		if ( isset( $_POST['action'] ) && 'lsx_tour_importer' === $_POST['action'] && isset( $_POST['type'] ) && 'destination' === $_POST['type'] ) {
 
 			$searched_items = false;
@@ -325,6 +327,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 				$accommodation         = array();
 				$current_accommodation = $this->find_current_accommodation( 'destination' );
 				if ( ! empty( $current_accommodation ) ) {
+					_prime_post_caches( array_map( 'intval', array_values( $current_accommodation ) ), false, true );
 					foreach ( $current_accommodation as $cs_key => $ccs_id ) {
 						$accommodation[] = $this->prepare_row_attributes( $cs_key, $ccs_id );
 					}
@@ -359,18 +362,31 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 				}
 			} else {
 
-				$key_string_search = implode( '+', $keyphrases );
-				$search_data       = wp_remote_get( $this->url . '/Search/' . $key_string_search . '/?all=include', array( 'timeout' => 30 ) );
+				$key_string_search = implode( '+', array_map( 'rawurlencode', $keyphrases ) );
+				$search_data       = array();
+				if ( ! empty( $this->api_key ) ) {
+					$search_data = wp_remote_get( $this->url . '/Search/' . $key_string_search . '/?all=include', array( 'timeout' => 20 ) );
+				}
 
-				if ( ! is_wp_error( $search_data ) || ! empty( $search_data ) && isset( $search_data['response'] ) && isset( $search_data['response']['code'] ) && 200 === $search_data['response']['code'] ) {
+				if ( ! is_wp_error( $search_data ) && ! empty( $search_data ) && isset( $search_data['response'] ) && isset( $search_data['response']['code'] ) && 200 === $search_data['response']['code'] ) {
 					$search_data = json_decode( $search_data['body'], true );
+					if ( ! is_array( $search_data ) ) {
+						$search_data = array();
+					}
+					$current_destinations = $this->find_current_accommodation( 'destination' );
+					if ( ! is_array( $current_destinations ) ) {
+						$current_destinations = array();
+					}
 					foreach ( $search_data as $sdata_key => $sdata ) {
+						if ( ! is_array( $sdata ) ) {
+							continue;
+						}
 
 						if ( isset( $sdata['type'] ) && 'Destination' !== trim( $sdata['type'] ) && 'Area' !== trim( $sdata['type'] ) ) {
 							continue;
 						}
 
-						$temp_id = $this->get_post_id_by_key_value( $sdata['id'] );
+						$temp_id = isset( $sdata['id'], $current_destinations[ $sdata['id'] ] ) ? $current_destinations[ $sdata['id'] ] : false;
 						if ( false === $temp_id ) {
 							$sdata['post_id']    = 0;
 							$sdata['post_title'] = $sdata['name'];
@@ -389,9 +405,9 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- AJAX response output; no WP JSON API available for raw HTML rows.
 			print_r( $return );
 		} else {
-			echo esc_attr( 'None found' );
+			echo esc_html__( 'None found', 'lsx-wetu-importer' );
 		}
-		die();
+		wp_die();
 	}
 
 	public function prepare_row_attributes( $cs_key, $ccs_id ) {
@@ -410,34 +426,33 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 	 */
 	public function format_row( $row = false, $row_key = '' ) {
 		if ( false !== $row ) {
-
-			$row_key = (int) $row_key;
-			$post_id = (int) $row['post_id'];
-			$id_attr = esc_attr( (string) $row['id'] );
-			$date    = isset( $row['last_modified'] ) ? gmdate( 'Y/m/d', strtotime( $row['last_modified'] ) ) : '';
-
-			$status = 'import';
+			$post_id    = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+			$row_id     = isset( $row['id'] ) ? $row['id'] : '';
+			$name       = isset( $row['name'] ) ? $row['name'] : '';
+			$post_title = isset( $row['post_title'] ) ? $row['post_title'] : '';
+			$modified   = isset( $row['last_modified'] ) ? gmdate( 'Y/m/d', strtotime( $row['last_modified'] ) ) : '';
+			$status     = 'import';
 			if ( 0 !== $post_id ) {
-				$status = '<a href="' . esc_url( admin_url( '/post.php?post=' . $post_id . '&action=edit' ) ) . '" target="_blank">' . esc_html( (string) get_post_status( $post_id ) ) . '</a>';
+				$status = '<a href="' . esc_url( admin_url( '/post.php?post=' . $post_id . '&action=edit' ) ) . '" target="_blank">' . esc_html( get_post_status( $post_id ) ) . '</a>';
 			}
 
 			$row_html = '
-			<tr class="post-' . esc_attr( (string) $post_id ) . ' type-tour" id="post-' . esc_attr( (string) $post_id ) . '">
+			<tr class="post-' . $post_id . ' type-tour" id="post-' . $post_id . '">
 				<th class="check-column" scope="row">
-					<label for="cb-select-' . $id_attr . '" class="screen-reader-text">' . esc_html( (string) $row['name'] ) . '</label>
-					<input type="checkbox" data-identifier="' . $id_attr . '" value="' . esc_attr( (string) $post_id ) . '" name="post[]" id="cb-select-' . $id_attr . '">
+					<label for="cb-select-' . esc_attr( $row_id ) . '" class="screen-reader-text">' . esc_html( $name ) . '</label>
+					<input type="checkbox" data-identifier="' . esc_attr( $row_id ) . '" value="' . $post_id . '" name="post[]" id="cb-select-' . esc_attr( $row_id ) . '">
 				</th>
 				<td class="column-order">
-					' . ( $row_key + 1 ) . '
+					' . ( (int) $row_key + 1 ) . '
 				</td>
 				<td class="post-title page-title column-title">
-					<strong>' . esc_html( (string) $row['post_title'] ) . '</strong> - ' . $status . '
+					<strong>' . esc_html( $post_title ) . '</strong> - ' . $status . '
 				</td>
 				<td class="date column-date">
-					<abbr title="' . esc_attr( $date ) . '">' . esc_html( $date ) . '</abbr><br>Last Modified
+					<abbr title="' . esc_attr( $modified ) . '">' . esc_html( $modified ) . '</abbr><br>Last Modified
 				</td>
 				<td class="ssid column-ssid">
-					' . $id_attr . '
+					' . esc_html( $row_id ) . '
 				</td>
 			</tr>';
 			return $row_html;
@@ -451,12 +466,15 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 		$return = false;
 
 		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
+		if ( ! current_user_can( 'import' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'lsx-wetu-importer' ), '', array( 'response' => 403 ) );
+		}
 		if ( isset( $_POST['action'] ) && 'lsx_import_items' === $_POST['action'] && isset( $_POST['type'] ) && 'destination' === $_POST['type'] && isset( $_POST['wetu_id'] ) ) {
 
 			$wetu_id = sanitize_text_field( wp_unslash( $_POST['wetu_id'] ) );
 
 			if ( isset( $_POST['post_id'] ) ) {
-				$post_id            = absint( wp_unslash( $_POST['post_id'] ) );
+				$post_id            = sanitize_text_field( wp_unslash( $_POST['post_id'] ) );
 				$this->current_post = get_post( $post_id );
 			} else {
 				$post_id = 0;
@@ -480,18 +498,25 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 			}
 
 			$lang_path = apply_filters( 'lsx_wetu_language', $this->url . '/Get?' . $this->url_qs . '&ids=' . rawurlencode( $wetu_id ) );
-			$jdata     = wp_remote_get( $lang_path, array( 'timeout' => 60 ) );
+			$jdata     = array();
+			if ( ! empty( $this->api_key ) ) {
+				$jdata = wp_remote_get( $lang_path, array( 'timeout' => 20 ) );
+			}
 
 			if ( ! is_wp_error( $jdata ) && ! empty( $jdata ) && isset( $jdata['response'] ) && isset( $jdata['response']['code'] ) && 200 === $jdata['response']['code'] ) {
-				$adata  = json_decode( $jdata['body'], true );
-				$return = $this->import_row( $adata, $wetu_id, $post_id, $team_members, $content, $safari_brands );
-				$this->remove_from_queue( $return );
-				$this->format_completed_row( $return );
+				$adata = json_decode( $jdata['body'], true );
+				if ( ! is_array( $adata ) || empty( $adata ) ) {
+					$this->format_error( esc_html__( 'There was a problem importing your destination, please try refreshing the page.', 'lsx-wetu-importer' ) );
+				} else {
+					$return = $this->import_row( $adata, $wetu_id, $post_id, $team_members, $content, $safari_brands );
+					$this->remove_from_queue( $return );
+					$this->format_completed_row( $return );
+				}
 			} else {
-				$this->format_error( __( 'There was a problem importing your destination, please try refreshing the page.', 'lsx-wetu-importer' ) );
+				$this->format_error( esc_html__( 'There was a problem importing your destination, please try refreshing the page.', 'lsx-wetu-importer' ) );
 			}
 		}
-		die();
+		wp_die();
 	}
 
 	/**
@@ -516,9 +541,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 				$key = array_search( $id, $queued_imports );
 				if ( false !== $key ) {
 					unset( $queued_imports[ $key ] );
-
-					delete_option( 'lsx_wetu_importer_que' );
-					update_option( 'lsx_wetu_importer_que', $queued_imports );
+					update_option( 'lsx_wetu_importer_que', $queued_imports, false );
 					$this->queued_imports = $queued_imports;
 				}
 			}
@@ -531,8 +554,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 	 * Connect to wetu
 	 */
 	public function import_row( $data, $wetu_id, $id = 0, $team_members = false, $importable_content = array(), $safari_brands = false ) {
-		$type = isset( $data[0]['type'] ) ? (string) $data[0]['type'] : '';
-		if ( 'Destination' === trim( $type ) || 'Area' === trim( $type ) ) {
+		if ( 'Destination' === trim( $data[0]['type'] ) || 'Area' === trim( $data[0]['type'] ) ) {
 			$post_name         = '';
 			$data_post_content = '';
 			$data_post_excerpt = '';
@@ -560,14 +582,15 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 				}
 			}
 
-			if ( is_numeric( $id ) && 0 < (int) $id ) {
+			if ( false !== $id && '0' !== $id ) {
 				$post['ID'] = $id;
-				$custom_titles_enabled = isset( $this->options ) && isset( $this->options['disable_destination_title'] ) && 'on' === $this->options['disable_destination_title'];
-				if ( ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) ) && isset( $data[0]['name'] ) ) {
+				$custom_titles_enabled        = isset( $this->options ) && isset( $this->options['disable_destination_title'] ) && 'on' === $this->options['disable_destination_title'];
+				$current_title_is_placeholder = ( (string) get_the_title( $id ) === (string) $wetu_id );
+				if ( ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) || $current_title_is_placeholder ) && isset( $data[0]['name'] ) ) {
 					$post['post_title'] = $data[0]['name'];
 					$post['post_name']  = wp_unique_post_slug( sanitize_title( $data[0]['name'] ), $id, 'draft', 'destination', 0 );
 				}
-				$post['post_status'] = lsx_wetu_get_synced_post_status( $id );
+				$post['post_status'] = $this->get_import_post_status( $id );
 
 				$id        = wp_update_post( $post );
 				$prev_date = get_post_meta( $id, 'lsx_wetu_modified_date', true );
@@ -593,7 +616,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 			$this->find_attachments( $id );
 
 			// Set the team member if it is there.
-			if ( post_type_exists( 'team' ) && false !== $team_members && '' !== $team_members ) {
+			if ( post_type_exists( 'team' ) && false !== $team_members && '' !== $team_members && ! empty( $team_members ) ) {
 				$this->set_team_member( $id, $team_members );
 			}
 
@@ -691,31 +714,18 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 	 */
 	public function set_continent( $data, $id ) {
 
-		if ( isset( $data[0]['position']['country'] ) && isset( $data[0]['map_object_id'], $data[0]['position']['country_content_entity_id'] ) && $data[0]['map_object_id'] === $data[0]['position']['country_content_entity_id'] ) {
+		if ( isset( $data[0]['position']['country'] ) && $data[0]['map_object_id'] === $data[0]['position']['country_content_entity_id'] ) {
 			// Get the continent code.
 			$country_code    = to_country_data( $data[0]['position']['country'], false );
 			$continent_code  = to_continent_code( $country_code );
 			$continent_label = to_continent_label( $continent_code );
 
-			if ( function_exists( 'tour_operator' ) && ! empty( tour_operator()->options['display']['enable_search_region_filter'] ) ) {
+			if ( ! empty( tour_operator()->options['display']['enable_search_region_filter'] ) ) {
 				$continent_label = to_continent_region_label( $country_code );
 			}
 
 			if ( '' !== $continent_label ) {
-				$term = term_exists( trim( $continent_label ), 'continent' );
-				if ( ! $term ) {
-					$term = wp_insert_term( trim( $continent_label ), 'continent' );
-					if ( is_wp_error( $term ) ) {
-						// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Log term creation errors instead of echoing them into AJAX output.
-						error_log( '[lsx-wetu-importer] Could not create continent term: ' . $term->get_error_message() );
-						return;
-					}
-				}
-
-				$term_id = is_array( $term ) && isset( $term['term_id'] ) ? (int) $term['term_id'] : (int) $term;
-				if ( $term_id > 0 ) {
-					wp_set_object_terms( $id, $term_id, 'continent', true );
-				}
+				$this->set_term( $id, trim( $continent_label ), 'continent' );
 			}
 		}
 	}
@@ -723,7 +733,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 	/**
 	 * Save the list of Accommodation into an option
 	 */
-	public function check_for_parent( $data = array(), $id ) {
+	public function check_for_parent( $data, $id ) {
 		$country_id = 0;
 
 		if ( $data[0]['position']['country_content_entity_id'] !== $data[0]['position']['destination_content_entity_id'] ) {

@@ -38,4 +38,4 @@ jobs:
 
       - name: Scan commits after baseline
         if: ${{ !cancelled() }}
-        run: gitleaks git --log-opts="--diff-merges=separate 8b7c82e218410bef0e55b093bc11c663bbfdd18c..HEAD" --config .gitleaks.toml --redact --verbose
+        run: gitleaks git --log-opts="--diff-merges=separate 8f65582010062478a644e0973b4413452a8158ca..HEAD" --config .gitleaks.toml --redact --verbose
