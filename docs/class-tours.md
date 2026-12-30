@@ -55,10 +55,9 @@ AJAX handler that searches the cached list of Wetu tours (stored in the `lsx_ti_
 Formats a single Wetu tour search result (or an already-imported tour) into an HTML `<tr>` table row for the admin list, including a checkbox, order number, title/status link, reference number, last-modified date, and Wetu identifier.
 - Params: `$row` (array|false), `$row_key` (int|string).
 
-#### `process_ajax_import( $force = false )`
+#### `process_ajax_import()`
 
 AJAX handler that imports/syncs a single tour: reads the posted Wetu ID, target post ID, team members, and content-type selections; persists the content selections to the `lsx_wetu_importer_tour_settings` option; fetches the tour's full itinerary JSON from the Wetu API (`https://wetu.com/API/Itinerary/V8/Get?id={wetu_id}`, filterable via `lsx_wetu_language`); and on success delegates to `import_row()`, then runs post-import housekeeping.
-- Params: `$force` (bool, default `false`) — accepted but not referenced in the method body.
 - **Hooks:** Applies filter `lsx_wetu_language`.
 - **Side effects:**
   - Verifies the AJAX nonce and the `import` capability via `check_ajax_referer()` and `require_import_permission()`.

@@ -91,7 +91,7 @@
 - [ ] T028 [US1] On a local or staging site, follow "Compare imports before and after" and "Check the screens" in specs/002-importer-code-cleanup/quickstart.md, and record the results in the pull request
   - Done with simulated WETU replies on two disposable sites (before: `572a9c4`): five screens, searches, first and repeat imports, saving settings, and `wp wetu sync` gave the same output and saved data. Search, sort, select all, add to list, import and clear worked in a browser on all three lists.
   - Still to do: import a real tour, accommodation and destination from WETU, and add the results to the pull request.
-  - T026: three matches remain on purpose. `languages/` has source comments that are rebuilt with the translation files, `.codeclimate.yml` and `.scrutinizer.yml` exclude a `bin/` folder, and `unique_banner_image` is still read by the base class.
+  - T026: matches remain on purpose in `languages/` (source comments that are rebuilt with the translation files) and `unique_banner_image` (still read by the base class).
 - [X] T059 [US1] Before releasing pull request 1, search the client code on the local beta site for the names under "Removed" in specs/002-importer-code-cleanup/contracts/preserved-interfaces.md, list any matches in the pull request, and resolve them before the release
   - Searched the plugins and themes on the local beta site, which include client code. Nothing calls or extends the removed code. SearchWP and Yoast SEO have unrelated methods with the same names. The search was limited to that site by choice, so check other client code before updating those sites.
 

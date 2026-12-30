@@ -4,7 +4,6 @@ Discovered while documenting the plugin's classes/functions. These are observati
 
 ## Bugs
 
-- **Re-importing an accommodation repeats its feature lists.** `save_feature_list()` adds a row for each spoken language, visitor type and special interest without removing the ones from the last import.
 - **Importing a new destination together with a new country** saves an unused `_to_destination` field on the country, because the destination has no post yet when its country is set.
 - **`LSX_WETU_Importer_Accommodation::set_facilities()`** ([class-accommodation.md](class-accommodation.md)) doesn't guard the inner facility loop with `isset()`, and doesn't reset `$parent_id` per outer-loop iteration if a facility group is missing from the Wetu payload — a stale parent term ID from a previous group could leak into the next group's term assignment.
 - **`LSX_WETU_Importer_Destination::check_for_parent( $data = array(), $id )`** ([class-destination.md](class-destination.md)) has a required parameter (`$id`) after an optional one (`$data`) — valid but unusual PHP, and easy to call incorrectly.

@@ -4,7 +4,7 @@
  *
  * @package   LSX_WETU_Importer
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0-or-later
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -113,7 +113,7 @@ trait LSX_WETU_Importer_Ajax {
 	 * @return mixed The decoded data, or false when WETU can't be reached or answers with an error.
 	 */
 	protected function fetch_from_wetu( $url ) {
-		$response = wp_remote_get( $url );
+		$response = wp_remote_get( $url, array( 'timeout' => 20 ) );
 
 		if ( is_wp_error( $response ) || ! isset( $response['response']['code'] ) || 200 !== $response['response']['code'] ) {
 			return false;
@@ -125,10 +125,13 @@ trait LSX_WETU_Importer_Ajax {
 	 * Fetches a pin, which is WETU's name for an accommodation, destination or country.
 	 *
 	 * @param string|int $wetu_id The pin's WETU ID.
-	 * @return mixed The decoded data, or false when WETU can't be reached or answers with an error.
+	 * @return mixed The decoded data, or false without an API key, or when WETU can't be reached or answers with an error.
 	 */
 	protected function fetch_pin( $wetu_id ) {
-		return $this->fetch_from_wetu( 'https://wetu.com/API/Pins/' . $this->api_key . '/Get?ids=' . $wetu_id );
+		if ( empty( $this->api_key ) ) {
+			return false;
+		}
+		return $this->fetch_from_wetu( 'https://wetu.com/API/Pins/' . rawurlencode( $this->api_key ) . '/Get?ids=' . rawurlencode( $wetu_id ) );
 	}
 
 	/**
@@ -138,7 +141,7 @@ trait LSX_WETU_Importer_Ajax {
 	 * @return void
 	 */
 	protected function print_rows( array $rows ) {
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Table rows built by format_row().
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rows are escaped in format_row(); wp_kses_post() would strip the checkbox inputs.
 		echo implode( $rows );
 	}
 }

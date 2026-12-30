@@ -1,5 +1,67 @@
 # Change log
 #
+## [[1.5.5]]() - 2026-12-30
+
+### Fixed
+- Image imports no longer request Wetu's `raw` ImageHandler mode (returns HTTP 500). When `raw` is selected, the importer uses the height-scaled mode (`h`) at the configured width/height, as releases before 1.5.4 did.
+- Existing gallery, room, featured and banner images are kept when a replacement download fails (no deletion before a successful download).
+- Image cleanup no longer deletes attachments still referenced elsewhere (featured images, galleries, room `units` galleries, banner/image meta fields, post content ID classes/file URLs, term meta, options).
+- Re-importing the same item reuses unchanged images (matched by Wetu `url_fragment` / `lsx_wetu_id`) instead of creating duplicate attachments, with Replace Images on or off. Existing duplicates are not mass-deleted.
+- Room images are no longer removed when a Wetu room image fails to download.
+- Older images without stored size metadata are reused by Wetu handler mode (height for `h`, width for `w`, exact for others) instead of being downloaded again.
+- When Wetu sends no images for a room, the room's existing gallery is kept and not treated as replaced.
+- Tour re-import keeps itinerary day images when itinerary meta is stored as a single wrapped array.
+- Tour re-import keeps unticked itinerary fields instead of clearing them.
+- Itinerary re-import keeps unticked fields when saved day titles contain no day numbers.
+- Manually re-importing an existing tour keeps its draft/pending/private/scheduled status.
+- Accommodation re-import no longer duplicates spoken languages, visitor types or special interests.
+- Importing a tour with no content boxes ticked no longer causes a PHP error.
+- Tour import no longer creates a duplicate accommodation when the existing one is pending, private or scheduled.
+- Tour search finds imported tours beyond the first 500 and matches Wetu IDs case-insensitively.
+- Accommodation rating authority is saved as the Tour Operator option value so it stays selected.
+- Itinerary featured images with a bare ID or `https://<id>` are normalized and the featured image ID is set.
+- A newly created continent term is assigned to its destination.
+- Automated tour sync accepts integer or string WETU modified dates, so tours are not re-synced on every run.
+- Automated pin sync reads the modified date from list or single-item responses and accepts integer or string dates.
+- Automated syncs with no team selection no longer remove existing team assignments.
+- When custom titles are enabled, posts whose title is still the WETU ID placeholder are renamed on re-import.
+- Settings screen values take precedence over legacy `_lsx-to_settings` values when settings have been saved.
+- The Title checkbox is always shown on import screens. With custom titles disabled, titles are still updated on every import, as before.
+- Scheduled syncs run at the configured Sync Hour in the site time zone (default 01:00).
+- Automated pin sync no longer marks a draft placeholder as imported before the first import succeeds.
+- Accommodation and destination re-imports keep draft, pending, private or scheduled status for posts that were fully imported before; draft placeholders without an import date are published.
+- Importer term creation sets a temporary thumbnail nonce so Tour Operator term hooks do not block imports.
+- Declared the image scaling URL property to avoid PHP 8.2+ dynamic property deprecation notices.
+- Guarded missing tour tag data to avoid an undefined array key warning during import.
+
+## [[1.5.4]](https://github.com/lightspeeddevelopment/wetu-importer/releases/tag/1.5.4) - 2026-12-29
+
+**Action needed:** PHP 8.3 is now required. Please check that your own Wetu API key is entered under Tools -> Import -> Wetu Content Importer -> Settings. A `WETU_API_KEY` constant, when defined, is used instead of the saved setting.
+
+### Changed
+- PHP 8.3 is now the minimum supported version (tested up to WordPress 7.2).
+- Automated syncs skip Wetu API requests when no API key is configured and record a clear log/status message instead of failing silently.
+- The automated master sync follows the Sync -> Schedule setting and is cleared on deactivation.
+
+### Fixed
+- A failed Wetu tour list request no longer queues every published tour for sync.
+- Automated pin sync requests are no longer sent with an empty API key.
+- Importer searches and imports handle Wetu request errors more safely.
+- Imported image descriptions are saved, and temporary files are removed when an image import fails.
+- Destination and accommodation data handling was corrected for missing or invalid values.
+- The Refresh link next to Wetu Status now works, and the queue count shows the number of queued items.
+
+### Security
+- Searching, importing and saving settings require the appropriate permission; logged-out AJAX handlers are removed.
+- Saved settings are sanitised and validated, the API key field is masked on the settings screen, and the settings refresh action is nonce-protected.
+- Values received from Wetu are escaped before display in importer result tables.
+
+## [1.5.3]
+
+### Security
+- The automated accommodation and destination sync now uses the WETU API key from the importer settings or the `WETU_API_KEY` constant.
+- After updating, please check that your own WETU API key is entered in the importer settings.
+
 ## [[1.5.2]](https://github.com/lightspeeddevelopment/wetu-importer/releases/tag/1.5.2) - [WIP]
 
 ### Added
@@ -20,9 +82,10 @@
 - Sentry release workflow (TO-271). Tour Operator reports this plugin's errors from developers' local sites with the release `wetu-importer@<version>+<short commit>`. Each push now creates that release in the `tour-operator-server` and `tour-operator-frontend` projects, with linked commits for suspect commits. The workflow skips itself until the `TO_EXTENSIONS_ACTIONS` secret is set.
 
 ### Updated
-- The importers now share their search, import, WETU request and import screen code. When WETU can't be reached, accommodation and destination show an error or no results, not a PHP error. ([#266](https://github.com/lightspeedwp/wetu-importer/pull/266))
+- The importers now share their search, import, WETU request and import screen code. They work as before. ([#266](https://github.com/lightspeedwp/wetu-importer/pull/266))
 - Tests now cover full tour, accommodation and destination imports, searches and the import screens. The plugin starts from its main file, at the same moment as before. ([#265](https://github.com/lightspeedwp/wetu-importer/pull/265))
 - Tour, accommodation and destination imports, and the settings and welcome screens, now share code that was repeated. They work as before. ([#263](https://github.com/lightspeedwp/wetu-importer/pull/263))
+- The importers now share one permission check for searching and importing. Saving the settings without permission shows an error instead of doing nothing. ([#264](https://github.com/lightspeedwp/wetu-importer/pull/264))
 - Renovate now handles dependency updates, set by `renovate.json`: weekly on Monday mornings (Africa/Johannesburg) for npm, Composer and GitHub Actions, with a weekly lock-file refresh. Major updates and lock-file refreshes open as draft pull requests, and Mergify only merges a Renovate pull request once Node.js CI passes on Node 24 and 26.
 - Node.js CI runs on pull requests into `develop` as well as `master`. The `Cancel` workflow, which failed on every run because GitHub disabled the `set-env` command, is replaced by a `concurrency` group.
 - Minimum required PHP version raised to 8.2 (only non-EOL versions supported).
@@ -65,7 +128,6 @@
 - Room image cleanup is now safer. It is skipped when any room image fails to download or the new rooms fail to save, so previous images aren't deleted after a failed sync. Images used in a serialized gallery, banner or room on any other post are kept. A per-accommodation lock (`lock_room_sync()`) stops two imports of the same accommodation from saving rooms at the same time; the second import leaves the rooms for the next sync.
 
 ### Security
-- Searching WETU and importing now need a signed-in user with the `import` capability, and saving the settings needs `manage_options`. Before, only the security token was checked. ([#264](https://github.com/lightspeedwp/wetu-importer/pull/264))
 - `composer/installers` updated from 2.3.0 to 2.4.0, fixing a path traversal when a package controls its install name (GHSA-cq4x-wmwc-7frq). `vendor/` is not part of the released plugin package, so the released plugin is unchanged.
 - The automated accommodation and destination sync (`pins_sync_action()`) used a WETU API key written into the code. It now uses the key from the importer settings or the `WETU_API_KEY` constant, through `get_api_key()`, like the other WETU requests.
 - SQL injection: the "is image being used" lookup in `class-lsx-wetu-importer.php` now uses `$wpdb->prepare()` with placeholders instead of interpolating `$post_id`/`$image_id` directly into the query.

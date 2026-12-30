@@ -4,7 +4,7 @@
  *
  * @package   LSX_WETU_Importer
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0-or-later
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -24,7 +24,7 @@ trait LSX_WETU_Importer_Pins {
 	 * @return void
 	 */
 	protected function set_pin_variables() {
-		$this->url    = 'https://wetu.com/API/Pins/' . $this->api_key;
+		$this->url    = 'https://wetu.com/API/Pins/' . rawurlencode( $this->api_key );
 		$this->url_qs = 'all=include';
 
 		$legacy_options = get_option( '_lsx-to_settings', false );
@@ -43,8 +43,10 @@ trait LSX_WETU_Importer_Pins {
 	protected function list_imported_pins( $type, $status ) {
 		$rows     = array();
 		$position = 0;
+		$imported = $this->find_current_accommodation( $type );
+		_prime_post_caches( array_map( 'intval', array_values( $imported ) ), false, true );
 
-		foreach ( $this->find_current_accommodation( $type ) as $wetu_id => $post_id ) {
+		foreach ( $imported as $wetu_id => $post_id ) {
 			$row               = $this->prepare_row_attributes( $wetu_id, $post_id );
 			$row['post_title'] = $row['name'];
 
@@ -65,20 +67,25 @@ trait LSX_WETU_Importer_Pins {
 	/**
 	 * Searches WETU.
 	 *
+	 * @param string   $type      Post type.
 	 * @param string   $url       The WETU search address, with the keywords.
 	 * @param callable $is_listed Whether to list a pin. It is given the pin's data.
 	 * @return string[] The HTML of each row.
 	 */
-	protected function search_pins( $url, callable $is_listed ) {
+	protected function search_pins( $type, $url, callable $is_listed ) {
 		$rows = array();
-		$pins = $this->fetch_from_wetu( $url );
+		$pins = empty( $this->api_key ) ? false : $this->fetch_from_wetu( $url );
+		if ( empty( $pins ) || ! is_array( $pins ) ) {
+			return $rows;
+		}
 
-		foreach ( is_array( $pins ) ? $pins : array() as $position => $pin ) {
-			if ( ! $is_listed( $pin ) ) {
+		$imported = $this->find_current_accommodation( $type );
+		foreach ( $pins as $position => $pin ) {
+			if ( ! is_array( $pin ) || ! $is_listed( $pin ) ) {
 				continue;
 			}
 
-			$post_id           = $this->get_post_id_by_key_value( $pin['id'] );
+			$post_id           = $imported[ $pin['id'] ?? '' ] ?? false;
 			$pin['post_id']    = false === $post_id ? 0 : $post_id;
 			$pin['post_title'] = false === $post_id ? $pin['name'] : get_the_title( $post_id );
 
@@ -101,9 +108,9 @@ trait LSX_WETU_Importer_Pins {
 			return;
 		}
 
-		$url  = apply_filters( 'lsx_wetu_language', $this->url . '/Get?' . $this->url_qs . '&ids=' . $request['wetu_id'] );
-		$data = $this->fetch_from_wetu( $url );
-		if ( false === $data ) {
+		$url  = apply_filters( 'lsx_wetu_language', $this->url . '/Get?' . $this->url_qs . '&ids=' . rawurlencode( $request['wetu_id'] ) );
+		$data = empty( $this->api_key ) ? false : $this->fetch_from_wetu( $url );
+		if ( empty( $data ) || ! is_array( $data ) ) {
 			$this->format_error( $error );
 			return;
 		}
@@ -147,7 +154,7 @@ trait LSX_WETU_Importer_Pins {
 		}
 
 		$post['ID']          = $id;
-		$post['post_status'] = lsx_wetu_get_synced_post_status( $id );
+		$post['post_status'] = $this->get_import_post_status( $id );
 		$id                  = wp_update_post( $post );
 		update_post_meta( $id, 'lsx_wetu_modified_date', $modified, get_post_meta( $id, 'lsx_wetu_modified_date', true ) );
 

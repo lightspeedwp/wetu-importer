@@ -2,10 +2,14 @@
 /**
  * @package   LSX_WETU_Importer_Destination
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0-or-later
  * @link
  * @copyright 2016 LightSpeed
  **/
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 
@@ -94,7 +98,6 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 				'videos'      => __( 'Videos', 'lsx-wetu-importer' ),
 			),
 			array(
-				'title'       => 'disable_destination_title',
 				'description' => 'disable_destination_descriptions',
 			)
 		);
@@ -128,7 +131,8 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 				array(
 					__( 'What content to Sync from WETU', 'lsx-wetu-importer' ) => $content,
 					__( 'Additional Content', 'lsx-wetu-importer' )             => $additional,
-				)
+				),
+				$this->get_unticked_title( 'disable_destination_title' )
 			),
 			fn() => $this->render_content_column( array( __( 'Travel Information', 'lsx-wetu-importer' ) => $travel ) ),
 		);
@@ -148,7 +152,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 	public function process_ajax_search() {
 		$request = $this->read_search_request( 'destination' );
 		if ( false === $request ) {
-			echo esc_attr( 'None found' );
+			echo esc_html__( 'None found', 'lsx-wetu-importer' );
 			return;
 		}
 
@@ -159,7 +163,8 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 
 		$this->print_rows(
 			$this->search_pins(
-				$this->url . '/Search/' . implode( '+', $request['keywords'] ) . '/?all=include',
+				'destination',
+				$this->url . '/Search/' . implode( '+', array_map( 'rawurlencode', $request['keywords'] ) ) . '/?all=include',
 				fn( $pin ) => ! isset( $pin['type'] ) || in_array( trim( $pin['type'] ), array( 'Destination', 'Area' ), true )
 			)
 		);
@@ -200,14 +205,15 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 				}
 			}
 
-			$custom_titles_enabled = isset( $this->options['disable_destination_title'] ) && 'on' === $this->options['disable_destination_title'];
-			$update_title          = ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) );
-			$id                    = $this->save_pin_post( $post, $data, $wetu_id, $id, $update_title );
+			$custom_titles_enabled        = isset( $this->options['disable_destination_title'] ) && 'on' === $this->options['disable_destination_title'];
+			$current_title_is_placeholder = (string) get_the_title( $id ) === (string) $wetu_id;
+			$update_title                 = ! $custom_titles_enabled || $current_title_is_placeholder || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) );
+			$id                           = $this->save_pin_post( $post, $data, $wetu_id, $id, $update_title );
 
 			$this->find_attachments( $id );
 
 			// Set the team member if it is there.
-			if ( post_type_exists( 'team' ) && false !== $team_members && '' !== $team_members ) {
+			if ( post_type_exists( 'team' ) && false !== $team_members && '' !== $team_members && ! empty( $team_members ) ) {
 				$this->set_team_member( $id, $team_members );
 			}
 
@@ -277,16 +283,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 			}
 
 			if ( '' !== $continent_label ) {
-				$term = term_exists( trim( $continent_label ), 'continent' );
-				if ( ! $term ) {
-					$term = wp_insert_term( trim( $continent_label ), 'continent' );
-
-					if ( is_wp_error( $term ) ) {
-						echo wp_kses_post( $term->get_error_message() );
-					}
-				} else {
-					wp_set_object_terms( $id, sanitize_title( $continent_label ), 'continent', true );
-				}
+				$this->set_term( $id, trim( $continent_label ), 'continent' );
 			}
 		}
 	}
@@ -294,7 +291,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 	/**
 	 * Save the list of Accommodation into an option
 	 */
-	public function check_for_parent( $data = array(), $id ) {
+	public function check_for_parent( $data, $id ) {
 		$country_id = 0;
 
 		if ( $data[0]['position']['country_content_entity_id'] !== $data[0]['position']['destination_content_entity_id'] ) {
