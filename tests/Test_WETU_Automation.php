@@ -155,6 +155,25 @@ class Test_WETU_Automation extends PHPUnit\Framework\TestCase {
 		$this->assertSame( 'lsx_wetu_get_failed', $result->code );
 	}
 
+	public function test_get_pin_rejects_single_object_with_only_identifier_or_last_modified() {
+		update_option( 'lsx_wetu_importer_settings', array( 'api_key' => 'KEY' ) );
+		$automation = WETU_Automation::get_instance();
+
+		$GLOBALS['wetu_test_http'] = array(
+			'response' => array( 'code' => 200 ),
+			'body'     => json_encode(
+				array(
+					'identifier'    => 'PIN-1',
+					'last_modified' => '2026-12-01T10:00:00Z',
+				)
+			),
+		);
+		$result = $automation->get_pin( 'PIN-1' );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'lsx_wetu_get_failed', $result->code );
+	}
+
 	public function test_failed_sync_error_redacts_request_url() {
 		$id = wetu_test_insert_post( 'tour' );
 

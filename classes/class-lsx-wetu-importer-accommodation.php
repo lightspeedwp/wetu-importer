@@ -802,11 +802,6 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 			} else {
 				add_post_meta( $id, 'number_of_rooms', $room_count, true );
 			}
-
-			// Only remove replaced images when every room image downloaded successfully.
-			if ( false === $image_failed ) {
-				$this->remove_replaced_room_images( $previous_room_images, $this->get_room_image_ids( array( $rooms ) ), $id );
-			}
 		}
 	}
 

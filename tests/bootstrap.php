@@ -196,8 +196,7 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		 * @return string
 		 */
 		public function redact_message( $message ) {
-			// Request errors can quote the URL, which carries the API key.
-			return preg_replace( '#https?://[^\s"\']+#i', '[url removed]', (string) $message );
+			return \lsx\wetu_importer\classes\WETU_Sync_Rules::redact_message( $message );
 		}
 
 		/**

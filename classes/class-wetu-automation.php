@@ -634,12 +634,18 @@ class WETU_Automation {
 			if ( get_post_meta( $id, self::META_SYNC_DRAFTED, true ) ) {
 				// Only while it is still a draft: an editor may have changed it since.
 				if ( 'draft' === get_post_status( $id ) ) {
-					wp_update_post(
+					$published = wp_update_post(
 						array(
 							'ID'          => $id,
 							'post_status' => 'publish',
-						)
+						),
+						true
 					);
+					if ( is_wp_error( $published ) || 0 === (int) $published ) {
+						$message = is_wp_error( $published ) ? $published->get_error_message() : __( 'WordPress could not publish the tour.', 'lsx-wetu-importer' );
+						$this->tour_failed( $wetu_id, $id, $message );
+						return 0;
+					}
 				}
 				delete_post_meta( $id, self::META_SYNC_DRAFTED );
 			}
@@ -861,7 +867,7 @@ class WETU_Automation {
 
 		// Accept both a list of pins and a single pin object.
 		if ( ! isset( $data[0] ) ) {
-			if ( isset( $data['error'] ) || ( ! isset( $data['name'] ) && ! isset( $data['identifier'] ) && ! isset( $data['last_modified'] ) ) ) {
+			if ( isset( $data['error'] ) || ( ! isset( $data['name'] ) && ! isset( $data['content'] ) ) ) {
 				/* translators: %d: the HTTP status code. */
 				return new \WP_Error( 'lsx_wetu_get_failed', sprintf( __( 'The content could not be read from WETU (HTTP %d).', 'lsx-wetu-importer' ), $code ) );
 			}
@@ -1222,8 +1228,7 @@ class WETU_Automation {
 	 * @return string
 	 */
 	protected function redact_message( $message ) {
-		// Request errors can quote the URL, which carries the API key.
-		return preg_replace( '#https?://[^\s"\']+#i', '[url removed]', (string) $message );
+		return WETU_Sync_Rules::redact_message( $message );
 	}
 
 	/**
