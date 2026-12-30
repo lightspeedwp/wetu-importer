@@ -415,6 +415,61 @@ class Test_Image_Usage extends PHPUnit\Framework\TestCase {
 	}
 
 	/**
+	 * A JSON ids list matches the first ID.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_json_ids_list_first_id_is_in_use() {
+		wetu_test_insert_post( 'page', 0, '{"ids":[' . $this->image_id . ',22,33]}' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A JSON ids list matches the only ID.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_json_ids_list_only_id_is_in_use() {
+		wetu_test_insert_post( 'page', 0, '{"ids":[' . $this->image_id . ']}' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A JSON ids list matches the last ID.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_json_ids_list_last_id_is_in_use() {
+		wetu_test_insert_post( 'page', 0, '{"ids":[11,22,' . $this->image_id . ']}' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A JSON ids list does not match a longer ID.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_json_ids_list_longer_id_does_not_match() {
+		wetu_test_insert_post( 'page', 0, '{"ids":[' . $this->image_id . '0,22]}' );
+
+		$this->assertFalse( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A JSON ids list does not match a longer prefixed ID.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_json_ids_list_longer_prefixed_id_does_not_match() {
+		wetu_test_insert_post( 'page', 0, '{"ids":[9' . $this->image_id . ',22]}' );
+
+		$this->assertFalse( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
 	 * A relative file path reference in post meta counts as in use.
 	 *
 	 * @since 1.5.5

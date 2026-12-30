@@ -164,7 +164,7 @@ trait LSX_WETU_Importer_Images {
 			'%"' . (int) $image_id . '"%',
 			'(^|,)[[:space:]]*' . (int) $image_id . '[[:space:]]*(,|$)',
 			'"id"[[:space:]]*:[[:space:]]*' . (int) $image_id . '([^0-9]|$)',
-			'"ids"[[:space:]]*:[[:space:]]*\\[[^]]*([^0-9]|^)' . (int) $image_id . '([^0-9]|$)',
+			'"ids"[[:space:]]*:[[:space:]]*\\[([[:space:]]*[0-9]+[[:space:]]*,)*[[:space:]]*' . (int) $image_id . '[[:space:]]*(,|\\])',
 		);
 	}
 
@@ -280,7 +280,7 @@ trait LSX_WETU_Importer_Images {
 
 		$patterns = array(
 			'(wp-image-|"id"[[:space:]]*:[[:space:]]*)' . (int) $image_id . '([^0-9]|$)',
-			'"ids"[[:space:]]*:[[:space:]]*\\[[^]]*([^0-9]|^)' . (int) $image_id . '([^0-9]|$)',
+			'"ids"[[:space:]]*:[[:space:]]*\\[([[:space:]]*[0-9]+[[:space:]]*,)*[[:space:]]*' . (int) $image_id . '[[:space:]]*(,|\\])',
 			'\\[gallery[^\\]]*(ids|include)[[:space:]]*=[[:space:]]*[\'"]?([0-9]+[[:space:]]*,[[:space:]]*)*' . (int) $image_id . '([^0-9]|$)',
 		);
 		if ( '' !== $file_pattern ) {
