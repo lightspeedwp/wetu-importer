@@ -8,6 +8,11 @@ class Test_Gallery_Replace extends PHPUnit\Framework\TestCase {
 	private $post_id;
 	private $importer;
 
+	/**
+	 * Sets up a fresh store and importer for each test.
+	 *
+	 * @since 1.5.5
+	 */
 	protected function setUp(): void {
 		wetu_test_reset_store();
 		$this->post_id  = wetu_test_insert_post( 'accommodation' );
@@ -27,6 +32,14 @@ class Test_Gallery_Replace extends PHPUnit\Framework\TestCase {
 		$this->importer->options = array( 'image_replacing' => 'on', 'scaling' => 'raw', 'width' => '1200', 'height' => '800' );
 	}
 
+	/**
+	 * Builds WETU gallery data for the given fragments.
+	 *
+	 * @since 1.5.5
+	 *
+	 * @param array $fragments URL fragments.
+	 * @return array
+	 */
 	private function data( $fragments ) {
 		$images = array();
 		foreach ( $fragments as $fragment ) {
@@ -35,6 +48,11 @@ class Test_Gallery_Replace extends PHPUnit\Framework\TestCase {
 		return array( array( 'content' => array( 'images' => $images ) ) );
 	}
 
+	/**
+	 * A failed gallery download keeps the existing gallery.
+	 *
+	 * @since 1.5.5
+	 */
 	public function test_failed_download_keeps_existing_gallery() {
 		// Seed an existing gallery.
 		$old = wetu_test_insert_post( 'attachment', $this->post_id );
@@ -48,6 +66,11 @@ class Test_Gallery_Replace extends PHPUnit\Framework\TestCase {
 		$this->assertSame( 'attachment', get_post_type( $old ) );
 	}
 
+	/**
+	 * Re-import with replace on reuses an unchanged image and does not duplicate it.
+	 *
+	 * @since 1.5.5
+	 */
 	public function test_reimport_reuses_unchanged_image_and_does_not_duplicate() {
 		$this->importer->create_main_gallery( $this->data( array( 'a/one.jpg' ) ), $this->post_id );
 		$first_gallery = get_post_meta( $this->post_id, 'gallery', true );
@@ -65,6 +88,11 @@ class Test_Gallery_Replace extends PHPUnit\Framework\TestCase {
 		$this->assertCount( 1, wetu_test_attachment_ids(), 'duplicate attachment created' );
 	}
 
+	/**
+	 * Re-import with replace off reuses an unchanged image and does not duplicate it.
+	 *
+	 * @since 1.5.5
+	 */
 	public function test_reimport_reuses_unchanged_image_with_replace_off() {
 		$this->importer->options['image_replacing'] = '';
 		$this->importer->create_main_gallery( $this->data( array( 'a/one.jpg' ) ), $this->post_id );
@@ -78,6 +106,11 @@ class Test_Gallery_Replace extends PHPUnit\Framework\TestCase {
 		$this->assertCount( 1, wetu_test_attachment_ids() );
 	}
 
+	/**
+	 * A replaced gallery image still used elsewhere is not deleted.
+	 *
+	 * @since 1.5.5
+	 */
 	public function test_replaced_gallery_image_used_elsewhere_is_not_deleted() {
 		$this->importer->create_main_gallery( $this->data( array( 'a/one.jpg' ) ), $this->post_id );
 		$old_id = array_key_first( get_post_meta( $this->post_id, 'gallery', true ) );

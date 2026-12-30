@@ -6,11 +6,23 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 
 	private $post_id;
 
+	/**
+	 * Sets up a fresh store for each test.
+	 *
+	 * @since 1.5.5
+	 */
 	protected function setUp(): void {
 		wetu_test_reset_store();
 		$this->post_id = wetu_test_insert_post( 'accommodation' );
 	}
 
+	/**
+	 * Builds a test importer that records downloads and attachment dimensions.
+	 *
+	 * @since 1.5.5
+	 *
+	 * @return LSX_WETU_Importer
+	 */
 	private function importer() {
 		$importer          = new class() extends LSX_WETU_Importer {
 			public $downloads = 0;
@@ -32,6 +44,11 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 		return $importer;
 	}
 
+	/**
+	 * A banner-sized image is not reused for a gallery/default crop.
+	 *
+	 * @since 1.5.5
+	 */
 	public function test_banner_image_is_not_reused_for_gallery_crop() {
 		$importer = $this->importer();
 		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
@@ -52,6 +69,11 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 		$this->assertSame( 2, $importer->downloads );
 	}
 
+	/**
+	 * The same size and crop is reused.
+	 *
+	 * @since 1.5.5
+	 */
 	public function test_same_size_and_crop_is_reused() {
 		$importer = $this->importer();
 		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
@@ -63,6 +85,11 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 		$this->assertSame( 1, $importer->downloads );
 	}
 
+	/**
+	 * An older attachment without size meta is reused only when explicit dimensions match.
+	 *
+	 * @since 1.5.5
+	 */
 	public function test_older_attachment_without_size_meta_explicit_request_matches_dimensions() {
 		$importer = $this->importer();
 		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
@@ -82,6 +109,11 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 		$this->assertSame( 1, $importer->downloads );
 	}
 
+	/**
+	 * A trashed attachment is not reused.
+	 *
+	 * @since 1.5.5
+	 */
 	public function test_trashed_attachment_is_not_reused() {
 		$importer = $this->importer();
 		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
@@ -95,6 +127,11 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 		$this->assertSame( 2, $importer->downloads );
 	}
 
+	/**
+	 * H-mode reuses an older attachment by matching height.
+	 *
+	 * @since 1.5.5
+	 */
 	public function test_h_mode_reuses_older_attachment_by_height() {
 		$importer = $this->importer();
 		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
@@ -109,6 +146,11 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 		$this->assertSame( 0, $importer->downloads );
 	}
 
+	/**
+	 * W-mode reuses an older attachment by matching width.
+	 *
+	 * @since 1.5.5
+	 */
 	public function test_w_mode_reuses_older_attachment_by_width() {
 		$importer = $this->importer();
 		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
@@ -123,6 +165,11 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 		$this->assertSame( 0, $importer->downloads );
 	}
 
+	/**
+	 * C-mode requires exact dimensions for an older attachment.
+	 *
+	 * @since 1.5.5
+	 */
 	public function test_c_mode_requires_exact_dimensions_for_older_attachment() {
 		$importer = $this->importer();
 		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
@@ -137,6 +184,11 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 		$this->assertSame( 1, $importer->downloads );
 	}
 
+	/**
+	 * A banner-sized attachment is not reused for a narrower request.
+	 *
+	 * @since 1.5.5
+	 */
 	public function test_banner_not_reused_for_narrower_request() {
 		$importer = $this->importer();
 		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
@@ -151,6 +203,11 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 		$this->assertSame( 1, $importer->downloads );
 	}
 
+	/**
+	 * A legacy 1920x600 banner is not reused for an h-mode request with a different width.
+	 *
+	 * @since 1.5.5
+	 */
 	public function test_legacy_banner_not_reused_for_h_mode_request_with_different_width() {
 		$importer = $this->importer();
 

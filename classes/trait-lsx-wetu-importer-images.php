@@ -415,7 +415,6 @@ trait LSX_WETU_Importer_Images {
 	 *
 	 * @param array $data WETU item data.
 	 * @param int   $id   Post ID.
-	 * @return void
 	 */
 	public function create_main_gallery( $data, $id ) {
 		if ( is_array( $data[0]['content']['images'] ) && ! empty( $data[0]['content']['images'] ) ) {
