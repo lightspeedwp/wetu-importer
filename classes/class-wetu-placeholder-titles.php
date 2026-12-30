@@ -82,7 +82,7 @@ class WETU_Placeholder_Titles {
 	 *
 	 * @param int      $post_id Post ID.
 	 * @param int      $attempt Attempt number, from 1.
-	 * @param int|null $delay   Seconds from now. Defaults to DELAY times the attempt.
+	 * @param int|null $delay   Seconds from now. Defaults to at least DELAY * attempt; a shared reserved slot may postpone it further.
 	 * @return bool Whether a job was scheduled.
 	 */
 	public static function schedule( $post_id, $attempt = 1, $delay = null ) {
@@ -93,7 +93,15 @@ class WETU_Placeholder_Titles {
 		if ( function_exists( 'as_has_scheduled_action' ) && as_has_scheduled_action( self::HOOK, $args, self::GROUP ) ) {
 			return false;
 		}
-		$delay = null === $delay ? self::DELAY * $attempt : (int) $delay;
+		if ( null === $delay ) {
+			$delay     = self::DELAY * (int) $attempt;
+			$next_slot = (int) get_option( 'lsx_wetu_title_next_slot', 0 );
+			$slot      = max( time() + $delay, $next_slot );
+			update_option( 'lsx_wetu_title_next_slot', $slot + 2, false );
+			$delay = max( $delay, $slot - time() );
+		} else {
+			$delay = (int) $delay;
+		}
 		as_schedule_single_action( time() + $delay, self::HOOK, $args, self::GROUP );
 		return true;
 	}
@@ -197,6 +205,8 @@ class WETU_Placeholder_Titles {
 				self::schedule( $post_id, (int) $attempt + 1 );
 				return 'retry';
 			}
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Log failed title lookups after all retries.
+			error_log( sprintf( '[lsx-wetu-importer] Could not fill placeholder title for post %d (WETU ID %s) after %d attempts.', $post_id, $wetu_id, self::MAX_ATTEMPTS ) );
 		}
 		return $result;
 	}
@@ -242,7 +252,7 @@ class WETU_Placeholder_Titles {
 			return '';
 		}
 
-		$response = wp_remote_get( 'https://wetu.com/API/Pins/' . rawurlencode( $api_key ) . '/Get?ids=' . rawurlencode( (string) $wetu_id ) );
+		$response = wp_remote_get( 'https://wetu.com/API/Pins/' . rawurlencode( $api_key ) . '/Get?ids=' . rawurlencode( (string) $wetu_id ), array( 'timeout' => 30 ) );
 		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
 			return '';
 		}

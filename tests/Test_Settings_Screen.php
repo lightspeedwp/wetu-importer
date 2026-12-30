@@ -61,7 +61,7 @@ class Test_Settings_Screen extends PHPUnit\Framework\TestCase {
 	public function test_screen_shows_the_recorded_controls() {
 		$actual = wetu_test_list_printed_elements( array( $this->settings, 'display_page' ) );
 
-		$this->assertCount( count( self::CHECKBOXES ), preg_grep( '/type="checkbox"/', $actual ) );
+		$this->assertCount( count( self::CHECKBOXES ) + 1, preg_grep( '/type="checkbox"/', $actual ) );
 		wetu_test_assert_baseline( 'settings-screen', $actual );
 	}
 

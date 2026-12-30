@@ -10,7 +10,7 @@ Remove about 1,110 lines of unused code, merge about 465 lines of repeated code,
 
 ## Technical Context
 
-**Language/Version**: PHP 8.2 or later (`composer.json`); browser JavaScript with jQuery, no build step
+**Language/Version**: PHP 8.3 or later for the plugin runtime (plugin header `Requires PHP: 8.3`); browser JavaScript with jQuery, no build step
 
 **Primary Dependencies**: WordPress, Tour Operator, Action Scheduler (used by the sync), DataTables (bundled)
 
