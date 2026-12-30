@@ -24,7 +24,7 @@ trait LSX_WETU_Importer_Team {
 		delete_post_meta( $id, 'team_to_' . $this->tab_slug );
 
 		foreach ( $team_members as $team ) {
-			add_post_meta( $id, 'team_to_' . $this->tab_slug, $team );
+			add_post_meta( $id, 'team_to_' . $this->tab_slug, \lsx\wetu_importer\classes\WPML_Compat::translate_id( $team, 'team' ) );
 		}
 	}
 }

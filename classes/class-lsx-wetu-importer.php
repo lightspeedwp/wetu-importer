@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/class-wpml-compat.php';
 require_once __DIR__ . '/trait-lsx-wetu-importer-ajax.php';
 // Image import helpers shared with the accommodation importer.
 require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
@@ -499,7 +500,7 @@ class LSX_WETU_Importer {
 					'lsx-wetu-importers-script',
 					'lsx_tour_importer_params',
 					array(
-						'ajax_url'   => admin_url( 'admin-ajax.php' ),
+						'ajax_url'   => \lsx\wetu_importer\classes\WPML_Compat::add_language_to_url( admin_url( 'admin-ajax.php' ) ),
 						'ajax_nonce' => wp_create_nonce( 'lsx_wetu_ajax_action' ),
 					)
 				);
@@ -1258,6 +1259,7 @@ class LSX_WETU_Importer {
 		}
 
 		$this->save_custom_field( $wetu_id, 'lsx_wetu_id', $post_id );
+		\lsx\wetu_importer\classes\WPML_Compat::register_post( $post_id, $wetu_id, true );
 
 		if ( \lsx\wetu_importer\classes\WETU_Placeholder_Titles::is_placeholder( $title, $wetu_id ) ) {
 			\lsx\wetu_importer\classes\WETU_Placeholder_Titles::schedule( $post_id );
@@ -1341,7 +1343,7 @@ class LSX_WETU_Importer {
 	}
 
 	/**
-	 * Gets the post_id from the key
+	 * Gets the post_id from the key. With WPML, only from posts in the language that is imported into.
 	 *
 	 * @param boolean $wetu_id
 	 * @return string
@@ -1349,7 +1351,16 @@ class LSX_WETU_Importer {
 	public function get_post_id_by_key_value( $wetu_id = false ) {
 		global $wpdb;
 		$id = false;
-		if ( false !== $wetu_id && '' !== $wetu_id ) {
+		if ( false !== $wetu_id && '' !== $wetu_id && \lsx\wetu_importer\classes\WPML_Compat::is_active() ) {
+			foreach ( array( 'tour', 'accommodation', 'destination' ) as $post_type ) {
+				foreach ( \lsx\wetu_importer\classes\WPML_Compat::get_posts_by_wetu_id( $wetu_id, $post_type ) as $post_id ) {
+					$post_id = \lsx\wetu_importer\classes\WPML_Compat::get_post_in_language( $post_id, $post_type );
+					if ( $post_id ) {
+						return $post_id;
+					}
+				}
+			}
+		} elseif ( false !== $wetu_id && '' !== $wetu_id ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$result = $wpdb->get_var( $wpdb->prepare( "SELECT post_id FROM `{$wpdb->postmeta}` WHERE `meta_key` = 'lsx_wetu_id' AND `meta_value` = %s", $wetu_id ) );
 			if ( false !== $result && ! empty( $result ) ) {

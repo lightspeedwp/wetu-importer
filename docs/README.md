@@ -16,6 +16,7 @@ The plugin imports content from the [Wetu](https://wetu.com/) tour-operator API 
 - [`LSX_WETU_Importer_Welcome`](class-welcome.md) — the onboarding "Welcome" screen.
 - [`WETU_Automation`](class-wetu-automation.md) — Action Scheduler-based background/cron sync.
 - [Helpers & Bootstrap](helpers-and-bootstrap.md) — `includes/helpers.php` procedural functions and the main plugin bootstrap file.
+- [WPML Compatibility](wpml-compatibility.md) — importing the same WETU items into several languages.
 - [Known Issues & Code Smells](known-issues.md) — bugs and inconsistencies discovered while documenting the codebase, worth fixing or being aware of.
 
 ## How this guide was produced

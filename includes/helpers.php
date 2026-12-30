@@ -9,6 +9,8 @@
  * @copyright 2019 LightSpeed
  **/
 
+use lsx\wetu_importer\classes\WPML_Compat;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -70,11 +72,17 @@ function lsx_wetu_get_post_count( $post_type = '', $post_status = '' ) {
 			$result_count = 0;
 			foreach ( $results as $tour ) {
 				$current_wetu_id = strtolower( (string) get_post_meta( $tour, 'lsx_wetu_id', true ) );
-				if ( isset( $tour_wetu_ids[ $current_wetu_id ] ) ) {
+				if ( isset( $tour_wetu_ids[ $current_wetu_id ] ) && (int) WPML_Compat::get_post_in_language( $tour, 'tour' ) === (int) $tour ) {
 					$result_count++;
 				}
 			}
 			return (string) $result_count;
+		}
+		if ( WPML_Compat::is_active() ) {
+			// Count the posts the list shows, which are those in one language.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$results = $wpdb->get_col( $wpdb->prepare( "SELECT `ID` FROM {$wpdb->posts} WHERE `post_status` = %s AND `post_type` = %s", $post_status, $post_type ) );
+			return (string) count( array_filter( (array) $results, fn( $post_id ) => (int) WPML_Compat::get_post_in_language( $post_id, $post_type ) === (int) $post_id ) );
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$result = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(`ID`) FROM {$wpdb->posts} WHERE `post_status` = %s AND `post_type` = %s", $post_status, $post_type ) );

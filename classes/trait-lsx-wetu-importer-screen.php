@@ -28,6 +28,7 @@ trait LSX_WETU_Importer_Screen {
 	protected function render_import_screen( array $columns, callable $completed_note ) {
 		?>
 		<div class="wrap to-wrapper">
+			<?php \lsx\wetu_importer\classes\WPML_Compat::render_notice(); ?>
 			<div class="tablenav top">
 				<?php $this->render_toolbar(); ?>
 			</div>

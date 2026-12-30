@@ -43,27 +43,27 @@ trait LSX_WETU_Importer_Utilities {
 	 * @param boolean $name
 	 * @param boolean $taxonomy
 	 * @param boolean $parent
-	 * @return int|false
+	 * @return int|string|false The term's ID, or false when it can't be created.
 	 */
 	public function set_term( $id = false, $name = false, $taxonomy = false, $parent = false ) {
-		$term = term_exists( $name, $taxonomy );
-		if ( ! $term ) {
-			if ( false !== $parent ) {
-				$parent = array(
-					'parent' => $parent,
-				);
+		$term = \lsx\wetu_importer\classes\WPML_Compat::find_term( $name, $taxonomy );
+		if ( ! isset( $term['term_id'] ) ) {
+			$source = $term['source'] ?? 0;
+			$args   = false !== $parent ? array( 'parent' => $parent ) : array();
+			if ( $source ) {
+				// The same name in two languages needs its own slug.
+				$args['slug'] = sanitize_title( $name . '-' . \lsx\wetu_importer\classes\WPML_Compat::get_language() );
 			}
-			$term = $this->insert_term_with_nonce( $name, $taxonomy, $parent );
+			$term = $this->insert_term_with_nonce( $name, $taxonomy, $args );
 
 			if ( is_wp_error( $term ) ) {
 				echo wp_kses_post( $term->get_error_message() );
 				return false;
-			} else {
-				wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
 			}
-		} else {
-			wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
+			\lsx\wetu_importer\classes\WPML_Compat::register_term( $term, $taxonomy, $source );
 		}
+
+		wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
 
 		return $term['term_id'];
 	}
@@ -71,7 +71,8 @@ trait LSX_WETU_Importer_Utilities {
 	/**
 	 * Grab all the current accommodation posts via the lsx_wetu_id field.
 	 *
-	 * When several posts share a WETU ID, the published one is used, then the newest.
+	 * When several posts share a WETU ID, the published one is used, then the newest. With WPML, only posts
+	 * in the language that is imported into are used.
 	 *
 	 * @param string $post_type Post type.
 	 * @return array
@@ -105,8 +106,12 @@ trait LSX_WETU_Importer_Utilities {
 
 		if ( null !== $current_accommodation && ! empty( $current_accommodation ) ) {
 			foreach ( $current_accommodation as $accom ) {
-				if ( ! isset( $return[ $accom->meta_value ] ) ) {
-					$return[ $accom->meta_value ] = $accom->post_id;
+				if ( isset( $return[ $accom->meta_value ] ) ) {
+					continue;
+				}
+				$post_id = \lsx\wetu_importer\classes\WPML_Compat::get_post_in_language( $accom->post_id, $post_type );
+				if ( $post_id ) {
+					$return[ $accom->meta_value ] = $post_id;
 				}
 			}
 		}

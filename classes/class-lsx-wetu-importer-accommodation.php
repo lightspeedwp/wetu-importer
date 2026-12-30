@@ -298,7 +298,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 */
 	public function set_safari_brands( $id, $safari_brands ) {
 		foreach ( $safari_brands as $safari_brand ) {
-			wp_set_object_terms( $id, intval( $safari_brand ), 'accommodation-brand', true );
+			wp_set_object_terms( $id, intval( \lsx\wetu_importer\classes\WPML_Compat::translate_id( $safari_brand, 'accommodation-brand' ) ), 'accommodation-brand', true );
 		}
 	}
 

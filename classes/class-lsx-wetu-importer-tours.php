@@ -214,6 +214,11 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 
 	/**
 	 * Grab all the current tour posts via the lsx_wetu_id field.
+	 *
+	 * When several tours share a WETU ID, the published one is used, then the newest. With WPML, only tours
+	 * in the language that is imported into are used.
+	 *
+	 * @return object[] The post_id, meta_value and post_title of each tour, by its WETU ID in lower case.
 	 */
 	public function find_current_tours() {
 		global $wpdb;
@@ -240,7 +245,14 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				if ( isset( $return[ $wetu_id ] ) ) {
 					continue;
 				}
-				$return[ $wetu_id ] = $tour;
+				$post_id = \lsx\wetu_importer\classes\WPML_Compat::get_post_in_language( $tour->post_id, 'tour' );
+				if ( $post_id && $post_id !== $tour->post_id ) {
+					$tour->post_id    = $post_id;
+					$tour->post_title = get_the_title( $post_id );
+				}
+				if ( $post_id ) {
+					$return[ $wetu_id ] = $tour;
+				}
 			}
 		}
 
@@ -352,10 +364,18 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	 */
 	public function process_ajax_import() {
 		$request = $this->read_import_request( 'tour' );
-		if ( false === $request ) {
-			return;
+		if ( false !== $request ) {
+			\lsx\wetu_importer\classes\WPML_Compat::run_in_language( $request['post_id'], fn() => $this->import_requested_tour( $request ) );
 		}
+	}
 
+	/**
+	 * Fetches and imports the tour of an import request.
+	 *
+	 * @param array $request The request, as read_import_request() gives it.
+	 * @return void
+	 */
+	private function import_requested_tour( array $request ) {
 		$data = $this->fetch_from_wetu( apply_filters( 'lsx_wetu_language', 'https://wetu.com/API/Itinerary/V8/Get?id=' . rawurlencode( $request['wetu_id'] ) ) );
 		if ( empty( $data ) || ! is_array( $data ) ) {
 			$this->format_error( esc_html__( 'There was a problem importing ', 'lsx-wetu-importer' ) . get_the_title( $request['post_id'] ) . esc_html__( ', please try again.', 'lsx-wetu-importer' ) );
@@ -425,6 +445,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				$post['post_title'] = $data['name'];
 			}
 			$id = wp_update_post( $post );
+			\lsx\wetu_importer\classes\WPML_Compat::register_post( $id, $wetu_id, false );
 		} else {
 			// Set the name.
 			if ( isset( $data['name'] ) ) {
@@ -444,6 +465,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 			if ( false !== $id ) {
 				add_post_meta( $id, 'lsx_wetu_id', $wetu_id );
 				add_post_meta( $id, 'lsx_wetu_modified_date', strtotime( $data['last_modified'] ) );
+				\lsx\wetu_importer\classes\WPML_Compat::register_post( $id, $wetu_id, true );
 			}
 		}
 
@@ -977,6 +999,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				} else {
 					$this->current_accommodation[ $day['content_entity_id'] ] = $ac_id;
 					$this->save_custom_field( $day['content_entity_id'], 'lsx_wetu_id', $ac_id );
+					\lsx\wetu_importer\classes\WPML_Compat::register_post( $ac_id, $day['content_entity_id'], true );
 
 					// The name is fetched a few seconds later, so the tour import makes no extra request.
 					\lsx\wetu_importer\classes\WETU_Placeholder_Titles::schedule( $ac_id );
