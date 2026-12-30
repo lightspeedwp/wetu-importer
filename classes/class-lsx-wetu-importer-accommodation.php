@@ -1045,10 +1045,10 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 			if ( isset( $data[0]['features'] ) && isset( $data[0]['features'][ $key ] ) ) {
 				$parent_id = $this->set_term( $id, $label, 'facility' );
-			}
 
-			foreach ( $data[0]['features'][ $key ] as $child_facility ) {
-				$this->set_term( $id, $child_facility, 'facility', $parent_id );
+				foreach ( $data[0]['features'][ $key ] as $child_facility ) {
+					$this->set_term( $id, $child_facility, 'facility', $parent_id );
+				}
 			}
 		}
 	}
