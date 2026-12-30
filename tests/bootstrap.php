@@ -1,28 +1,19 @@
 <?php
 /**
- * Minimal, hermetic bootstrap for unit-testing pure-logic methods on the WETU
- * importer classes without a full WordPress installation.
+ * Minimal, hermetic bootstrap for unit-testing the WETU importer logic
+ * without a full WordPress installation.
  *
  * This is intentionally NOT a WordPress test suite (no wp-phpunit, no DB). It
- * stubs only the handful of WordPress functions that
- * LSX_WETU_Importer_Tours::normalize_featured_image_value() calls, backed by
- * an in-memory fake attachment table the tests populate directly. That is
- * enough to exercise the real method under test with no mocking framework.
+ * stubs only the handful of WordPress functions the importer classes call,
+ * backed by an in-memory fake store the tests populate directly.
  *
- * @package LSX_WETU_Importer_Tours
+ * @package LSX_WETU_Importer
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', __DIR__ . '/' );
 }
 
-/**
- * In-memory fake attachment table: attachment_id => url.
- * Tests populate this directly via $GLOBALS before calling the method under
- * test, then unset it in tearDown.
- *
- * @var array<int, string>
- */
 $GLOBALS['test_fake_attachments'] = array();
 
 if ( ! function_exists( 'wp_parse_url' ) ) {
@@ -33,7 +24,13 @@ if ( ! function_exists( 'wp_parse_url' ) ) {
 
 if ( ! function_exists( 'wp_get_attachment_url' ) ) {
 	function wp_get_attachment_url( $attachment_id ) {
-		return $GLOBALS['test_fake_attachments'][ $attachment_id ] ?? false;
+		if ( isset( $GLOBALS['test_fake_attachments'][ $attachment_id ] ) ) {
+			return $GLOBALS['test_fake_attachments'][ $attachment_id ];
+		}
+		if ( function_exists( 'get_post_type' ) && 'attachment' === get_post_type( $attachment_id ) ) {
+			return 'https://example.test/uploads/' . (int) $attachment_id . '.jpg';
+		}
+		return false;
 	}
 }
 
@@ -44,15 +41,6 @@ if ( ! function_exists( 'attachment_url_to_postid' ) ) {
 	}
 }
 
-// LSX_WETU_Importer_Tours extends LSX_WETU_Importer, whose real file runs
-// plugin bootstrap side effects at require-time (it recursively requires
-// every other importer class and instantiates a singleton) -- appropriate for
-// production, but far too heavy for a focused unit test and not something
-// this test exercises. A no-op stand-in satisfies `extends` without any of
-// that; the real class-lsx-wetu-importer-tours.php is loaded unmodified.
-//
-// The stand-in uses the real shared traits, so their code runs unmodified
-// against the fake tables in tests/support.
 require_once __DIR__ . '/support/fake-wordpress.php';
 require_once __DIR__ . '/support/baselines.php';
 require_once dirname( __DIR__ ) . '/includes/helpers.php';
@@ -61,13 +49,21 @@ require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-ajax.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-import-steps.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-list-table.php';
+require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-team.php';
+require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-utilities.php';
 
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
+	#[\AllowDynamicProperties]
 	class LSX_WETU_Importer {
 		use LSX_WETU_Importer_Ajax;
 		use LSX_WETU_Importer_Images;
 		use LSX_WETU_Importer_Import_Steps;
 		use LSX_WETU_Importer_List_Table;
+		use LSX_WETU_Importer_Team;
+		use LSX_WETU_Importer_Utilities;
+
+		/** @var string|false */
+		public $api_key = false;
 
 		/** @var array|false */
 		public $options = false;
@@ -78,11 +74,31 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		/** @var array */
 		public $queued_imports = array();
 
+		/** @var array */
+		public $import_queue = array();
+
 		/** @var int|false */
 		public $featured_image = false;
 
 		/** @var int|false */
 		public $banner_image = false;
+
+		/** @var array */
+		public $gallery_meta = array();
+
+		/** @var int|false */
+		public $image_limit = false;
+
+		/**
+		 * The importers call this when constructed; nothing to set up here.
+		 */
+		public function set_variables() {}
+
+		/**
+		 * The accommodation and destination importers save the map with this; it is not tested here.
+		 */
+		public function set_map_data( $data, $id, $zoom = '10' ) {}
+
 	}
 }
 

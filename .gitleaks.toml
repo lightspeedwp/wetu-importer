@@ -1,0 +1,54 @@
+# Gitleaks configuration for this repository.
+# Extends the default gitleaks ruleset with two WETU-specific rule sets.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "wetu-api-key"
+description = "WETU API key"
+# Cover every name form accepted by the regex below.
+keywords = [
+    "wetu",
+    "wetu.com/api/",
+    "api",
+    "api-key",
+    "api_key",
+    "apikey",
+    "apitoken",
+    "api-token",
+    "api_token",
+    "wetu_key",
+    "wetu-key",
+    "wetu_token",
+    "wetu-token",
+    "key",
+    "token",
+]
+# Matches a 16-character uppercase-and-digit key as a path segment of
+# wetu.com/API/Pins/<key> or wetu.com/API/Itinerary/<key> URLs, assigned to an
+# api_key/token or wetu_key/token name, passed as the second argument of
+# update_option/add_option/update_site_option/set_transient/set_site_transient,
+# or assigned with define().
+regex = '''(?:(?i:wetu\.com/API/(?:Pins|Itinerary)/)|(?:(?i:[A-Za-z0-9_-]*(?:api|wetu)[_-]?(?:key|token))["']?\]?[ \t]*(?::|=>|=)[ \t]*["']?)|(?:(?i:define)\([ \t]*["']?(?i:[A-Za-z0-9_-]*(?:api|wetu)[_-]?(?:key|token))["']?[ \t]*,[ \t]*["']?)|(?:(?i:(?:add|update)_(?:site_|network_)?option|set_(?:site_|network_)?transient)\([ \t]*["']?(?i:[A-Za-z0-9_-]*(?:api|wetu)[_-]?(?:key|token))["']?[ \t]*,[ \t]*["']?))([A-Z0-9]{16})(?:[^A-Za-z0-9]|$)'''
+secretGroup = 1
+entropy = 3.0
+
+[[rules]]
+id = "basic-auth-credential"
+description = "Base64 Basic authorization credential"
+keywords = [
+    "authorization",
+    "proxy-authorization",
+    "auth",
+    "basic",
+]
+# Matches a literal base64 value assigned to auth or Authorization, including
+# the Basic scheme and PHP/JavaScript string concatenation. Unquoted bare
+# values only match at the end of the line, so JavaScript variable references
+# such as `const auth = basicAuth;` are ignored. The captured value must
+# contain at least two of upper case, lower case or digits, or have = padding,
+# so ordinary lowercase words and MIME types do not match.
+regex = '''(?m)(?i:(?:^|[^A-Za-z0-9_-])["']?(?:proxy-)?(?:authorization|auth)["']?\]?[ \t]*(?::|=>|=)[ \t]*)(?:["']?(?i:basic)[ \t]+|["']?(?i:basic)[ \t]*["'][ \t]*[.+][ \t]*["']|["']?)([A-Za-z0-9+/]*[A-Z][A-Za-z0-9+/]*[a-z0-9][A-Za-z0-9+/]*|[A-Za-z0-9+/]*[a-z0-9][A-Za-z0-9+/]*[A-Z][A-Za-z0-9+/]*|[A-Za-z0-9+/]*[a-z][A-Za-z0-9+/]*[0-9][A-Za-z0-9+/]*|[A-Za-z0-9+/]*[0-9][A-Za-z0-9+/]*[a-z][A-Za-z0-9+/]*|[A-Za-z0-9+/]+={1,2})(?:["']|[ \t\r]*$)'''
+secretGroup = 1
+entropy = 2.4

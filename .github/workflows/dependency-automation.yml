@@ -1,0 +1,403 @@
+name: dependency automation
+
+# Trusted, default-branch-only. Uses this repository's own GITHUB_TOKEN - no App
+# key, no organisation-wide credential. Never checks out or executes
+# pull-request code; every fact is read back from the API.
+#
+# KNOWN CONSEQUENCE of using GITHUB_TOKEN: GitHub does not start workflow runs
+# for events created with it. A pull request merged here therefore lands on the
+# default branch with NO post-merge CI run and NO deploy run. Verified on
+# lightspeedwp/grounded-docs-infra 2026-08-10: #30 merged as 616d2eb and neither
+# CI nor Deploy fired; the host stayed on the previous commit until the deploy
+# was dispatched by hand.
+#
+# If a repository deploys from its default branch, an auto-merge here is a
+# change that is committed but not shipped. Either dispatch that repository's
+# deploy manually, or resolve it centrally - see the tracking issue.
+#
+# Managed centrally by lightspeedwp/dependency-merge-controller. Local edits
+# will be reverted by the daily reconciliation job.
+
+on:
+  schedule:
+    # scripts/enrol_app.py rewrites this exact value per repository, so that they
+    # do not all sweep in the same minute.
+    - cron: '9 5 * * *'      # merge sweep, daily
+    - cron: '23 4 * * 0'      # stale branch cleanup, Sundays
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Evaluate only, change nothing'
+        default: 'true'
+      cleanup:
+        description: 'Also run stale branch cleanup'
+        default: 'false'
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  statuses: read
+  # No `workflows` key exists in this block - GitHub's documented list of
+  # permissions: scopes does not include one. The 403 seen on playwright-mcp
+  # #55 ("without `workflows` permission") is GitHub's own GITHUB_TOKEN
+  # hard-refusing to touch .github/workflows/** at all: that specific write
+  # is only ever available to a GitHub App installation with the "Workflows"
+  # App permission, or a PAT with the workflow OAuth scope - never to the
+  # repo's own auto-issued GITHUB_TOKEN, and there is no permissions: line
+  # that changes that. This workflow deliberately uses only GITHUB_TOKEN (see
+  # header), so workflow-file PRs are refused below rather than merged.
+
+concurrency:
+  group: dependency-automation
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    name: Merge eligible dependency pull requests
+    if: github.event.schedule != '23 4 * * 0'
+    runs-on: [self-hosted, linux, x64, dependency-merge-trusted]
+    timeout-minutes: 20
+    steps:
+      - name: Evaluate and merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DRY: ${{ inputs.dry_run || 'false' }}
+        run: |
+          set -euo pipefail
+          [ "$(gh api "repos/$REPO" --jq .private)" = "true" ] || {
+            echo "public repository - refusing"; exit 0; }
+
+          DEFAULT="$(gh api "repos/$REPO" --jq .default_branch)"
+          ACTORS='dependabot[bot] lightspeed-renovate[bot] renovate[bot]'
+          # Deletes a branch only while its tip is still the inspected SHA. The REST
+          # delete has no such condition; a leased push does, and needs no checkout.
+          LEASE="$(mktemp -d)"
+          trap 'rm -rf "$LEASE"' EXIT
+          git init -q "$LEASE"
+          delete_branch() { # branch expected-sha
+            git -C "$LEASE" -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+              push --quiet --force-with-lease="refs/heads/$1:$2" \
+              "${GITHUB_SERVER_URL:-https://github.com}/$REPO.git" ":refs/heads/$1" </dev/null
+          }
+          # After a failed delete: a ref that is gone or has moved is no fault (GitHub
+          # may delete a merged branch first). An unreadable ref counts as one.
+          gone_or_moved() { # branch expected-sha
+            local refs tip path
+            # Unencoded, "#" and "%" would look up a different ref.
+            path="${1//%/%25}"
+            # The branch name never enters the jq program: it may contain quotes.
+            refs="$(gh api "repos/$REPO/git/matching-refs/heads/${path//\#/%23}" \
+              --jq '.[]|"\(.ref) \(.object.sha)"' </dev/null)" || return 1
+            tip="$(awk -v ref="refs/heads/$1" '$1==ref{print $2}' <<<"$refs")"
+            [ "$tip" != "$2" ]
+          }
+
+          # True when a version in the title is a prerelease. Only words that start
+          # with a version are read, one part at a time, so "prettier", "-arm64" and
+          # a digest such as 4ea1b2c are not mistaken for one.
+          prerelease() { # text
+            local word part short i
+            local -a words parts
+            read -ra words <<<"${1//[\`,()]/ }"
+            for i in "${!words[@]}"; do
+              # The word before "from" or "to" is a package name (python3.12-dev) or
+              # the version being left. So is the word before "Docker tag" or "Docker
+              # digest to", unless it names its own tag (postgres:18rc1).
+              word="${words[i]}"
+              case "${words[i+1]:-}" in
+                from|to) continue;;
+                [Dd]ocker) [[ ${words[i+2]:-} =~ ^(tags?|digests?)$ && ${words[i+3]:-} == to && ${word##*/} != *:* ]] && continue;;
+              esac
+              word="${word%%@sha256*}"; word="${word##*[:@]}"; word="${word,,}"
+              word="${word#"${word%%[![:punct:]]*}"}"   # ^ ~ >= and the like
+              word="${word%"${word##*[![:punct:]]}"}"   # ] . ' and the like
+              word="${word%%+*}"                        # SemVer build metadata
+              # "go1.23rc1" and "php-8.4.0" are versions too; "s3-v2-dev-tools" is not.
+              [[ $word =~ ^v?[0-9] || $word =~ ^([a-z][a-z0-9]*[-_/])*[a-z]*v?[0-9]+\.[0-9] ]] || continue
+              # The short forms (1.0.0b1) count only in a dotted or "v" version.
+              [[ $word =~ ^(v[0-9]|([a-z][a-z0-9]*[-_/])*[a-z]*v?[0-9]+\.) ]] && short=1 || short=''
+              IFS='-._~' read -ra parts <<<"$word"
+              for part in "${parts[@]}"; do
+                [[ $part =~ ^(alpha|beta|rc|pre|prealpha|prebeta|prerelease|preview|milestone)[0-9]*$ ]] && return 0
+                [[ $part =~ ^(insiders|unstable|next|canary|dev|nightly|snapshot|experimental|ea)[0-9]*$ ]] && return 0
+                [[ $part =~ ^(m|cr)[0-9]+$ || $part =~ ^v?[0-9]+(alpha|beta|rc|pre|preview)[0-9]*$ ]] && return 0
+                [[ $short && $part =~ ^([0-9]+[ab][0-9]+|[ab][0-9]*)$ ]] && return 0
+              done
+            done
+            return 1
+          }
+
+          # Prints why pull request $N is held, or nothing. Renovate says in the body
+          # whether its repository's config lets it merge unattended; the last such
+          # line is its own, since upstream release notes come before it. No line
+          # means hold.
+          held() {
+            local labels body
+            labels="$(gh api "repos/$REPO/pulls/$N" --jq '.labels[].name' </dev/null)" \
+              || { echo "labels fetch failed"; return; }
+            grep -qxF 'renovate/hold' <<<"$labels" && { echo "held by label renovate/hold"; return; }
+            case "$AUTHOR" in *renovate*) ;; *) return 0;; esac
+            body="$(gh api "repos/$REPO/pulls/$N" --jq '.body // ""' </dev/null)" \
+              || { echo "body fetch failed"; return; }
+            case "$(grep -F '**Automerge**:' <<<"$body" | tail -n 1)" in
+              '🚦 **Automerge**: Enabled.'*) ;;
+              *) echo "automerge is not enabled by its Renovate config";;
+            esac
+          }
+
+          gh api "repos/$REPO/pulls?state=open&per_page=100" --paginate \
+            --jq '.[]|[.number,.user.login,.draft,.base.ref,.head.ref,.title]|@tsv' |
+          while IFS=$'\t' read -r N AUTHOR DRAFT BASE HEAD TITLE; do
+            skip() { echo "REFUSE #$N: $1"; }
+
+            case " $ACTORS " in *" $AUTHOR "*) ;; *) skip "actor $AUTHOR not approved"; continue;; esac
+            [ "$DRAFT" = "false" ]   || { skip "draft"; continue; }
+            [ "$BASE" = "$DEFAULT" ] || { skip "not targeting $DEFAULT"; continue; }
+
+            # Onboarding and config migration change what Renovate does from then
+            # on, so a person decides.
+            case "$HEAD" in
+              renovate/configure|renovate/migrate-config) skip "Renovate configuration change"; continue;;
+            esac
+
+            HELD="$(held)"
+            [ -z "$HELD" ] || { skip "$HELD"; continue; }
+
+            # Version policy: major updates are no longer refused outright (2026-08-21) -
+            # they pass through the same gates as any other bump: mergeable, green
+            # Actions checks, no changes requested, and no diff that adds permissions,
+            # a secret reference or a runner-selection change. Prerelease/draft versions
+            # still refuse unconditionally, since there is no CI signal that can vouch
+            # for a version that was never a real release.
+            # "from 2.0.0-rc.1 to 2.0.0" is judged on where it goes.
+            TARGET="$TITLE"
+            case "$TITLE" in *" from "*" to "*) TARGET="${TITLE##* to }";; esac
+            TARGET="${TARGET%% in /*}"
+            prerelease "$TARGET" && { skip "prerelease"; continue; }
+
+            # Mergeability, waited on until GitHub has computed it.
+            MERGEABLE=null
+            for _ in 1 2 3 4 5 6; do
+              MERGEABLE="$(gh api "repos/$REPO/pulls/$N" --jq '.mergeable|tostring')" \
+                || MERGEABLE='fetch failed'
+              [ "$MERGEABLE" != "null" ] && break
+              sleep 5
+            done
+            [ "$MERGEABLE" = "true" ] || { skip "not mergeable ($MERGEABLE)"; continue; }
+
+            # Every gate below judges this SHA, and only this SHA is merged.
+            SHA="$(gh api "repos/$REPO/pulls/$N" --jq .head.sha)" \
+              || { skip "head fetch failed"; continue; }
+
+            # The opener is not enough: work someone else pushed to a bot branch is
+            # not a dependency update. An amended commit keeps its author, so the
+            # committer is judged too (web-flow is GitHub committing for the author).
+            # An unknown login refuses, and so does a list the API has cut off at 250.
+            # This catches mistakes, not forgery: GitHub reads a login from the commit's
+            # email, so someone who can push can claim to be the bot.
+            AUTHORS="$(gh api "repos/$REPO/pulls/$N/commits?per_page=100" --paginate \
+              --jq '.[]|[.author.login // "unknown", .committer.login // "unknown"]
+                    |if .[1] == "web-flow" then [.[0], .[0]] else . end|join(" ")')" \
+              || { skip "commits fetch failed"; continue; }
+            [ "$(wc -l <<<"$AUTHORS")" -lt 250 ] || { skip "too many commits to check"; continue; }
+            grep -qvxF -f <(tr ' ' '\n' <<<"$ACTORS") <<<"$(tr ' ' '\n' <<<"$AUTHORS")" && {
+              skip "commits by someone else"; continue; }
+
+            # CODEOWNERS still refuses outright - it is reviewer routing, not a
+            # dependency version, and has no version-bump shape to validate.
+            FILES="$(gh api "repos/$REPO/pulls/$N/files" --paginate --jq '.[]|.filename, (.previous_filename // empty)')" \
+              || { skip "files fetch failed"; continue; }
+            grep -qiE '(^|/)CODEOWNERS$' <<<"$FILES" && { skip "CODEOWNERS change"; continue; }
+
+            # Workflow files refuse outright (reverted 2026-08-22): GITHUB_TOKEN
+            # can never be granted the App-level "Workflows" permission needed
+            # to update .github/workflows/** via a squash-merge - confirmed on
+            # playwright-mcp #55, which passed every other gate and then failed
+            # at the merge call itself with a 403. No permissions: line fixes
+            # this; it is a hard GitHub restriction on this token type, not a
+            # policy choice. Route workflow-file bumps through a privileged,
+            # App-token-based path instead if that becomes worth building.
+            grep -qE '(^|/)\.github/workflows/' <<<"$FILES" && { skip "workflow file change"; continue; }
+
+            # Diff-content guard: no permission widening, no new secret
+            # reference, no runner-selection change, in any non-workflow file
+            # the PR touches.
+            # A failed fetch must refuse: an empty diff would pass the guard.
+            DIFF="$(gh api "repos/$REPO/pulls/$N" -H 'Accept: application/vnd.github.v3.diff' 2>/dev/null)" \
+              || { skip "diff fetch failed (API error, or diff too large)"; continue; }
+            grep -qE '^\+.*(permissions:|secrets\.|runs-on:)' <<<"$DIFF" && {
+              skip "diff adds permissions, secrets or runner selection"; continue; }
+
+            # Free plan: no branch protection, so the gate is this repository's
+            # own Actions check runs. Advisory third-party checks are not gates.
+            # Still-running checks are waited on for up to two minutes. A failed
+            # fetch reads as pending, never as a pass.
+            for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+              RUNS="$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" --paginate \
+                --jq '.check_runs[]|select(.app.slug=="github-actions")|"\(.name)=\(.conclusion // "pending")"' \
+                2>/dev/null)" || RUNS='fetch=pending'
+              grep -q '=pending$' <<<"$RUNS" || break
+              sleep 10
+            done
+            BAD="$(grep -cvE '(=(success|neutral|skipped)|^)$' <<<"$RUNS" || true)"
+            [ "$BAD" = "0" ] || { skip "$BAD Actions check(s) not successful"; continue; }
+            # Absent or skipped is not a pass. Every enrolled repository is sent the
+            # dependency-validation workflow, so it must have succeeded everywhere;
+            # repositories listed here must also pass their own CI checks.
+            case "$REPO" in
+              lightspeedwp/novus-media-enhancements)
+                EXTRA=('PHP syntax & coding standards' 'CSS & JS lint');;
+              *) EXTRA=();;
+            esac
+            MISSING=''
+            for REQUIRED in "${EXTRA[@]}"; do
+              grep -qxF "$REQUIRED=success" <<<"$RUNS" || MISSING="$REQUIRED"
+            done
+            grep -qxF -e 'dependency-validation=success' \
+              -e 'dependency-validation (dependabot, hosted)=success' <<<"$RUNS" \
+              || MISSING='dependency-validation'
+            [ -z "$MISSING" ] || { skip "required check not successful: $MISSING"; continue; }
+
+            # Renovate reports a lockfile it could not update, or a release that is
+            # still too new, as a commit status rather than a check run.
+            HELD="$(gh api "repos/$REPO/commits/$SHA/status?per_page=100" --paginate \
+              --jq '.statuses[]|select(.state!="success" and (.context|startswith("renovate/")))|.context')" \
+              || { skip "status fetch failed"; continue; }
+            [ -z "$HELD" ] || { skip "Renovate status not successful: ${HELD//$'\n'/, }"; continue; }
+
+            # Every page: the endpoint returns 30 reviews by default, oldest first.
+            REVIEWS="$(gh api "repos/$REPO/pulls/$N/reviews?per_page=100" --paginate \
+              --jq '.[]|"\(.user.login // "ghost\(.id)") \(.state)"')" \
+              || { skip "reviews fetch failed"; continue; }
+            # Each reviewer's latest verdict counts; a comment is not a verdict. A
+            # dismissed review is skipped, so an earlier change request still holds.
+            CR="$(awk '$2 != "COMMENTED" && $2 != "PENDING" && $2 != "DISMISSED" { last[$1] = $2 }
+              END { for (u in last) if (last[u] == "CHANGES_REQUESTED") print u }' <<<"$REVIEWS")"
+            [ -z "$CR" ] || { skip "changes requested"; continue; }
+
+            [ "$(gh api "repos/$REPO/pulls/$N" --jq .head.sha)" = "$SHA" ] \
+              || { skip "head moved during evaluation"; continue; }
+            HELD="$(held)"
+            [ -z "$HELD" ] || { skip "$HELD"; continue; }
+            # The gates above read these from the list taken when the sweep began.
+            NOW="$(gh api "repos/$REPO/pulls/$N" --jq '[.draft,.base.ref,.title]|@tsv' </dev/null)" \
+              || { skip "final fetch failed"; continue; }
+            [ "$NOW" = "$DRAFT"$'\t'"$BASE"$'\t'"$TITLE" ] \
+              || { skip "changed during evaluation"; continue; }
+
+            if [ "$DRY" = "true" ]; then
+              echo "ACCEPT #$N ($TITLE) [dry-run]"
+            else
+              # One refused merge must not stop the sweep, but it fails the job.
+              # Losing a race with another merge is routine; the next sweep retries.
+              if ! ERR="$(gh api --method PUT "repos/$REPO/pulls/$N/merge" \
+                  -f merge_method=squash -f sha="$SHA" 2>&1 >/dev/null)"; then
+                case "$ERR" in
+                  *'branch was modified'*|*'not mergeable'*) skip "branch moved during merge";;
+                  *) echo "FAILED to merge #$N: $ERR"; touch "$LEASE/failed";;
+                esac
+                continue
+              fi
+              echo "MERGED #$N sha=$SHA ($TITLE)"
+              # The sweep goes on, but a deletion that is broken fails the job.
+              # GitHub closes a pull request whose base branch is deleted.
+              if ! BASES="$(gh api "repos/$REPO/pulls?state=open&per_page=100" --paginate \
+                  --jq '.[].base.ref' </dev/null)" || grep -qxF -- "$HEAD" <<<"$BASES"; then
+                echo "branch $HEAD kept: another pull request may be based on it"
+              elif ERR="$(delete_branch "$HEAD" "$SHA" 2>&1)"; then
+                echo "DELETED $HEAD restore_sha=$SHA"
+              elif gone_or_moved "$HEAD" "$SHA"; then
+                echo "branch $HEAD already gone or changed - preserved"
+              else
+                echo "FAILED to delete $HEAD: $ERR"; touch "$LEASE/failed"
+              fi
+            fi
+          done
+          [ ! -e "$LEASE/failed" ] || exit 1
+
+  cleanup:
+    name: Stale branch cleanup
+    if: github.event.schedule == '23 4 * * 0' || (github.event_name == 'workflow_dispatch' && inputs.cleanup == 'true')
+    runs-on: [self-hosted, linux, x64, dependency-merge-trusted]
+    timeout-minutes: 20
+    steps:
+      - name: Classify and delete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DRY: ${{ inputs.dry_run || 'false' }}
+          INACTIVE_DAYS: '30'
+        run: |
+          set -euo pipefail
+          [ "$(gh api "repos/$REPO" --jq .private)" = "true" ] || {
+            echo "public repository - refusing"; exit 0; }
+
+          DEFAULT="$(gh api "repos/$REPO" --jq .default_branch)"
+          OPEN="$(gh api "repos/$REPO/pulls?state=open&per_page=100" --paginate --jq '.[]|.head.ref,.base.ref')"
+          CUTOFF="$(date -u -d "-${INACTIVE_DAYS} days" +%s)"
+          # Deletes a branch only while its tip is still the inspected SHA. The REST
+          # delete has no such condition; a leased push does, and needs no checkout.
+          LEASE="$(mktemp -d)"
+          trap 'rm -rf "$LEASE"' EXIT
+          git init -q "$LEASE"
+          delete_branch() { # branch expected-sha
+            git -C "$LEASE" -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+              push --quiet --force-with-lease="refs/heads/$1:$2" \
+              "${GITHUB_SERVER_URL:-https://github.com}/$REPO.git" ":refs/heads/$1" </dev/null
+          }
+          # After a failed delete: a ref that is gone or has moved is no fault (GitHub
+          # may delete a merged branch first). An unreadable ref counts as one.
+          gone_or_moved() { # branch expected-sha
+            local refs tip path
+            # Unencoded, "#" and "%" would look up a different ref.
+            path="${1//%/%25}"
+            # The branch name never enters the jq program: it may contain quotes.
+            refs="$(gh api "repos/$REPO/git/matching-refs/heads/${path//\#/%23}" \
+              --jq '.[]|"\(.ref) \(.object.sha)"' </dev/null)" || return 1
+            tip="$(awk -v ref="refs/heads/$1" '$1==ref{print $2}' <<<"$refs")"
+            [ "$tip" != "$2" ]
+          }
+
+          gh api "repos/$REPO/branches?per_page=100" --paginate \
+            --jq '.[]|[.name,(.protected|tostring)]|@tsv' |
+          while IFS=$'\t' read -r B P; do
+            case "$B" in
+              "$DEFAULT"|main|master|develop|development|production|staging|stage|qa|uat|gh-pages)
+                echo "PRESERVE $B (preservation pattern)"; continue;;
+              release/*|releases/*|hotfix/*|support/*)
+                echo "PRESERVE $B (long-lived pattern)"; continue;;
+            esac
+            [ "$P" = "true" ] && { echo "PRESERVE $B (protected)"; continue; }
+            grep -qxF -- "$B" <<<"$OPEN" && { echo "PRESERVE $B (open pull request)"; continue; }
+
+            path="${B//%/%25}"
+            if ! { SHA="$(gh api "repos/$REPO/branches/${path//\#/%23}" --jq .commit.sha </dev/null)" \
+              && WHEN="$(gh api "repos/$REPO/commits/$SHA" --jq .commit.committer.date </dev/null)"; }; then
+              echo "AMBIGUOUS $B (unreadable) - preserved"; continue
+            fi
+            [ -n "$WHEN" ] || { echo "AMBIGUOUS $B (no commit date) - preserved"; continue; }
+            [ "$(date -u -d "$WHEN" +%s)" -gt "$CUTOFF" ] && {
+              echo "PRESERVE $B (active within ${INACTIVE_DAYS}d)"; continue; }
+
+            ST="$(gh api "repos/$REPO/compare/$DEFAULT...$SHA" --jq .status 2>/dev/null || echo unknown)"
+            case "$ST" in
+              identical|behind)
+                if [ "$DRY" = "true" ]; then
+                  echo "DELETE $B (merged into $DEFAULT) restore_sha=$SHA [dry-run]"
+                else
+                  # A moved or vanished branch is preserved; any other failure
+                  # fails the job, or a broken cleanup would look like a quiet one.
+                  if ERR="$(delete_branch "$B" "$SHA" 2>&1)"; then
+                    echo "DELETED $B restore_sha=$SHA"
+                  elif gone_or_moved "$B" "$SHA"; then
+                    echo "PRESERVE $B (changed since inspection)"
+                  else
+                    echo "FAILED to delete $B: $ERR"; touch "$LEASE/failed"
+                  fi
+                fi;;
+              *) echo "AMBIGUOUS $B (unmerged: $ST) - preserved";;
+            esac
+          done
+          [ ! -e "$LEASE/failed" ] || exit 1

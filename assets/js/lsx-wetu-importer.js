@@ -53,9 +53,7 @@ var WETU_IMPORTER = {
 			jQuery('.subsubsub li a.current').removeClass('current');
 			jQuery('.subsubsub li.searchform a').addClass('current');
 
-			console.log( WETU_IMPORTER.data_table );
 			if ( false !== WETU_IMPORTER.data_table ) {
-				console.log('preserve_import3');
 				var preserve_import = jQuery('#import-list .wp-list-table').html();
 				WETU_IMPORTER.data_table.destroy();
 				jQuery('#import-list .wp-list-table').html(preserve_import);
@@ -163,8 +161,6 @@ var WETU_IMPORTER = {
 		var $this = this;
 		var $row = row;
 
-		console.log(args);
-
         $row.find('td.post-title strong').css('color','#555');
 
 	    jQuery.ajax( {
@@ -184,12 +180,10 @@ var WETU_IMPORTER = {
                 function(here){
                     jQuery(this).fadeOut('fast').remove();
 				});
-				console.log('done');
 
         } )
         .fail( function( reason ) {
 			// Handles errors only
-			console.log($row.find('.check-column'));
 			$row.find('.post-title').css('color','red');
 			$row.find('.check-column input').attr('checked','');
 			$row.find('.check-column input').removeClass('importing');
@@ -257,7 +251,7 @@ var WETU_IMPORTER = {
 		jQuery('#import-list input[type="submit"]').on('click',function(event){
 
 			event.preventDefault();
-			counter = 0;
+			var counter = 0;
 			var false_click = true;
 
 			jQuery('#import-list tr input:checked:not(.queued)').each(function(){
@@ -281,7 +275,7 @@ var WETU_IMPORTER = {
     watchTourUpdate: function() {
         jQuery('.wetu-status.tour-wetu-status h3 a').on('click',function(event){
 			event.preventDefault();
-			jQuery('.wetu-status.tour-wetu-status').find('form').submit();
+			jQuery('form.tour-refresh-form').first().submit();
         });
 	},
 }

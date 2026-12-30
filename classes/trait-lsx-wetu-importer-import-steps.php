@@ -4,7 +4,7 @@
  *
  * @package   LSX_WETU_Importer
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0-or-later
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -45,13 +45,13 @@ trait LSX_WETU_Importer_Import_Steps {
 	 * @return void
 	 */
 	public function remove_from_queue( $id ) {
-		if ( ! empty( $this->queued_imports ) ) {
-			$key = array_search( $id, $this->queued_imports );
+		$queued_imports = get_option( 'lsx_wetu_importer_que', array() );
+		if ( is_array( $queued_imports ) && ! empty( $queued_imports ) ) {
+			$key = array_search( $id, $queued_imports );
 			if ( false !== $key ) {
-				unset( $this->queued_imports[ $key ] );
-
-				delete_option( 'lsx_wetu_importer_que' );
-				update_option( 'lsx_wetu_importer_que', $this->queued_imports );
+				unset( $queued_imports[ $key ] );
+				update_option( 'lsx_wetu_importer_que', $queued_imports, false );
+				$this->queued_imports = $queued_imports;
 			}
 		}
 	}
