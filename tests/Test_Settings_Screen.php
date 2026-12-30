@@ -84,14 +84,26 @@ class Test_Settings_Screen extends PHPUnit\Framework\TestCase {
 		$nonce = array( 'lsx_wetu_importer_save_options' => 'nonce-lsx_wetu_importer_save' );
 		$keys  = array_keys( $this->settings->defaults );
 
+		$release_defaults = array(
+			'image_limit'   => '12',
+			'width'         => '1200',
+			'height'        => '800',
+			'scaling'       => 'raw',
+			'cron_schedule' => 'daily',
+		);
+
 		$_POST = $nonce;
 		$this->settings->save_options();
-		$this->assertSame( array_fill_keys( $keys, '' ), get_option( 'lsx_wetu_importer_settings' ), 'All off' );
+		$this->assertSame(
+			array_replace( array_fill_keys( $keys, '' ), $release_defaults ),
+			get_option( 'lsx_wetu_importer_settings' ),
+			'All off'
+		);
 
 		$_POST = $nonce + array_fill_keys( self::CHECKBOXES, 'on' );
 		$this->settings->save_options();
 		$this->assertEquals(
-			array_fill_keys( self::CHECKBOXES, 'on' ) + array_fill_keys( $keys, '' ),
+			array_fill_keys( self::CHECKBOXES, 'on' ) + array_replace( array_fill_keys( $keys, '' ), $release_defaults ),
 			get_option( 'lsx_wetu_importer_settings' ),
 			'All on'
 		);

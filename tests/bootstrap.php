@@ -1,28 +1,19 @@
 <?php
 /**
- * Minimal, hermetic bootstrap for unit-testing pure-logic methods on the WETU
- * importer classes without a full WordPress installation.
+ * Minimal, hermetic bootstrap for unit-testing the WETU importer logic
+ * without a full WordPress installation.
  *
  * This is intentionally NOT a WordPress test suite (no wp-phpunit, no DB). It
- * stubs only the handful of WordPress functions that
- * LSX_WETU_Importer_Tours::normalize_featured_image_value() calls, backed by
- * an in-memory fake attachment table the tests populate directly. That is
- * enough to exercise the real method under test with no mocking framework.
+ * stubs only the handful of WordPress functions the importer classes call,
+ * backed by an in-memory fake store the tests populate directly.
  *
- * @package LSX_WETU_Importer_Tours
+ * @package LSX_WETU_Importer
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', __DIR__ . '/' );
 }
 
-/**
- * In-memory fake attachment table: attachment_id => url.
- * Tests populate this directly via $GLOBALS before calling the method under
- * test, then unset it in tearDown.
- *
- * @var array<int, string>
- */
 $GLOBALS['test_fake_attachments'] = array();
 
 if ( ! function_exists( 'wp_parse_url' ) ) {
@@ -33,7 +24,13 @@ if ( ! function_exists( 'wp_parse_url' ) ) {
 
 if ( ! function_exists( 'wp_get_attachment_url' ) ) {
 	function wp_get_attachment_url( $attachment_id ) {
-		return $GLOBALS['test_fake_attachments'][ $attachment_id ] ?? false;
+		if ( isset( $GLOBALS['test_fake_attachments'][ $attachment_id ] ) ) {
+			return $GLOBALS['test_fake_attachments'][ $attachment_id ];
+		}
+		if ( function_exists( 'get_post_type' ) && 'attachment' === get_post_type( $attachment_id ) ) {
+			return 'https://example.test/uploads/' . (int) $attachment_id . '.jpg';
+		}
+		return false;
 	}
 }
 

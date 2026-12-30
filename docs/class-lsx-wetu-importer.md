@@ -341,7 +341,7 @@ Attaches WETU images to posts, reuses existing copies and checks where an image 
 ### `LSX_WETU_Importer_Import_Steps` (`trait-lsx-wetu-importer-import-steps.php`)
 
 - `run_import_steps( $importable, array $steps )`: runs the step of each ticked content option. The order comes from `$steps`, not from the order of the ticked options. `false` and an empty list run nothing.
-- `remove_from_queue( $id )`: removes an imported post from `$queued_imports` and saves the `lsx_wetu_importer_que` option.
+- `remove_from_queue( $id )`: removes an imported post from the saved `lsx_wetu_importer_que` option, read fresh so items queued meanwhile are kept, and updates `$queued_imports`.
 
 To add a content option, add its name and step to the `$steps` list in the importer's `import_row()`. Keep the image steps in order: the gallery skips images already used as the featured and banner image.
 

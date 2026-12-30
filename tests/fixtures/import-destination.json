@@ -8,6 +8,7 @@
         "posts": {
             "post 100": {
                 "post_content": "",
+                "post_excerpt": "",
                 "post_parent": 0,
                 "post_status": "draft",
                 "post_title": "Pin 900",
@@ -23,6 +24,7 @@
             },
             "post 101": {
                 "post_content": "<p>General <b>description</b></p>",
+                "post_excerpt": "",
                 "post_name": "wetu-destination",
                 "post_parent": 100,
                 "post_status": "publish",
@@ -115,11 +117,15 @@
                 "post_content": "",
                 "post_excerpt": "Section",
                 "post_parent": 101,
+                "post_status": "inherit",
                 "post_title": "destination%201",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 1.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "h|800|600"
                     ]
                 }
             },
@@ -128,11 +134,15 @@
                 "post_content": "",
                 "post_excerpt": "destination 2",
                 "post_parent": 101,
+                "post_status": "inherit",
                 "post_title": "destination%202",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 2.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "c|1920|600"
                     ]
                 }
             },
@@ -141,11 +151,15 @@
                 "post_content": "",
                 "post_excerpt": "destination 3",
                 "post_parent": 101,
+                "post_status": "inherit",
                 "post_title": "destination%203",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 3.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "h|1024|768"
                     ]
                 }
             },
@@ -154,11 +168,15 @@
                 "post_content": "",
                 "post_excerpt": "destination 4",
                 "post_parent": 101,
+                "post_status": "inherit",
                 "post_title": "destination%204",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 4.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "h|1024|768"
                     ]
                 }
             }
@@ -206,6 +224,7 @@
         "posts": {
             "post 100": {
                 "post_content": "",
+                "post_excerpt": "",
                 "post_parent": 0,
                 "post_status": "draft",
                 "post_title": "Pin 900",
@@ -221,6 +240,7 @@
             },
             "post 101": {
                 "post_content": "<p>General <b>description</b></p>",
+                "post_excerpt": "",
                 "post_name": "wetu-destination",
                 "post_parent": "100",
                 "post_status": "publish",
@@ -291,19 +311,19 @@
                         "<p>About additional_info</p>"
                     ],
                     "_thumbnail_id": [
-                        "106"
+                        "102"
                     ],
                     "image_group": [
                         {
                             "banner_image": {
-                                "cmb-field-0": 107
+                                "cmb-field-0": 103
                             }
                         }
                     ],
                     "gallery": [
                         {
-                            "108": "https://example.test/uploads/108.jpg",
-                            "109": "https://example.test/uploads/109.jpg"
+                            "104": "https://example.test/uploads/104.jpg",
+                            "105": "https://example.test/uploads/105.jpg"
                         }
                     ]
                 }
@@ -313,11 +333,15 @@
                 "post_content": "",
                 "post_excerpt": "Section",
                 "post_parent": 101,
+                "post_status": "inherit",
                 "post_title": "destination%201",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 1.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "h|800|600"
                     ]
                 }
             },
@@ -326,11 +350,15 @@
                 "post_content": "",
                 "post_excerpt": "destination 2",
                 "post_parent": 101,
+                "post_status": "inherit",
                 "post_title": "destination%202",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 2.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "c|1920|600"
                     ]
                 }
             },
@@ -339,11 +367,15 @@
                 "post_content": "",
                 "post_excerpt": "destination 3",
                 "post_parent": 101,
+                "post_status": "inherit",
                 "post_title": "destination%203",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 3.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "h|1024|768"
                     ]
                 }
             },
@@ -352,63 +384,15 @@
                 "post_content": "",
                 "post_excerpt": "destination 4",
                 "post_parent": 101,
+                "post_status": "inherit",
                 "post_title": "destination%204",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 4.jpg"
-                    ]
-                }
-            },
-            "post 106": {
-                "guid": "https://wetu.com/ImageHandler/h800x600/1/destination%201.jpg",
-                "post_content": "",
-                "post_excerpt": "Section",
-                "post_parent": 101,
-                "post_title": "destination%201",
-                "post_type": "attachment",
-                "meta": {
-                    "lsx_wetu_id": [
-                        "1/destination 1.jpg"
-                    ]
-                }
-            },
-            "post 107": {
-                "guid": "https://wetu.com/ImageHandler/c1920x600/1/destination%202.jpg",
-                "post_content": "",
-                "post_excerpt": "destination 2",
-                "post_parent": 101,
-                "post_title": "destination%202",
-                "post_type": "attachment",
-                "meta": {
-                    "lsx_wetu_id": [
-                        "1/destination 2.jpg"
-                    ]
-                }
-            },
-            "post 108": {
-                "guid": "https://wetu.com/ImageHandler/h1024x768/1/destination%203.jpg",
-                "post_content": "",
-                "post_excerpt": "destination 3",
-                "post_parent": 101,
-                "post_title": "destination%203",
-                "post_type": "attachment",
-                "meta": {
-                    "lsx_wetu_id": [
-                        "1/destination 3.jpg"
-                    ]
-                }
-            },
-            "post 109": {
-                "guid": "https://wetu.com/ImageHandler/h1024x768/1/destination%204.jpg",
-                "post_content": "",
-                "post_excerpt": "destination 4",
-                "post_parent": 101,
-                "post_title": "destination%204",
-                "post_type": "attachment",
-                "meta": {
-                    "lsx_wetu_id": [
-                        "1/destination 4.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "h|1024|768"
                     ]
                 }
             }
@@ -457,6 +441,7 @@
         "posts": {
             "post 100": {
                 "post_content": "",
+                "post_excerpt": "",
                 "post_name": "wetu-destination",
                 "post_parent": 0,
                 "post_status": "publish",
@@ -502,6 +487,7 @@
         "posts": {
             "post 100": {
                 "post_content": "<p>General <b>description</b></p>",
+                "post_excerpt": "",
                 "post_name": "wetu-destination",
                 "post_parent": 101,
                 "post_status": "publish",
@@ -599,6 +585,7 @@
             },
             "post 101": {
                 "post_content": "",
+                "post_excerpt": "",
                 "post_parent": 0,
                 "post_status": "draft",
                 "post_title": "Pin 900",
@@ -614,11 +601,15 @@
                 "post_content": "",
                 "post_excerpt": "Section",
                 "post_parent": 100,
+                "post_status": "inherit",
                 "post_title": "destination%201",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 1.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "h|800|600"
                     ]
                 }
             },
@@ -627,11 +618,15 @@
                 "post_content": "",
                 "post_excerpt": "destination 2",
                 "post_parent": 100,
+                "post_status": "inherit",
                 "post_title": "destination%202",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 2.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "c|1920|600"
                     ]
                 }
             },
@@ -640,11 +635,15 @@
                 "post_content": "",
                 "post_excerpt": "destination 3",
                 "post_parent": 100,
+                "post_status": "inherit",
                 "post_title": "destination%203",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 3.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "h|1024|768"
                     ]
                 }
             },
@@ -653,11 +652,15 @@
                 "post_content": "",
                 "post_excerpt": "destination 4",
                 "post_parent": 100,
+                "post_status": "inherit",
                 "post_title": "destination%204",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 4.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "h|1024|768"
                     ]
                 }
             }
@@ -667,6 +670,10 @@
                 "api_key": "KEY",
                 "image_replacing": "on",
                 "enable_tour_featured_random": ""
+            },
+            "lsx_wetu_importer_que": {
+                "0": 5,
+                "2": 6
             },
             "lsx_wetu_importer_destination_settings": [
                 "title",
@@ -688,11 +695,7 @@
                 "safety",
                 "visa",
                 "additional_info"
-            ],
-            "lsx_wetu_importer_que": {
-                "0": 5,
-                "2": 6
-            }
+            ]
         },
         "requests": [
             "https://wetu.com/API/Pins/KEY/Get?all=include&ids=501",
@@ -709,6 +712,7 @@
         "posts": {
             "post 100": {
                 "post_content": "Edited content",
+                "post_excerpt": "",
                 "post_name": "wetu-destination",
                 "post_parent": 0,
                 "post_status": "publish",
@@ -774,6 +778,7 @@
         "posts": {
             "post 100": {
                 "post_content": "<p>General <b>description</b></p>",
+                "post_excerpt": "",
                 "post_name": "wetu-destination",
                 "post_parent": 0,
                 "post_status": "private",
@@ -842,6 +847,7 @@
         "posts": {
             "post 100": {
                 "post_content": "<p>General <b>description</b></p>",
+                "post_excerpt": "",
                 "post_parent": 101,
                 "post_status": "publish",
                 "post_title": "Edited title",
@@ -938,6 +944,7 @@
             },
             "post 101": {
                 "post_content": "",
+                "post_excerpt": "",
                 "post_parent": 0,
                 "post_status": "draft",
                 "post_title": "Pin 900",
@@ -953,11 +960,15 @@
                 "post_content": "",
                 "post_excerpt": "Section",
                 "post_parent": 100,
+                "post_status": "inherit",
                 "post_title": "destination%201",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 1.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "h|800|600"
                     ]
                 }
             },
@@ -966,11 +977,15 @@
                 "post_content": "",
                 "post_excerpt": "destination 2",
                 "post_parent": 100,
+                "post_status": "inherit",
                 "post_title": "destination%202",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 2.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "c|1920|600"
                     ]
                 }
             },
@@ -979,11 +994,15 @@
                 "post_content": "",
                 "post_excerpt": "destination 3",
                 "post_parent": 100,
+                "post_status": "inherit",
                 "post_title": "destination%203",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 3.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "h|1024|768"
                     ]
                 }
             },
@@ -992,11 +1011,15 @@
                 "post_content": "",
                 "post_excerpt": "destination 4",
                 "post_parent": 100,
+                "post_status": "inherit",
                 "post_title": "destination%204",
                 "post_type": "attachment",
                 "meta": {
                     "lsx_wetu_id": [
                         "1/destination 4.jpg"
+                    ],
+                    "lsx_wetu_size": [
+                        "h|1024|768"
                     ]
                 }
             }

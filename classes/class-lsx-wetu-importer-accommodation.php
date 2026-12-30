@@ -2,10 +2,14 @@
 /**
  * @package   LSX_WETU_Importer_Accommodation
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0-or-later
  * @link
  * @copyright 2016 LightSpeed
  **/
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
@@ -78,7 +82,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	public function set_variables() {
 		parent::set_variables();
 
-		$this->url    = 'https://wetu.com/API/Pins/' . $this->api_key;
+		$this->url    = 'https://wetu.com/API/Pins/' . rawurlencode( $this->api_key );
 		$this->url_qs = 'all=include';
 
 		$temp_options = get_option( '_lsx-to_settings', false );
@@ -147,9 +151,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 						<div class="settings-all" style="width:30%;display:block;float:left;">
 							<h3><?php esc_html_e( 'What content to Sync from WETU', 'lsx-wetu-importer' ); ?></h3>
 							<ul>
-								<?php if ( isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'] ) { ?>
-									<li><input class="content" checked="checked" type="checkbox" name="content[]" value="title" /> <?php esc_html_e( 'Title', 'lsx-wetu-importer' ); ?></li>
-								<?php } ?>
+								<li><input class="content" <?php echo ( isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'] ) ? 'checked="checked" ' : ''; ?>type="checkbox" name="content[]" value="title" /> <?php esc_html_e( 'Title', 'lsx-wetu-importer' ); ?></li>
 								<?php if ( isset( $this->options['disable_accommodation_descriptions'] ) && 'on' !== $this->options['disable_accommodation_descriptions'] ) { ?>
 									<li><input class="content" checked="checked" type="checkbox" name="content[]" value="description" /> <?php esc_html_e( 'Description', 'lsx-wetu-importer' ); ?></li>
 								<?php } ?>
@@ -266,6 +268,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				$accommodation         = array();
 				$current_accommodation = $this->find_current_accommodation();
 				if ( ! empty( $current_accommodation ) ) {
+					_prime_post_caches( array_map( 'intval', array_values( $current_accommodation ) ), false, true );
 					foreach ( $current_accommodation as $cs_key => $ccs_id ) {
 						$accommodation[] = $this->prepare_row_attributes( $cs_key, $ccs_id );
 					}
@@ -298,18 +301,31 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 					}
 				}
 			} else {
-				$key_string_search = implode( '+', $keyphrases );
-				$search_data       = wp_remote_get( $this->url . '/Search/' . $key_string_search );
-				if ( ! empty( $search_data ) && isset( $search_data['response'] ) && isset( $search_data['response']['code'] ) && 200 === $search_data['response']['code'] ) {
+				$key_string_search = implode( '+', array_map( 'rawurlencode', $keyphrases ) );
+				$search_data       = array();
+				if ( ! empty( $this->api_key ) ) {
+					$search_data = wp_remote_get( $this->url . '/Search/' . $key_string_search, array( 'timeout' => 20 ) );
+				}
+				if ( ! is_wp_error( $search_data ) && ! empty( $search_data ) && isset( $search_data['response'] ) && isset( $search_data['response']['code'] ) && 200 === $search_data['response']['code'] ) {
 
 					$search_data = json_decode( $search_data['body'], true );
+					if ( ! is_array( $search_data ) ) {
+						$search_data = array();
+					}
+					$current_accommodation = $this->find_current_accommodation();
+					if ( ! is_array( $current_accommodation ) ) {
+						$current_accommodation = array();
+					}
 					foreach ( $search_data as $sdata_key => $sdata ) {
-
-						if ( 'Destination' === trim( $sdata['type'] ) || 'Activity' === trim( $sdata['type'] ) || 'Restaurant' === trim( $sdata['type'] ) || 'None' === trim( $sdata['type'] ) || 'Site / Attraction' === trim( $sdata['type'] ) || '' === trim( $sdata['type'] ) ) {
+						if ( ! is_array( $sdata ) ) {
 							continue;
 						}
 
-						$temp_id = $this->get_post_id_by_key_value( $sdata['id'] );
+						if ( ! isset( $sdata['type'] ) || 'Destination' === trim( $sdata['type'] ) || 'Activity' === trim( $sdata['type'] ) || 'Restaurant' === trim( $sdata['type'] ) || 'None' === trim( $sdata['type'] ) || 'Site / Attraction' === trim( $sdata['type'] ) || '' === trim( $sdata['type'] ) ) {
+							continue;
+						}
+
+						$temp_id = isset( $sdata['id'], $current_accommodation[ $sdata['id'] ] ) ? $current_accommodation[ $sdata['id'] ] : false;
 						if ( false === $temp_id ) {
 							$sdata['post_id']    = 0;
 							$sdata['post_title'] = $sdata['name'];
@@ -340,9 +356,9 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 		if ( isset( $_POST['action'] ) && 'lsx_import_items' === $_POST['action'] && isset( $_POST['type'] ) && 'accommodation' === $_POST['type'] && isset( $_POST['wetu_id'] ) ) {
 
-			$wetu_id = sanitize_text_field( $_POST['wetu_id'] );
+			$wetu_id = sanitize_text_field( wp_unslash( $_POST['wetu_id'] ) );
 			if ( isset( $_POST['post_id'] ) ) {
-				$post_id = sanitize_text_field( $_POST['post_id'] );
+				$post_id = sanitize_text_field( wp_unslash( $_POST['post_id'] ) );
 			} else {
 				$post_id = 0;
 			}
@@ -367,14 +383,21 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				$content = false;
 			}
 
-			$lang_path = apply_filters( 'lsx_wetu_language', $this->url . '/Get?' . $this->url_qs . '&ids=' . $wetu_id );
-			$jdata = wp_remote_get( $lang_path );
+			$lang_path = apply_filters( 'lsx_wetu_language', $this->url . '/Get?' . $this->url_qs . '&ids=' . rawurlencode( $wetu_id ) );
+			$jdata     = array();
+			if ( ! empty( $this->api_key ) ) {
+				$jdata = wp_remote_get( $lang_path, array( 'timeout' => 20 ) );
+			}
 
-			if ( ! empty( $jdata ) && isset( $jdata['response'] ) && isset( $jdata['response']['code'] ) && 200 === $jdata['response']['code'] ) {
-				$adata  = json_decode( $jdata['body'], true );
-				$return = $this->import_row( $adata, $wetu_id, $post_id, $team_members, $content, $safari_brands );
-				$this->format_completed_row( $return );
-				$this->remove_from_queue( $return );
+			if ( ! is_wp_error( $jdata ) && ! empty( $jdata ) && isset( $jdata['response'] ) && isset( $jdata['response']['code'] ) && 200 === $jdata['response']['code'] ) {
+				$adata = json_decode( $jdata['body'], true );
+				if ( ! is_array( $adata ) || empty( $adata ) ) {
+					$this->format_error( esc_html__( 'There was a problem importing your accommodation, please try refreshing the page.', 'lsx-wetu-importer' ) );
+				} else {
+					$return = $this->import_row( $adata, $wetu_id, $post_id, $team_members, $content, $safari_brands );
+					$this->format_completed_row( $return );
+					$this->remove_from_queue( $return );
+				}
 			} else {
 				$this->format_error( esc_html__( 'There was a problem importing your accommodation, please try refreshing the page.', 'lsx-wetu-importer' ) );
 			}
@@ -454,7 +477,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				$post['post_name']  = wp_unique_post_slug( sanitize_title( $data[0]['name'] ), $id, 'draft', 'accommodation', 0 );
 			}
 
-			$post['post_status'] = lsx_wetu_get_synced_post_status( $id );
+			$post['post_status'] = $this->get_import_post_status( $id );
 
 			$id        = wp_update_post( $post );
 			$prev_date = get_post_meta( $id, 'lsx_wetu_modified_date', true );
@@ -483,7 +506,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 		}
 
 		// Set the team member if it is there.
-		if ( post_type_exists( 'team' ) && false !== $team_members && '' !== $team_members ) {
+		if ( post_type_exists( 'team' ) && false !== $team_members && '' !== $team_members && ! empty( $team_members ) ) {
 			$this->set_team_member( $id, $team_members );
 		}
 
@@ -567,8 +590,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				return;
 			}
 
-			$rooms = array();
-
+			$rooms        = array();
+			$used_indices = array();
 			// Set when a room image can't be attached, so the previous images are kept for this sync.
 			$image_failed = false;
 
@@ -597,11 +620,13 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				$temp_room['price'] = 0;
 				$temp_room['type']  = 'room';
 
+				$previous_room = $this->find_previous_room( $previous_rooms, isset( $room['name'] ) ? $room['name'] : '', $room_index, $room_names, $used_indices );
+
 				if ( ! empty( $room['images'] ) && is_array( $room['images'] ) ) {
-					$temp_room['gallery']   = array();
+					$temp_room['gallery'] = array();
 
 					$image_limit = 2;
-					foreach( $room['images'] as $image ) {
+					foreach ( $room['images'] as $image ) {
 						if ( 0 >= $image_limit ) {
 							continue;
 						}
@@ -621,13 +646,19 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 					// Keep the room's previous images until every new one can be attached.
 					if ( $room_image_failed ) {
-						$previous_room         = $this->find_previous_room( $previous_rooms, isset( $room['name'] ) ? $room['name'] : '', $room_index, $room_names );
 						$temp_room['gallery'] += $this->get_room_gallery( $previous_room );
+					}
+				} else {
+					// Wetu sent no images for this room; keep its previous gallery.
+					$gallery = $this->get_room_gallery( $previous_room );
+					if ( ! empty( $gallery ) ) {
+						$temp_room['gallery'] = $gallery;
 					}
 				}
 				$rooms[] = $temp_room;
 			}
 
+			// Always save the rooms (a failed room keeps its previous images).
 			if ( false !== $id && '0' !== $id ) {
 				delete_post_meta( $id, 'units' );
 			}
@@ -697,6 +728,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 *
 	 * Handles both stored shapes: one meta row holding a list of rooms, or one meta row per room.
 	 *
+	 * @since 1.5.5
+	 *
 	 * @param array $unit_rows Values of the "units" meta (get_post_meta( $id, 'units', false )).
 	 * @return array[] Rooms, in their saved order.
 	 */
@@ -719,13 +752,20 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	/**
 	 * Finds a room as the last sync saved it: by name, or by position when it has been renamed.
 	 *
+	 * @since 1.5.5
+	 *
 	 * @param array[]  $previous_rooms Rooms from the last sync.
 	 * @param string   $name           The room's name now.
 	 * @param int      $index          The room's position now.
 	 * @param string[] $current_names  Names of all the rooms now.
+	 * @param array    $used_indices   Previous room indices already matched.
 	 * @return array The room, or an empty array when there is none.
 	 */
-	public function find_previous_room( $previous_rooms, $name, $index, $current_names ) {
+	public function find_previous_room( $previous_rooms, $name, $index, $current_names, &$used_indices = array() ) {
+		if ( ! is_array( $used_indices ) ) {
+			$used_indices = array();
+		}
+
 		$titles     = array_map(
 			function ( $room ) {
 				return isset( $room['title'] ) ? $room['title'] : '';
@@ -735,22 +775,36 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 		$same_place = isset( $titles[ $index ] ) ? $titles[ $index ] : null;
 
 		// Rooms can share a name, so the one in the same position comes first.
-		if ( $name !== $same_place ) {
-			$found = array_search( $name, $titles, true );
+		if ( $name !== $same_place || in_array( $index, $used_indices, true ) ) {
+			$found = false;
+			foreach ( $titles as $i => $title ) {
+				if ( $title === $name && ! in_array( $i, $used_indices, true ) ) {
+					$found = $i;
+					break;
+				}
+			}
 			if ( false !== $found ) {
+				$used_indices[] = $found;
 				return $previous_rooms[ $found ];
 			}
 			// The room in this position is a different one that still exists, so this room is new.
-			if ( null === $same_place || in_array( $same_place, $current_names, true ) ) {
+			if ( null === $same_place || in_array( $same_place, $current_names, true ) || in_array( $index, $used_indices, true ) ) {
 				return array();
 			}
 		}
 
-		return $previous_rooms[ $index ];
+		if ( isset( $previous_rooms[ $index ] ) && ! in_array( $index, $used_indices, true ) ) {
+			$used_indices[] = $index;
+			return $previous_rooms[ $index ];
+		}
+
+		return array();
 	}
 
 	/**
 	 * A saved room's gallery as attachment ID => URL, without images that no longer exist.
+	 *
+	 * @since 1.5.5
 	 *
 	 * @param array $room A room from the "units" meta.
 	 * @return array<int, string>
@@ -770,6 +824,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * Collects the attachment IDs held in the room galleries of the "units" meta.
 	 *
 	 * Handles galleries keyed by attachment ID (ID => URL) or listing the IDs as values.
+	 *
+	 * @since 1.5.5
 	 *
 	 * @param array $unit_rows Values of the "units" meta (get_post_meta( $id, 'units', false )).
 	 * @return int[] Unique attachment IDs.
@@ -791,33 +847,37 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 			}
 		}
 
-		return array_values( array_unique( array_filter( $ids ) ) );
+		return array_values( array_unique( array_map( 'intval', $ids ) ) );
 	}
 
 	/**
-	 * Deletes the room images a sync has replaced.
+	 * Deletes room images that a sync replaced, as long as nothing else uses them.
 	 *
-	 * An image is only deleted when it was imported from WETU, is attached to this accommodation,
-	 * is no longer in a room gallery and is not used as a featured image, gallery image,
-	 * banner or any other meta value on any post. Only this accommodation's own "units" meta,
-	 * which the sync has just replaced, is ignored.
+	 * Skips anything outside uploads and anything still referenced by another post or this one.
 	 *
-	 * @param int[] $previous_ids Room image IDs before the sync.
-	 * @param int[] $current_ids  Room image IDs after the sync.
-	 * @param int   $post_id      Accommodation post ID.
+	 * @since 1.5.5
+	 *
+	 * @param int[] $previous_ids Image IDs from the last sync.
+	 * @param int[] $current_ids  Image IDs kept by this sync.
+	 * @param int   $post_id      The accommodation being synced.
 	 * @return int Number of images deleted.
 	 */
 	public function remove_replaced_room_images( $previous_ids, $current_ids, $post_id ) {
 		$deleted = 0;
 		$post_id = (int) $post_id;
 
-		foreach ( array_diff( $previous_ids, $current_ids ) as $image_id ) {
-			$image_id = (int) $image_id;
-
-			if ( 'attachment' !== get_post_type( $image_id ) || $post_id !== (int) wp_get_post_parent_id( $image_id ) ) {
+		$replaced = array_diff( array_map( 'intval', (array) $previous_ids ), array_map( 'intval', (array) $current_ids ) );
+		foreach ( array_unique( $replaced ) as $image_id ) {
+			if ( 0 >= $image_id ) {
 				continue;
 			}
 
+			$attachment = get_post( $image_id );
+			if ( ! $attachment || 'attachment' !== $attachment->post_type || $post_id !== (int) $attachment->post_parent ) {
+				continue;
+			}
+
+			// Never delete images not imported from WETU.
 			if ( '' === (string) get_post_meta( $image_id, 'lsx_wetu_id', true ) ) {
 				continue;
 			}
@@ -837,15 +897,23 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 	/**
 	 * Set the ratings
+	 *
+	 * Tour Operator saves the rating type as one of its option values. An authority without an option is
+	 * logged, and the type is left unspecified.
 	 */
 	public function set_rating( $data, $id ) {
-		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['star_authority'] ) ) {
-			$rating_type = $data[0]['features']['star_authority'];
-		} else {
-			$rating_type = 'Unspecified2';
+		$types     = array(
+			'tgcsa'            => 'tgcsa',
+			'hotelstars union' => 'hotelstars_union',
+		);
+		$authority = trim( (string) ( $data[0]['features']['star_authority'] ?? '' ) );
+		$type      = $types[ strtolower( $authority ) ] ?? '';
+
+		if ( '' === $type && ! in_array( strtolower( $authority ), array( '', 'unspecified' ), true ) ) {
+			error_log( sprintf( 'WETU Importer: accommodation %1$d has the star authority "%2$s", which Tour Operator has no rating type for.', $id, $authority ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Tells the site's developer about a missing option.
 		}
 
-		$this->save_custom_field( $rating_type, 'rating_type', $id );
+		$this->save_custom_field( $type, 'rating_type', $id );
 
 		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['stars'] ) ) {
 			$this->save_custom_field( $data[0]['features']['stars'], 'rating', $id, true );
@@ -874,17 +942,20 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	}
 
 	/**
-	 * Saves each item of a WETU feature list in the custom field with the same name.
+	 * Replaces the custom field with the same name as a WETU feature list with the list's items.
+	 *
+	 * A list WETU doesn't send, or sends empty, leaves the field as it is.
 	 *
 	 * @param array  $data    The WETU data.
 	 * @param int    $id      The accommodation's post ID.
-	 * @param string $feature The feature list, such as spoken_languages.
+	 * @param string $feature The feature name in WETU, also the meta key.
 	 * @return void
 	 */
 	private function save_feature_list( $data, $id, $feature ) {
 		if ( ! empty( $data[0]['features'][ $feature ] ) ) {
-			foreach ( $data[0]['features'][ $feature ] as $item ) {
-				$this->save_custom_field( sanitize_title( $item ), $feature, $id, false, false );
+			delete_post_meta( $id, $feature );
+			foreach ( array_unique( array_map( 'sanitize_title', (array) $data[0]['features'][ $feature ] ) ) as $item ) {
+				$this->save_custom_field( $item, $feature, $id, false, false );
 			}
 		}
 	}
@@ -922,10 +993,10 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 			if ( isset( $data[0]['features'] ) && isset( $data[0]['features'][ $key ] ) ) {
 				$parent_id = $this->set_term( $id, $label, 'facility' );
-			}
 
-			foreach ( $data[0]['features'][ $key ] as $child_facility ) {
-				$this->set_term( $id, $child_facility, 'facility', $parent_id );
+				foreach ( $data[0]['features'][ $key ] as $child_facility ) {
+					$this->set_term( $id, $child_facility, 'facility', $parent_id );
+				}
 			}
 		}
 	}

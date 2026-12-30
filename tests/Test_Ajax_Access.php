@@ -50,10 +50,8 @@ class Test_Ajax_Access extends PHPUnit\Framework\TestCase {
 	public function test_a_user_who_may_import_is_let_through() {
 		foreach ( array_keys( self::IMPORTERS ) as $type ) {
 			foreach ( self::HANDLERS as $handler ) {
-				if ( 'destination' === $type || 'process_ajax_search' === $handler ) {
-					continue; // These end with die() themselves.
-				}
-				$this->assertNull( $this->send( $type, $handler ), "$type $handler" );
+				// A finished request also ends with wp_die(), but not with a 403.
+				$this->assertNotSame( 403, $this->send( $type, $handler ), "$type $handler" );
 			}
 		}
 	}

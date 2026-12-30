@@ -432,7 +432,8 @@ class WETU_Sync_Rules {
 			if ( isset( $wetu[ $key ] ) ) {
 				// Sync published tours, and tours the sync drafted that are back
 				// in WETU. Leave tours an editor keeps as drafts alone.
-				$synced_by_us = 'publish' === $tour['post_status'] || self::STATUS_REMOVED === $tour['sync_status'];
+				$sync_drafted = ! empty( $tour['sync_drafted'] );
+				$synced_by_us = 'publish' === $tour['post_status'] || self::STATUS_REMOVED === $tour['sync_status'] || $sync_drafted;
 				$modified     = isset( $wetu[ $key ]['last_modified'] ) ? $wetu[ $key ]['last_modified'] : '';
 
 				if ( $synced_by_us && self::needs_sync( $tour['modified'], $modified, $tour['sync_status'] ) ) {
@@ -460,5 +461,16 @@ class WETU_Sync_Rules {
 		}
 
 		return $plan;
+	}
+
+	/**
+	 * Remove request URLs from an error message so an API key is never stored.
+	 *
+	 * @param string $message Error message.
+	 * @return string
+	 */
+	public static function redact_message( $message ) {
+		// Request errors can quote the URL, which carries the API key.
+		return preg_replace( '#https?://[^\s"\']+#i', '[url removed]', (string) $message );
 	}
 }
