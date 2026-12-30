@@ -5,7 +5,7 @@ Tags: lsx, tour operator, travel, tourism, itinerary
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.5.4
+Stable tag: 1.5.5
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -53,6 +53,38 @@ The plugin uses Action Scheduler background processing to manage large imports e
 3. **Itinerary Blocks:** Display your itineraries in beautiful, Gutenberg-compatible layouts.
 
 == Changelog ==
+= 1.5.5 =
+* Fixed: image imports no longer request Wetu's "raw" ImageHandler mode (which returns HTTP 500). When "raw" is selected, the importer uses the height-scaled mode (h) at the configured width/height, as releases before 1.5.4 did.
+* Fixed: existing gallery, room, featured and banner images are kept when a replacement download fails.
+* Fixed: image cleanup no longer deletes attachments that are still used elsewhere (featured images, galleries, room images, banner/image meta, post content, term meta, options).
+* Fixed: re-importing the same item reuses unchanged images (matched by Wetu URL fragment) instead of creating duplicate attachments, with Replace Images on or off. Existing duplicates are not mass-deleted.
+* Fixed: room images are no longer removed when a Wetu room image fails to download.
+* Fixed: older images without stored size metadata are reused by Wetu handler mode (height for h, width for w, exact for others) instead of being downloaded again.
+* Fixed: when Wetu sends no images for a room, the room's existing gallery is kept and not treated as replaced.
+* Fixed: tour re-import keeps itinerary day images when itinerary meta is stored as a single wrapped array.
+* Fixed: tour re-import keeps unticked itinerary fields instead of clearing them.
+* Fixed: itinerary re-import keeps unticked fields when saved day titles contain no day numbers.
+* Fixed: manually re-importing an existing tour keeps its draft, pending, private or scheduled status.
+* Fixed: accommodation re-import no longer duplicates spoken languages, visitor types or special interests.
+* Fixed: importing a tour with no content boxes ticked no longer causes a PHP error.
+* Fixed: tour import no longer creates a duplicate accommodation when the existing one is pending, private or scheduled.
+* Fixed: tour search finds imported tours beyond the first 500 and matches Wetu IDs case-insensitively.
+* Fixed: accommodation rating authority is saved as the Tour Operator option value so it stays selected.
+* Fixed: itinerary featured images with a bare ID or `https://<id>` are normalized and the featured image ID is set.
+* Fixed: a newly created continent term is assigned to its destination.
+* Fixed: automated tour sync accepts integer or string WETU modified dates, so tours are not re-synced on every run.
+* Fixed: automated pin sync reads the modified date from list or single-item responses and accepts integer or string dates.
+* Fixed: automated syncs with no team selection no longer remove existing team assignments.
+* Fixed: when custom titles are enabled, posts whose title is still the WETU ID placeholder are renamed on re-import.
+* Fixed: settings screen values take precedence over legacy `_lsx-to_settings` values when settings have been saved.
+* Fixed: The Title checkbox is always shown on import screens. With custom titles disabled, titles are still updated on every import, as before.
+* Fixed: scheduled syncs run at 01:00 in the site time zone.
+* Fixed: automated pin sync no longer marks a draft placeholder as imported before the first import succeeds.
+* Fixed: accommodation and destination re-imports keep draft, pending, private or scheduled status for posts that were fully imported before; draft placeholders without an import date are published.
+* Fixed: importer term creation sets a temporary thumbnail nonce so Tour Operator term hooks do not block imports.
+* Fixed: declared the image scaling URL property to avoid PHP 8.2+ dynamic property deprecation notices.
+* Fixed: guarded missing tour tag data to avoid an undefined array key warning during import.
+
 = 1.5.4 =
 * PHP 8.3 is now required. Please confirm your site runs PHP 8.3 or higher before updating.
 * Please check that your own Wetu API key is entered under Tools -> Import -> Wetu Content Importer -> Settings.
@@ -75,5 +107,8 @@ The plugin uses Action Scheduler background processing to manage large imports e
 * Updated references, links, and plugin assets.
 
 == Upgrade Notice ==
+= 1.5.5 =
+Fixes image import failures when "raw" scaling is selected, prevents image loss on failed downloads, avoids deleting images still used elsewhere, and prevents duplicate image attachments on re-import.
+
 = 1.5.4 =
 Requires PHP 8.3 or higher. Please check that your own Wetu API key is entered under Tools -> Import -> Wetu Content Importer -> Settings. Automated syncs will not send Wetu API requests when no key is configured.

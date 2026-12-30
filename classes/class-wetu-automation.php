@@ -127,15 +127,33 @@ class WETU_Automation {
 	}
 
 	/**
+	 * Decides whether the remote WETU item is no newer than the local copy.
+	 *
+	 * @param mixed $local_modified  Stored local modified date.
+	 * @param mixed $remote_modified WETU modified date.
+	 * @return bool
+	 */
+	public function is_remote_older_or_same( $local_modified, $remote_modified ) {
+		$local  = is_numeric( $local_modified ) ? (int) $local_modified : strtotime( (string) $local_modified );
+		$remote = is_numeric( $remote_modified ) ? (int) $remote_modified : strtotime( (string) $remote_modified );
+		if ( empty( $local ) || empty( $remote ) ) {
+			return false;
+		}
+		return $remote <= $local;
+	}
+
+	/**
 	 * Gets the next 01:00 timestamp for the selected schedule.
 	 *
 	 * @param string $schedule Schedule name.
 	 * @return int
 	 */
 	private function get_next_schedule_timestamp( $schedule ) {
-		$timestamp = strtotime( '01:00:00' );
-		if ( $timestamp <= time() ) {
-			$timestamp = strtotime( 'tomorrow 01:00:00' );
+		$timezone  = function_exists( 'wp_timezone' ) ? wp_timezone() : new \DateTimeZone( 'UTC' );
+		$now       = new \DateTimeImmutable( 'now', $timezone );
+		$timestamp = new \DateTimeImmutable( 'today 01:00:00', $timezone );
+		if ( $timestamp->getTimestamp() <= $now->getTimestamp() ) {
+			$timestamp = $timestamp->modify( 'tomorrow 01:00:00' );
 		}
 		if ( 0 === strpos( $schedule, 'weekly-' ) ) {
 			$days = array(
@@ -149,14 +167,14 @@ class WETU_Automation {
 			);
 			$day = substr( $schedule, 7 );
 			if ( isset( $days[ $day ] ) ) {
-				$current_day = (int) gmdate( 'w', $timestamp );
+				$current_day = (int) $timestamp->format( 'w' );
 				$diff        = ( $days[ $day ] - $current_day + 7 ) % 7;
 				if ( $diff > 0 ) {
-					$timestamp = strtotime( '+' . $diff . ' days', $timestamp );
+					$timestamp = $timestamp->modify( '+' . $diff . ' days' );
 				}
 			}
 		}
-		return $timestamp;
+		return $timestamp->getTimestamp();
 	}
 
 	/**
@@ -190,10 +208,7 @@ class WETU_Automation {
 					$tour_date = get_post_meta( $tour, 'lsx_wetu_modified_date', true );
 
 					if ( false !== $tour_date && '' !== $tour_date ) {
-						$tour_mod = strtotime( $tour_date );
-						$wetu_mod = strtotime( $wetu_tours[ $wetu_id ]['last_modified'] );
-
-						if ( $wetu_mod <= $tour_mod ) {
+						if ( $this->is_remote_older_or_same( $tour_date, $wetu_tours[ $wetu_id ]['last_modified'] ) ) {
 							if ( class_exists( 'ActionScheduler_Logger' ) ) {
 								\ActionScheduler_Logger::instance()->log(
 									'wetu_skipped',
@@ -503,23 +518,24 @@ class WETU_Automation {
 					// Next lets make sure the tour has been updated on the WETU side.
 					$tour_date = get_post_meta( $item_id, 'lsx_wetu_modified_date', true );
 
-					if ( false !== $tour_date && '' !== $tour_date ) {
-						$tour_mod = strtotime( $tour_date );
-						$wetu_mod = strtotime( $jata['last_modified'] );
+					$pin_data      = $jata;
+					if ( is_array( $jata ) && isset( $jata[0] ) && is_array( $jata[0] ) && ! isset( $jata['last_modified'] ) ) {
+						$pin_data = $jata[0];
+					}
+					$last_modified = isset( $pin_data['last_modified'] ) ? $pin_data['last_modified'] : '';
 
-						if ( $wetu_mod <= $tour_mod ) {
+					if ( false !== $tour_date && '' !== $tour_date && '' !== $last_modified ) {
+						if ( $this->is_remote_older_or_same( $tour_date, $last_modified ) ) {
 
 							if ( class_exists( 'ActionScheduler_Logger' ) ) {
 								\ActionScheduler_Logger::instance()->log(
 									'wetu_skipped',
-									'WETU Date - ' . $jata['last_modified'],
+									'WETU Date - ' . $last_modified,
 								);
 							}
 							$skip_import = true;
-							update_post_meta( $item_id, 'lsx_wetu_modified_date', $jata['last_modified'] );
+							update_post_meta( $item_id, 'lsx_wetu_modified_date', $last_modified );
 						}
-					} else {
-						update_post_meta( $item_id, 'lsx_wetu_modified_date', $jata['last_modified'] );
 					}
 
 					if ( false === $skip_import ) {
@@ -529,6 +545,7 @@ class WETU_Automation {
 							$importable[] = 'banner_image';
 						}
 						$importer     = false;
+						$response     = false;
 						$has_gallery = get_post_meta( $item_id, 'gallery', false );
 						if ( false === $has_gallery || empty( $has_gallery ) ) {
 							$importable[] = 'gallery';
@@ -560,6 +577,9 @@ class WETU_Automation {
 
 						if ( false !== $importer ) {
 							$importer->cleanup_posts();
+							if ( '' !== $last_modified && is_numeric( $response ) && (int) $response > 0 && ! is_wp_error( $response ) ) {
+								update_post_meta( $item_id, 'lsx_wetu_modified_date', $last_modified );
+							}
 						}
 					}
 				} else {

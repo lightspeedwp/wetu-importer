@@ -13,10 +13,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// Image import helpers shared with the accommodation importer.
+require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
+// Team member import helpers.
+require_once __DIR__ . '/trait-lsx-wetu-importer-team.php';
+
 /**
  * The Main plugin class.
  */
 class LSX_WETU_Importer {
+
+	use LSX_WETU_Importer_Images;
+	use LSX_WETU_Importer_Team;
 
 	/**
 	 * Holds class instance
@@ -62,6 +70,13 @@ class LSX_WETU_Importer {
 	 * @var      string
 	 */
 	public $import_scaling_url = false;
+
+	/**
+	 * The image scaling URL built from settings.
+	 *
+	 * @var string|false
+	 */
+	public $image_scaling_url = false;
 
 	/**
 	 * scale the images on import or not
@@ -347,6 +362,10 @@ class LSX_WETU_Importer {
 				$cropping = $this->options['scaling'];
 			} elseif ( isset( $this->options['cropping'] ) && '' !== $this->options['cropping'] ) {
 				$cropping = $this->options['cropping'];
+			}
+			// Wetu's raw ImageHandler mode returns 500. Use the pre-1.5.4 height-scaled mode instead.
+			if ( 'raw' === $cropping ) {
+				$cropping = 'h';
 			}
 
 			$this->image_scaling_url = 'https://wetu.com/ImageHandler/' . $cropping . $width . 'x' . $height . '/';
@@ -885,7 +904,7 @@ class LSX_WETU_Importer {
 				if ( $id ) {
 					$term = term_exists( trim( $term_name ), $taxonomy );
 					if ( ! $term ) {
-						$term = wp_insert_term( trim( $term_name ), $taxonomy );
+						$term = $this->insert_term_with_nonce( $term_name, $taxonomy );
 
 						if ( is_wp_error( $term ) ) {
 							echo wp_kses_post( $term->get_error_message() );
@@ -901,6 +920,26 @@ class LSX_WETU_Importer {
 			}
 		}
 		return $result;
+	}
+
+	/**
+	 * Inserts a term while satisfying Tour Operator's term-thumbnail nonce check.
+	 *
+	 * @param string            $name     Term name.
+	 * @param string            $taxonomy Taxonomy.
+	 * @param array|false       $args     Optional. Term args.
+	 * @return array|WP_Error
+	 */
+	public function insert_term_with_nonce( $name, $taxonomy, $args = array() ) {
+		$previous = isset( $_REQUEST['lsx_to_term_thumbnail_nonce'] ) ? $_REQUEST['lsx_to_term_thumbnail_nonce'] : null;
+		$_REQUEST['lsx_to_term_thumbnail_nonce'] = wp_create_nonce( 'lsx_to_save_term_thumbnail' );
+		$term = wp_insert_term( trim( $name ), $taxonomy, $args );
+		if ( null === $previous ) {
+			unset( $_REQUEST['lsx_to_term_thumbnail_nonce'] );
+		} else {
+			$_REQUEST['lsx_to_term_thumbnail_nonce'] = $previous;
+		}
+		return $term;
 	}
 
 	/**
@@ -920,7 +959,7 @@ class LSX_WETU_Importer {
 					'parent' => $parent,
 				);
 			}
-			$term = wp_insert_term( trim( $name ), $taxonomy, $parent );
+			$term = $this->insert_term_with_nonce( $name, $taxonomy, $parent );
 
 			if ( is_wp_error( $term ) ) {
 				echo wp_kses_post( $term->get_error_message() );
@@ -1088,170 +1127,6 @@ class LSX_WETU_Importer {
 		}
 	}
 
-	/**
-	 * Checks if the current image is being used as a thumbnail somewhere else.
-	 */
-	public function is_image_being_used( $image_id = '', $post_id = '' ) {
-		global $wpdb;
-		$being_used = false;
-		if ( '' !== $image_id ) {
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-			$results = $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT post_id FROM `{$wpdb->postmeta}` WHERE `post_id` != %d AND `meta_key` = '_thumbnail_id' AND `meta_value` = %s LIMIT 1",
-					(int) $post_id,
-					(string) $image_id
-				)
-			);
-			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-			if ( ! empty( $results ) ) {
-				$being_used = true;
-			}
-		}
-		return $being_used;
-	}
-
-	/**
-	 * Creates the main gallery data
-	 */
-	public function create_main_gallery( $data, $id ) {
-		if ( is_array( $data[0]['content']['images'] ) && ! empty( $data[0]['content']['images'] ) ) {
-			if ( isset( $this->options['image_replacing'] ) && 'on' === $this->options['image_replacing'] ) {
-				$current_gallery = get_post_meta( $id, 'gallery', true );
-
-				if ( false !== $current_gallery && ! empty( $current_gallery ) && is_array( $current_gallery ) ) {
-					foreach ( $current_gallery as $g_key => $g ) {
-						$attachment_id = is_numeric( $g_key ) && (int) $g_key > 0 ? (int) $g_key : ( is_numeric( $g ) ? (int) $g : 0 );
-						if ( 0 === $attachment_id ) {
-							continue;
-						}
-						if ( 'attachment' === get_post_type( $attachment_id ) && false === $this->is_image_being_used( $attachment_id, $id ) ) {
-							wp_delete_attachment( $attachment_id, true );
-						}
-					}
-				}
-			}
-
-			$counter = 0;
-
-			foreach ( $data[0]['content']['images'] as $image_data ) {
-
-				if ( ( 0 === $counter && false !== $this->featured_image ) || ( 1 === $counter && false !== $this->banner_image ) ) {
-					$counter++;
-
-					if ( false !== $this->image_limit && false !== $this->image_limit ) {
-						$this->image_limit++;
-					}
-
-					continue;
-				}
-
-				if ( false !== $this->image_limit && $counter >= $this->image_limit ) {
-					continue;
-				}
-
-				$attach_id  = $this->attach_image( $image_data, $id );
-				$temp_image = wp_get_attachment_image_src( $attach_id, 'full' );
-				if ( false !== $temp_image && is_array( $temp_image ) ) {
-					$this->gallery_meta[ $attach_id ] = $temp_image[0];
-				}
-				
-				$counter++;
-			}
-
-			if ( ! empty( $this->gallery_meta ) ) {
-				//$this->gallery_meta = array_unique( $this->gallery_meta );
-
-				update_post_meta( $id, 'gallery', $this->gallery_meta );
-			}
-		}
-	}
-
-	/**
-	 * search_form
-	 */
-	public function get_scaling_url( $args = array() ) {
-		$defaults = array(
-			'width'    => '1024',
-			'height'   => '768',
-			// 'cropping' => 'w',
-			'cropping' => 'h',
-		);
-
-		if ( false !== $this->options ) {
-			if ( isset( $this->options['width'] ) && '' !== $this->options['width'] ) {
-				$defaults['width'] = $this->options['width'];
-			}
-
-			if ( isset( $this->options['height'] ) && '' !== $this->options['height'] ) {
-				$defaults['height'] = $this->options['height'];
-			}
-
-			if ( isset( $this->options['scaling'] ) && '' !== $this->options['scaling'] ) {
-				$defaults['cropping'] = $this->options['scaling'];
-			} elseif ( isset( $this->options['cropping'] ) && '' !== $this->options['cropping'] ) {
-				$defaults['cropping'] = $this->options['cropping'];
-			}
-		}
-
-		$args     = wp_parse_args( $args, $defaults );
-		$cropping = $args['cropping'];
-		$width    = $args['width'];
-		$height   = $args['height'];
-
-		return 'https://wetu.com/ImageHandler/' . $cropping . $width . 'x' . $height . '/';
-	}
-
-	/**
-	 * Attaches 1 image
-	 */
-	public function attach_image( $v = false, $parent_id = 0, $image_sizes = false, $banner = false ) {
-		if ( false !== $v ) {
-			$temp_fragment = explode( '/', $v['url_fragment'] );
-			$url_filename  = $temp_fragment[ count( $temp_fragment ) - 1 ];
-			$url_filename  = str_replace( array( '.jpg', '.png', '.jpeg' ), '', $url_filename );
-			$url_filename  = trim( $url_filename );
-			$url_filename  = str_replace( ' ', '_', $url_filename );
-
-			$image_replacing = isset( $this->options['image_replacing'] ) ? $this->options['image_replacing'] : '';
-			if ( 'on' !== $image_replacing && in_array( $url_filename, $this->found_attachments ) ) {
-				return array_search( $url_filename, $this->found_attachments );
-			}
-
-			$postdata = array();
-
-			if ( empty( $v['label'] ) ) {
-				$v['label'] = '';
-			}
-
-			if ( ! empty( $v['description'] ) ) {
-				$desc     = wp_strip_all_tags( $v['description'] );
-				$postdata = array(
-					'post_excerpt' => $desc,
-				);
-			}
-
-			if ( ! empty( $v['section'] ) ) {
-				$desc     = wp_strip_all_tags( $v['section'] );
-				$postdata = array(
-					'post_excerpt' => $desc,
-				);
-			}
-
-			$attach_id = null;
-			// Resizor - add option to setting if required.
-			$fragment  = str_replace( ' ', '%20', $v['url_fragment'] );
-			$url       = $this->get_scaling_url( $image_sizes ) . $fragment;
-			$attach_id = $this->attach_external_image2( $url, $parent_id, '', $v['label'], $postdata );
-			if ( ! empty( $attach_id ) ) {
-				$this->found_attachments[ $attach_id ] = $url_filename;
-				add_post_meta( $attach_id, 'lsx_wetu_id', $v['url_fragment'], true );
-				return $attach_id;
-			}
-		}
-		return false;
-	}
-
 	public function attach_external_image2( $url = null, $post_id = null, $thumb = null, $filename = null, $post_data = array() ) {
 		if ( ! $url || ! $post_id ) {
 			return new WP_Error( 'missing', 'Need a valid URL and post ID...' ); }
@@ -1414,17 +1289,6 @@ class LSX_WETU_Importer {
 		}
 	}
 
-	/**
-	 * Set the team memberon each item.
-	 */
-	public function set_team_member( $id, $team_members ) {
-		delete_post_meta( $id, 'team_to_' . $this->tab_slug );
-
-		foreach ( $team_members as $team ) {
-			add_post_meta( $id, 'team_to_' . $this->tab_slug, $team );
-		}
-	}
-
 	public function shuffle_assoc( &$array ) {
 		$new  = array();
 		$keys = array_keys( $array );
@@ -1466,8 +1330,9 @@ class LSX_WETU_Importer {
 
 				WHERE key1.meta_key = 'lsx_wetu_id'
 				AND key2.post_type = %s
-				AND key2.post_status IN ('publish','draft')
+				AND key2.post_status IN ('publish','draft','pending','private','future')
 
+				ORDER BY ( key2.post_status = 'publish' ) DESC, key1.post_id DESC
 				LIMIT 0,5000",
 				$post_type
 			)
@@ -1475,7 +1340,9 @@ class LSX_WETU_Importer {
 
 		if ( null !== $current_accommodation && ! empty( $current_accommodation ) ) {
 			foreach ( $current_accommodation as $accom ) {
-				$return[ $accom->meta_value ] = $accom->post_id;
+				if ( ! isset( $return[ $accom->meta_value ] ) ) {
+					$return[ $accom->meta_value ] = $accom->post_id;
+				}
 			}
 		}
 
@@ -1658,6 +1525,27 @@ class LSX_WETU_Importer {
 			return $country_id;
 		}
 		return false;
+	}
+
+	/**
+	 * Decides the post status to use when importing into an existing or new post.
+	 *
+	 * Editors' chosen statuses are kept for posts that were already imported. Anything
+	 * else (new posts, placeholders, trash) is published.
+	 *
+	 * @param int $id The post ID, or 0 for a new post.
+	 * @return string
+	 */
+	public function get_import_post_status( $id = 0 ) {
+		$id = (int) $id;
+		if ( 0 >= $id ) {
+			return 'publish';
+		}
+		$current_status = get_post_status( $id );
+		if ( in_array( $current_status, array( 'draft', 'pending', 'private', 'future' ), true ) && '' !== (string) get_post_meta( $id, 'lsx_wetu_modified_date', true ) ) {
+			return $current_status;
+		}
+		return 'publish';
 	}
 
 	/**

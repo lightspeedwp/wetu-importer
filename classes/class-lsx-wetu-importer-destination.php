@@ -78,7 +78,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 		$this->url_qs = 'all=include';
 		$temp_options = get_option( '_lsx-to_settings', false );
 
-		if ( false !== $temp_options && isset( $temp_options[ $this->plugin_slug ] ) && ! empty( $temp_options[ $this->plugin_slug ] ) ) {
+		if ( empty( $this->options ) && false !== $temp_options && isset( $temp_options[ $this->plugin_slug ] ) && ! empty( $temp_options[ $this->plugin_slug ] ) ) {
 			$this->options = $temp_options[ $this->plugin_slug ];
 		}
 
@@ -144,12 +144,11 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 						<div class="settings-all" style="width:30%;display:block;float:left;">
 							<h3><?php esc_html_e( 'What content to Sync from WETU', 'lsx-wetu-importer' ); ?></h3>
 							<ul>
-								<?php if ( isset( $this->options ) && isset( $this->options['disable_destination_title'] ) && 'on' === $this->options['disable_destination_title'] ) { ?>
-								<li>
-									<input class="content" checked="checked"
+									<li>
+									<input class="content" <?php echo ( isset( $this->options['disable_destination_title'] ) && 'on' === $this->options['disable_destination_title'] ) ? 'checked="checked"' : ''; ?>
+
 										   type="checkbox" name="content[]"
 										   value="title"/> <?php esc_html_e( 'Title', 'lsx-wetu-importer' ); ?></li>
-								<?php } ?>
 								<?php if ( isset( $this->options ) && isset( $this->options['disable_destination_descriptions'] ) && 'on' !== $this->options['disable_destination_descriptions'] ) { ?>
 								<li>
 									<input class="content" checked="checked"
@@ -583,12 +582,13 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 
 			if ( false !== $id && '0' !== $id ) {
 				$post['ID'] = $id;
-				$custom_titles_enabled = isset( $this->options ) && isset( $this->options['disable_destination_title'] ) && 'on' === $this->options['disable_destination_title'];
-				if ( ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) ) && isset( $data[0]['name'] ) ) {
+				$custom_titles_enabled        = isset( $this->options ) && isset( $this->options['disable_destination_title'] ) && 'on' === $this->options['disable_destination_title'];
+				$current_title_is_placeholder = ( (string) get_the_title( $id ) === (string) $wetu_id );
+				if ( ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) || $current_title_is_placeholder ) && isset( $data[0]['name'] ) ) {
 					$post['post_title'] = $data[0]['name'];
 					$post['post_name']  = wp_unique_post_slug( sanitize_title( $data[0]['name'] ), $id, 'draft', 'destination', 0 );
 				}
-				$post['post_status'] = 'publish';
+				$post['post_status'] = $this->get_import_post_status( $id );
 
 				$id        = wp_update_post( $post );
 				$prev_date = get_post_meta( $id, 'lsx_wetu_modified_date', true );
@@ -614,7 +614,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 			$this->find_attachments( $id );
 
 			// Set the team member if it is there.
-			if ( post_type_exists( 'team' ) && false !== $team_members && '' !== $team_members ) {
+			if ( post_type_exists( 'team' ) && false !== $team_members && '' !== $team_members && ! empty( $team_members ) ) {
 				$this->set_team_member( $id, $team_members );
 			}
 
@@ -723,16 +723,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 			}
 
 			if ( '' !== $continent_label ) {
-				$term = term_exists( trim( $continent_label ), 'continent' );
-				if ( ! $term ) {
-					$term = wp_insert_term( trim( $continent_label ), 'continent' );
-
-					if ( is_wp_error( $term ) ) {
-						echo wp_kses_post( $term->get_error_message() );
-					}
-				} else {
-					wp_set_object_terms( $id, sanitize_title( $continent_label ), 'continent', true );
-				}
+				$this->set_term( $id, trim( $continent_label ), 'continent' );
 			}
 		}
 	}
