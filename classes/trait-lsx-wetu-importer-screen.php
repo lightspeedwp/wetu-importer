@@ -4,7 +4,7 @@
  *
  * @package   LSX_WETU_Importer
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0-or-later
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -178,8 +178,6 @@ trait LSX_WETU_Importer_Screen {
 	/**
 	 * Leaves out the content options that the plugin's settings turn off.
 	 *
-	 * The title is the other way around: it is only an option when custom titles are on.
-	 *
 	 * @param string[] $options  Content options.
 	 * @param string[] $settings The setting of each content option that has one, by option name.
 	 * @return string[]
@@ -187,11 +185,20 @@ trait LSX_WETU_Importer_Screen {
 	protected function filter_content_options( array $options, array $settings ) {
 		foreach ( $settings as $option => $setting ) {
 			$value = isset( $this->options[ $setting ] ) ? $this->options[ $setting ] : null;
-			$shown = 'title' === $option ? 'on' === $value : null !== $value && 'on' !== $value;
-			if ( ! $shown ) {
+			if ( null === $value || 'on' === $value ) {
 				unset( $options[ $option ] );
 			}
 		}
 		return $options;
+	}
+
+	/**
+	 * The title, as an option that starts unticked unless custom titles are on.
+	 *
+	 * @param string $setting The setting that turns on custom titles.
+	 * @return string[]
+	 */
+	protected function get_unticked_title( $setting ) {
+		return isset( $this->options[ $setting ] ) && 'on' === $this->options[ $setting ] ? array() : array( 'title' );
 	}
 }

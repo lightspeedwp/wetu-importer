@@ -4,10 +4,14 @@
  *
  * @package   lsx_wetu_importer
  * @author    LightSpeed
- * @license   GPL-3.0+
+ * @license   GPL-3.0-or-later
  * @link
  * @copyright 2019 LightSpeed
  **/
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * The Post Columns code for the Importer Plugin
@@ -49,13 +53,6 @@ class LSX_WETU_Importer_Post_Columns {
 	}
 
 	/**
-	 * Display the importer welcome screen
-	 */
-	public function display_page() {
-
-	}
-
-	/**
 	 * Registers the tour ref column
 	 *
 	 * @param array $columns
@@ -87,17 +84,6 @@ class LSX_WETU_Importer_Post_Columns {
 		if ( 'wetu_ref' === $column ) {
 			echo esc_attr( get_post_meta( $post_id, 'lsx_wetu_ref', true ) );
 		}
-	}
-
-	/**
-	 * Register the columns that will be sortable
-	 *
-	 * @param array $columns
-	 * @return array
-	 */
-	public function register_sortable_columns( $columns = array() ) {
-		$columns['wetu_ref'] = 'price_per_month';
-		return $columns;
 	}
 
 	/**
@@ -133,7 +119,8 @@ class LSX_WETU_Importer_Post_Columns {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Targeted WETU ref search; result is not worth caching.
 		$ids  = $wpdb->get_col( $wpdb->prepare(
 			"SELECT DISTINCT post_id FROM {$wpdb->postmeta}
-			WHERE meta_key = 'lsx_wetu_ref' AND meta_value LIKE %s",
+			WHERE meta_key = 'lsx_wetu_ref' AND meta_value LIKE %s
+			LIMIT 500",
 			$like
 		) );
 
