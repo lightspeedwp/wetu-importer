@@ -124,6 +124,22 @@ class Test_WPML_Import extends PHPUnit\Framework\TestCase {
 		$this->assertSame( array(), $importer->find_current_accommodation() );
 	}
 
+	public function test_the_status_counts_only_include_one_language() {
+		$this->import( 'tour', 'T-1' );
+		$this->import( 'accommodation', '500' );
+		set_transient( 'lsx_ti_tours', array( array( 'identifier' => 'T-1' ) ) );
+		$this->assertSame( '1', lsx_wetu_get_post_count( 'tour', 'publish' ) );
+		$this->assertSame( '1', lsx_wetu_get_post_count( 'accommodation', 'publish' ) );
+
+		$this->choose_language( 'de' );
+		$this->assertSame( '0', lsx_wetu_get_post_count( 'tour', 'publish' ) );
+		$this->assertSame( '0', lsx_wetu_get_post_count( 'accommodation', 'publish' ) );
+		$this->import( 'tour', 'T-1' );
+		$this->import( 'accommodation', '500' );
+		$this->assertSame( '1', lsx_wetu_get_post_count( 'tour', 'publish' ) );
+		$this->assertSame( '1', lsx_wetu_get_post_count( 'accommodation', 'publish' ) );
+	}
+
 	public function test_a_translation_made_in_wpml_is_updated_and_gets_its_wetu_id() {
 		$this->import( 'accommodation', '500' );
 		$english = $this->posts( 'accommodation' )['500']['en'];

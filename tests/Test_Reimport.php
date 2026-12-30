@@ -32,7 +32,7 @@ class Test_Reimport extends PHPUnit\Framework\TestCase {
 
 		$this->tour_id = wp_insert_post( array( 'post_type' => 'tour', 'post_title' => 'Tour', 'post_status' => 'draft' ) );
 		add_post_meta( $this->tour_id, 'lsx_wetu_id', 'T-1' );
-		$GLOBALS['wetu_test_action_callbacks']['transition_post_status'] = array( WETU_Automation::get_instance(), 'forget_sync_draft' );
+		$GLOBALS['wetu_test_action_callbacks']['transition_post_status'] = array( WETU_Automation::get_instance(), 'clear_sync_drafted_marker' );
 	}
 
 	/**
