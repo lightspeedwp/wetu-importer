@@ -4,7 +4,7 @@
  *
  * @package   LSX_WETU_Importer
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0-or-later
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -45,30 +45,35 @@ trait LSX_WETU_Importer_List_Table {
 	public function format_row( $row = false, $row_key = 0 ) {
 		if ( false !== $row ) {
 
-			$row_key = (int) $row_key;
+			$row_key    = (int) $row_key;
+			$post_id    = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+			$row_id     = isset( $row['id'] ) ? $row['id'] : '';
+			$name       = isset( $row['name'] ) ? $row['name'] : '';
+			$post_title = isset( $row['post_title'] ) ? $row['post_title'] : '';
+			$modified   = isset( $row['last_modified'] ) ? gmdate( 'Y/m/d', strtotime( $row['last_modified'] ) ) : '';
 
 			$status = 'import';
-			if ( 0 !== $row['post_id'] ) {
-				$status = '<a href="' . admin_url( '/post.php?post=' . $row['post_id'] . '&action=edit' ) . '" target="_blank">' . get_post_status( $row['post_id'] ) . '</a>';
+			if ( 0 !== $post_id ) {
+				$status = '<a href="' . esc_url( admin_url( '/post.php?post=' . $post_id . '&action=edit' ) ) . '" target="_blank">' . esc_html( get_post_status( $post_id ) ) . '</a>';
 			}
 
 			$row_html = '
-			<tr class="post-' . $row['post_id'] . ' type-tour" id="post-' . $row['post_id'] . '">
+			<tr class="post-' . $post_id . ' type-tour" id="post-' . $post_id . '">
 				<th class="check-column" scope="row">
-					<label for="cb-select-' . $row['id'] . '" class="screen-reader-text">' . $row['name'] . '</label>
-					<input type="checkbox" data-identifier="' . $row['id'] . '" value="' . $row['post_id'] . '" name="post[]" id="cb-select-' . $row['id'] . '">
+					<label for="cb-select-' . esc_attr( $row_id ) . '" class="screen-reader-text">' . esc_html( $name ) . '</label>
+					<input type="checkbox" data-identifier="' . esc_attr( $row_id ) . '" value="' . $post_id . '" name="post[]" id="cb-select-' . esc_attr( $row_id ) . '">
 				</th>
 				<td class="column-order">
 					' . ( $row_key + 1 ) . '
 				</td>
 				<td class="post-title page-title column-title">
-					<strong>' . $row['post_title'] . '</strong> - ' . $status . '
+					<strong>' . esc_html( $post_title ) . '</strong> - ' . $status . '
 				</td>
 				<td class="date column-date">
-					<abbr title="' . gmdate( 'Y/m/d', strtotime( $row['last_modified'] ) ) . '">' . gmdate( 'Y/m/d', strtotime( $row['last_modified'] ) ) . '</abbr><br>Last Modified
+					<abbr title="' . esc_attr( $modified ) . '">' . esc_html( $modified ) . '</abbr><br>Last Modified
 				</td>
 				<td class="ssid column-ssid">
-					' . $row['id'] . '
+					' . esc_html( $row_id ) . '
 				</td>
 			</tr>';
 			return $row_html;

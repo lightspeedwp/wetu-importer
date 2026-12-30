@@ -4,10 +4,14 @@
  *
  * @package   lsx_wetu_importer
  * @author    LightSpeed
- * @license   GPL-2.0+
+ * @license   GPL-3.0-or-later
  * @link
  * @copyright 2019 LightSpeed
  **/
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * The Welcome Screen for the Importer Plugin

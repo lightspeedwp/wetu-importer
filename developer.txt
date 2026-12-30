@@ -1,7 +1,69 @@
-=== Wetu Content Importer - Developer Functions ===
+=== Wetu Content Importer - Developer Reference ===
 
-==== Filters ====
+Minimum: PHP 8.3 (tested against PHP 8.3, 8.4, 8.5 and 8.6), WordPress 6.7+ (latest WordPress 7.2).
 
-apply_filters( 'lsx_wetu_importer_price_meta_key', 'price' );
-apply_filters( 'lsx_wetu_importer_included_meta_key', 'included' );
-apply_filters( 'lsx_wetu_importer_not_included_meta_key', 'not_included' );
+=== Constants ===
+WETU_API_KEY                Optional. When defined, this constant overrides the saved key, even if it is empty. Remove the constant definition to use the saved key.
+LSX_WETU_IMPORTER_PATH      Absolute filesystem path to the plugin directory.
+LSX_WETU_IMPORTER_CORE      Absolute filesystem path to the main plugin file.
+LSX_WETU_IMPORTER_URL       Public URL of the plugin directory.
+LSX_WETU_IMPORTER_VER       Plugin version string.
+
+=== Filters ===
+lsx_wetu_importer_price_meta_key          Default: 'price'
+lsx_wetu_importer_included_meta_key       Default: 'included'
+lsx_wetu_importer_not_included_meta_key   Default: 'not_included'
+lsx_wetu_language                         Filter the WETU Itinerary Get URL.
+lsx_wetu_tour_refresh_url                 Filter the WETU Itinerary List URL during a manual refresh.
+lsx_wetu_importer_disable_tour_price_filter
+lsx_wetu_importer_tour_travel_styles
+lsx_wetu_start_end_args
+lsx_wetu_departs_from_id
+lsx_wetu_ends_in_id
+lsx_wetu_itinerary_complete
+lsx_wetu_importer_accommodation_type_term
+lsx_wetu_search_results_limit            Default: 0 (unlimited). Positive values cap returned rows.
+wetu_automation_tour_flags
+wetu_automation_destination_flags
+wetu_automation_accommodation_flags
+
+=== Actions ===
+lsx_wetu_importer_search_form             Fires in the importer search form. Args: ( $importer ). Callbacks must output markup.
+lsx_wetu_importer_settings_before         Fires before the settings form fields. No args. Callbacks must output markup.
+
+=== Stored options / transients ===
+lsx_wetu_importer_settings             Plugin settings (including api_key).
+lsx_wetu_importer_que                  Queue of accommodation/destination post IDs awaiting sync.
+lsx_wetu_importer_tour_settings       Last tour import selection.
+lsx_wetu_importer_accommodation_settings
+lsx_wetu_importer_destination_settings
+lsx_ti_tours                           Cached WETU itinerary list (4 hours).
+lsx_ti_tours_api_options              Last tour refresh type selection.
+lsx_ti_tours_error                   Short-lived error cache for the admin status bar.
+
+=== WP-Cron hooks ===
+lsx_wetu_master_sync      Runs the scheduled master sync (daily or weekly-<weekday> per the Sync -> Schedule setting). Registered with wp_schedule_event().
+
+=== Action Scheduler hooks ===
+lsx_wetu_sync_tour        Syncs one tour post.
+lsx_wetu_sync_que         Queues pin sync actions from lsx_wetu_importer_que.
+lsx_wetu_sync_pin         Syncs one accommodation or destination post.
+
+=== Admin AJAX actions ===
+All actions are registered for authenticated users only and require the capability `import` plus the nonce action `lsx_wetu_ajax_action` in POST field `security`.
+lsx_tour_importer          Search the WETU tour list or an accommodation/destination keyword search.
+    POST: action, type (tour|accommodation|destination), keyword[], logic (or|and, tours only), security.
+    Response: HTML table rows.
+lsx_import_items           Import a selected WETU item.
+    POST: action, type, wetu_id, post_id, team_members[], safari_brands[], content[], security.
+    Response: completed <li> item or error <li>.
+lsx_import_sync_banners    Re-download banner images (when the banner integration is loaded).
+    POST: action, post_id, security.
+
+=== Settings save contract ===
+The settings form posts to the importer screen with field `lsx_wetu_importer_save_options` (nonce action `lsx_wetu_importer_save`).
+Saving requires the capability `manage_options`. Fields are defined in LSX_WETU_Importer_Settings::$defaults.
+An empty api_key field keeps the existing saved key. A non-empty WETU_API_KEY constant overrides the saved key.
+
+=== Review / maintenance ===
+The plugin targets PHP 8.3-8.6 and WordPress 6.7+ (latest WordPress 7.2).

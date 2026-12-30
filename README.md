@@ -52,6 +52,16 @@ The automatic sync keeps a tour up to date only while it has one of the **Sync T
 
 This plugin follows WordPress coding standards and best practices.
 
+### Pre-commit hook
+
+The repository includes a pre-commit hook in `.githooks/pre-commit` that scans staged changes for secrets with [gitleaks](https://github.com/gitleaks/gitleaks). It fails closed (blocks the commit) if gitleaks is not installed. Install gitleaks 8.30.1 or later, then enable the hook once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+The gitleaks rules are in `.gitleaks.toml`, and `.github/workflows/gitleaks.yml` runs the same scans in CI.
+
 ### GitHub Copilot Integration
 
 This repository is configured with GitHub Copilot support including:
