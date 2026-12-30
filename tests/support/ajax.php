@@ -97,6 +97,9 @@ function wetu_test_describe_store() {
 		$posts[ "post $id" ] = $post;
 	}
 
+	// When the next placeholder title job may run. Like the jobs' own times, it depends on the clock.
+	unset( $store['options']['lsx_wetu_title_next_slot'] );
+
 	return array(
 		'posts'    => $posts,
 		'options'  => $store['options'],

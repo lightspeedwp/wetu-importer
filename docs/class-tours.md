@@ -48,7 +48,8 @@ Queries the database directly for all `tour` posts, in any status, that have a `
 #### `process_ajax_search()`
 
 AJAX handler that searches the cached list of Wetu tours (stored in the `lsx_ti_tours` transient) against one or more keyword phrases (AND/OR logic) or against a post-status filter (`publish`, `pending`, `draft`, `import`), and prints back pre-rendered `<tr>` HTML rows for matches.
-- **Side effects:** Verifies the AJAX nonce and the `import` capability via `check_ajax_referer()` and `require_import_permission()`; reads the `lsx_ti_tours` transient; calls `find_current_tours()`; echoes raw HTML. The base class ends the request.
+- **Side effects:** Verifies the AJAX nonce via `check_ajax_referer( 'lsx_wetu_ajax_action', 'security' )` and the `import` capability via `require_import_permission()` (the `nopriv` hooks were removed in 1.5.3); reads the `lsx_ti_tours` transient; calls `find_current_tours()`; echoes raw HTML. The base class ends the request.
+- **Search logic:** `logic=and` ("Match All Keywords") matches when every non-empty keyphrase matches at least one of name, reference number, identifier key or identifier; `logic=or` ("Match Any Keywords") matches when any keyphrase matches. Within a keyphrase, every space-separated word must be present (`multineedle_stripos()`). `$logic` defaults to `or` when omitted.
 
 #### `format_row( $row = false, $row_key = '' )`
 
@@ -84,7 +85,7 @@ The core mapping function that converts a decoded Wetu Itinerary API JSON payloa
 #### `process_itineraries( $data, $id, $importable_content )`
 
 Iterates over each "leg" of a tour's itinerary (`$data['legs']`), builds a per-day itinerary array (title, description, featured image, linked accommodation, linked destination, included/excluded, room/drinks basis) covering both "by-nights" and "by-destination" leg structures, and handles the special "Mobile" safari leg type by deriving day-specific destinations/accommodation from `stops`. Persists the compiled day list via `set_itinerary_day()`.
-- **Hooks:** Fires action `lsx_wetu_itinerary_complete` (with `$id`) after all legs are processed.
+- **Hooks:** Fires action `lsx_wetu_itinerary_complete` with `do_action( 'lsx_wetu_itinerary_complete', $id )` after all legs are processed.
 - **Side effects:**
   - Calls `get_current_itinerary_images( $id )` to preserve existing per-day featured images unless "replace_itinerary_images" is selected.
   - Days keep their saved description, included, excluded, basis, accommodation and destination when that box is unticked. A saved day matches by the day numbers in its title, else by its start day.
@@ -96,8 +97,8 @@ Iterates over each "leg" of a tour's itinerary (`$data['legs']`), builds a per-d
 
 #### `get_current_itinerary_images( $id = 0 )`
 
-Reads the tour's existing `itinerary` postmeta entries (before they're deleted/rebuilt) and extracts any per-day `featured_image` values, indexed by sequential day counter, so that re-importing a tour doesn't wipe out manually-set day images (unless "Replace Custom Images" was explicitly selected).
-- Returns: `array` — map of day-number → featured-image value. Read-only.
+Reads the tour's existing `itinerary` postmeta entries (before they're deleted/rebuilt) and extracts any per-day `featured_image` values, indexed by sequential day counter, so that re-importing a tour doesn't wipe out manually-set day images (unless "Replace Custom Images" was explicitly selected). Handles both one-day-per-meta-row rows and the whole day list stored in one row by `set_itinerary_day()`; every value is normalized by `normalize_featured_image_value()` to a real attachment URL plus its numeric ID.
+- Returns: `array<int, array{url: string, id: string}>` — map of day-number → normalized featured image. Read-only.
 
 #### `set_start_end_point( $data, $id )`
 
@@ -117,7 +118,7 @@ Converts the tour's route point data (semicolon-delimited lat/lng pairs) from th
 
 #### `set_itinerary_day( $day, $id )`
 
-Thin wrapper that persists a compiled itinerary day (or day list) to the `itinerary` postmeta key via `save_custom_field()` (added, non-unique, so multiple calls accumulate repeater rows).
+Thin wrapper that persists the compiled itinerary day list to the `itinerary` postmeta key via `save_custom_field( $day, 'itinerary', $id, false, true )` (the fifth argument is `true`, unique, so each call replaces the previous value with the accumulated day list rather than adding rows).
 
 #### `set_reference_number( $data, $id )`
 
