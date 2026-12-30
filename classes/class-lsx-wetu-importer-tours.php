@@ -688,9 +688,9 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 					if ( false !== $importable_content && in_array( 'replace_itinerary_images', $importable_content ) ) {
 						$current_day['featured_image']    = '';
 						$current_day['featured_image_id'] = '';
-					} else if ( isset( $current_featured_images[ $day_counter ] ) ) {
-						$current_day['featured_image']    = $current_featured_images[ $day_counter ]['url'];
-						$current_day['featured_image_id'] = $current_featured_images[ $day_counter ]['id'];
+					} else if ( isset( $current_featured_images[ count( $days ) + 1 ] ) ) {
+						$current_day['featured_image']    = $current_featured_images[ count( $days ) + 1 ]['url'];
+						$current_day['featured_image_id'] = $current_featured_images[ count( $days ) + 1 ]['id'];
 					}
 
 					// Accommodation.
@@ -796,9 +796,9 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				if ( false !== $importable_content && in_array( 'replace_itinerary_images', $importable_content ) ) {
 					$current_day['featured_image']    = '';
 					$current_day['featured_image_id'] = '';
-				} else if ( isset( $current_featured_images[ $day_counter ] ) ) {
-					$current_day['featured_image']    = $current_featured_images[ $day_counter ]['url'];
-					$current_day['featured_image_id'] = $current_featured_images[ $day_counter ]['id'];
+				} else if ( isset( $current_featured_images[ count( $days ) + 1 ] ) ) {
+					$current_day['featured_image']    = $current_featured_images[ count( $days ) + 1 ]['url'];
+					$current_day['featured_image_id'] = $current_featured_images[ count( $days ) + 1 ]['id'];
 				}
 
 				// Included.

@@ -168,7 +168,7 @@ Action callback for `lsx_wetu_sync_images`. Gets missing images; for tours, read
 
 ### `get_tour_destination_pins( $tour_id )` (protected)
 
-Reads the tour's `tour_to_destination` meta (the tour-side connection written by `LSX_WETU_Importer::set_destination()` and `set_country()`) and returns `[ destination_post_id, destination_wetu_id ]` pairs for destinations that have a `lsx_wetu_id`.
+Reads the tour's `destination_to_tour` meta (the tour-side connection written by `LSX_WETU_Importer::set_destination()` and `set_country()`) and returns `[ destination_post_id, destination_wetu_id ]` pairs for destinations that have a `lsx_wetu_id`.
 
 ### `retry_item( $item_id )`
 

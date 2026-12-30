@@ -569,6 +569,13 @@ if ( ! function_exists( 'delete_option' ) ) {
 }
 
 if ( ! function_exists( 'wp_cache_delete' ) ) {
+	/**
+	 * Records a cache delete in the fake store.
+	 *
+	 * @param string $key   Cache key.
+	 * @param string $group Cache group.
+	 * @return bool
+	 */
 	function wp_cache_delete( $key, $group = '' ) {
 		$GLOBALS['wetu_test_cache_deletes'][] = array(
 			'key'   => $key,

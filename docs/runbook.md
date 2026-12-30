@@ -18,9 +18,9 @@ This runbook covers upgrading, enabling, disabling, recovering and diagnosing th
    - **Enable Sync**: off by default.
    - **Sync Tags**: enter the WETU tags to sync (the old automatic sync used `Website`).
    - **Schedule / Sync Hour**: default daily at 01:00 in the site timezone.
-   - **Tours No Longer in WETU**: defaults to **Leave alone**. Choose **Move to draft** only if you want untagged published tours unpublished.
-5. Save. The upgrade notice is cleared and the new schedule is created.
-6. Run a safe test (see below), then enable sync.
+   - **Tours No Longer in WETU**: defaults to **Move to draft**. Choose **Leave alone** if you do not want untagged published tours unpublished.
+5. Save. The upgrade notice is cleared. The master schedule is not created while Enable Sync is off.
+6. Run a safe test (see below), then enable sync (the schedule is created when sync is enabled).
 
 ### Safe test before enabling automatic sync
 
@@ -95,7 +95,7 @@ Common failure causes:
 - "No WETU API key is set." — configure the API key or define `WETU_API_KEY` in `wp-config.php` (the constant takes precedence).
 - "Action Scheduler is not available..." — install/activate Action Scheduler; an admin error notice also appears when sync is enabled without it.
 - "The WETU tour list for the tag ... failed: ..." — check the tag and WETU availability; the whole sync changes nothing on failure.
-- Missing images on tours — verify the tour has `tour_to_destination` connections and that the destination has a WETU ID and images.
+- Missing images on tours — verify the tour has `destination_to_tour` connections and that the destination has a WETU ID and images.
 
 ## Rollback
 

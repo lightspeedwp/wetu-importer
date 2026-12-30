@@ -58,10 +58,12 @@ require_once __DIR__ . '/support/baselines.php';
 require_once dirname( __DIR__ ) . '/includes/helpers.php';
 require_once dirname( __DIR__ ) . '/classes/class-wetu-placeholder-titles.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
+require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-locks.php';
 
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 	class LSX_WETU_Importer {
 		use LSX_WETU_Importer_Images;
+		use LSX_WETU_Importer_Locks;
 
 		/** @var array|false */
 		public $options = false;
@@ -78,67 +80,6 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		/** @var int|false */
 		public $banner_image = false;
 
-		/**
-		 * Takes a short option-based lock.
-		 *
-		 * @param string $name    Option name.
-		 * @param int    $timeout Seconds after which a lock is treated as abandoned.
-		 * @return string|false The lock token when the lock was taken, or false.
-		 */
-		protected function acquire_import_lock( $name, $timeout = 30 ) {
-			$token = time() . '|' . uniqid( 'lsx_wetu_lock_', true );
-
-			global $wpdb;
-
-			if ( isset( $wpdb ) && is_object( $wpdb ) && method_exists( $wpdb, 'query' ) && isset( $wpdb->options ) ) {
-				$inserted = $wpdb->query(
-					$wpdb->prepare(
-						"INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, %s)",
-						$name,
-						$token,
-						'off'
-					)
-				);
-				if ( function_exists( 'wp_cache_delete' ) ) {
-					wp_cache_delete( $name, 'options' );
-					wp_cache_delete( 'notoptions', 'options' );
-				}
-				if ( false !== $inserted && 0 < (int) $inserted ) {
-					return $token;
-				}
-			} elseif ( add_option( $name, $token, '', false ) ) {
-				return $token;
-			}
-
-			$current   = (string) get_option( $name, '' );
-			$locked_at = (int) $current;
-			if ( 0 < $locked_at && ( time() - $locked_at ) < $timeout ) {
-				return false;
-			}
-
-			if ( (string) get_option( $name, '' ) !== $current ) {
-				return false;
-			}
-			update_option( $name, $token, false );
-			return (string) get_option( $name, '' ) === $token ? $token : false;
-		}
-
-		/**
-		 * Releases an option-based lock.
-		 *
-		 * @param string      $name  Option name.
-		 * @param string|false $token Lock token returned by acquire_import_lock().
-		 * @return void
-		 */
-		protected function release_import_lock( $name, $token = false ) {
-			if ( false === $token || '' === (string) $token ) {
-				return;
-			}
-
-			if ( (string) get_option( $name, '' ) === (string) $token ) {
-				delete_option( $name );
-			}
-		}
 	}
 }
 

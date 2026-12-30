@@ -392,8 +392,15 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * Saves the queue to the option.
 	 */
 	public function remove_from_queue( $id ) {
-		$lock = $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' );
+		$lock     = $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' );
+		$attempts = 0;
+		while ( false === $lock && $attempts < 2 ) {
+			usleep( 200000 );
+			$lock = $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' );
+			$attempts++;
+		}
 		if ( false === $lock ) {
+			error_log( '[lsx-wetu-importer] Queue removal skipped because the queue lock is busy.' );
 			return;
 		}
 
@@ -723,10 +730,10 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 					$temp_room['type']  = 'room';
 
 					if ( ! empty( $room['images'] ) && is_array( $room['images'] ) ) {
-						$temp_room['gallery']   = array();
+						$temp_room['gallery'] = array();
 
 						$image_limit = 2;
-						foreach( $room['images'] as $image ) {
+						foreach ( $room['images'] as $image ) {
 							if ( 0 >= $image_limit ) {
 								continue;
 							}

@@ -82,7 +82,7 @@ class WETU_Placeholder_Titles {
 	 *
 	 * @param int      $post_id Post ID.
 	 * @param int      $attempt Attempt number, from 1.
-	 * @param int|null $delay   Seconds from now. Defaults to DELAY times the attempt.
+	 * @param int|null $delay   Seconds from now. Defaults to at least DELAY * attempt; a shared reserved slot may postpone it further.
 	 * @return bool Whether a job was scheduled.
 	 */
 	public static function schedule( $post_id, $attempt = 1, $delay = null ) {

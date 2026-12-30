@@ -116,7 +116,10 @@ class LSX_WETU_Importer_Settings {
 							</th>
 							<td>
 								<?php $api_key_placeholder = ! empty( $options['api_key'] ) ? __( 'A key is saved', 'lsx-wetu-importer' ) : __( 'Enter your WETU API key', 'lsx-wetu-importer' ); ?>
-								<input data-toggle="tooltip" data-placement="top" title="The API key can be found on your My Account page of your WETU account." type="password" autocomplete="off" value="" placeholder="<?php echo esc_attr( $api_key_placeholder ); ?>" name="api_key" />
+								<input data-toggle="tooltip" data-placement="top" title="The API key can be found on your My Account page of your WETU account." type="password" autocomplete="new-password" value="" placeholder="<?php echo esc_attr( $api_key_placeholder ); ?>" name="api_key" />
+								<p>
+									<label><input type="checkbox" name="remove_api_key" value="1" /> <?php esc_html_e( 'Remove saved key', 'lsx-wetu-importer' ); ?></label>
+								</p>
 							</td>
 						</tr>
 					</tbody>
@@ -629,8 +632,9 @@ class LSX_WETU_Importer_Settings {
 			}
 		}
 
-		// A blank API key field keeps the saved key.
-		if ( '' === $data_to_save['api_key'] && isset( $existing['api_key'] ) ) {
+		// A blank API key field keeps the saved key unless removal is explicitly selected.
+		$remove_api_key = ! empty( $_POST['remove_api_key'] );
+		if ( '' === $data_to_save['api_key'] && isset( $existing['api_key'] ) && ! $remove_api_key ) {
 			$data_to_save['api_key'] = $existing['api_key'];
 		}
 

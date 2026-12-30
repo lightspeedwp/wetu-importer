@@ -5,7 +5,7 @@ Tags: lsx, tour operator, travel, tourism, itinerary
 Requires at least: 6.7
 Tested up to: 7.0
 Requires PHP: 8.3
-Stable tag: 1.5.3
+Stable tag: 1.5.5
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -51,7 +51,7 @@ The automatic sync is configured under **Tools → Import → Wetu Content Impor
 - **Enable Sync**: turns the automatic sync on. It is off by default.
 - **Schedule** and **Sync Hour**: daily or weekly by weekday, at the chosen hour in the site timezone (default daily at 01:00).
 - **Sync Tags**: comma-separated WETU tags. Itineraries with any of these tags are synced; the sync needs at least one tag.
-- **Tours No Longer in WETU**: **Leave alone** (the default) keeps published tours that are no longer returned by the tagged Wetu list; **Move to draft** drafts them.
+- **Tours No Longer in WETU**: **Move to draft** (the default) drafts published tours that are no longer returned by the tagged Wetu list; **Leave alone** keeps them published.
 
 The automatic sync requires Action Scheduler. A **WETU Sync** column on the Tours list shows OK, Failed, Queued, Not in WETU or Not tagged, and the Sync Status panel shows the next/last sync and failed items with **Retry** / **Retry All**. If Wetu returns no itineraries or an error, the sync changes nothing.
 
@@ -62,13 +62,13 @@ The automatic sync requires Action Scheduler. A **WETU Sync** column on the Tour
 
 == Upgrade Notice ==
 = 1.5.3 =
-Upgrading from 1.5.2 or earlier: automatic sync is off after the upgrade because **Enable Sync** and **Sync Tags** are new settings. An existing `lsx_wetu_master_sync` WP-Cron event is cleared on the first request and an admin notice is shown; the previous hardcoded tag was `Website`. Set your Sync Tags and review **Tours No Longer in WETU** (default **Leave alone**) before enabling sync. The minimum PHP version check now enforces PHP 8.3 or higher, matching the plugin header.
+Upgrading from 1.5.2 or earlier: automatic sync is off after the upgrade because **Enable Sync** and **Sync Tags** are new settings. An existing `lsx_wetu_master_sync` WP-Cron event is cleared on the first request and an admin notice is shown; the previous hardcoded tag was `Website`. Set your Sync Tags and review **Tours No Longer in WETU** (default **Move to draft**) before enabling sync. The minimum PHP version check now enforces PHP 8.3 or higher, matching the plugin header.
 
 == Changelog ==
 = 1.5.3 =
 * Added configurable automatic tour sync, WETU Sync column, Sync Status panel, background image job, WP-CLI `wp wetu sync` and `wp wetu fix-titles`.
 * Added `lsx_wetu_sync_plan` and `lsx_wetu_sync_missing_images` filters.
-* "Tours No Longer in WETU" defaults to **Leave alone**; upgrades that clear a legacy schedule show an admin notice.
+* "Tours No Longer in WETU" defaults to **Move to draft**; upgrades that clear a legacy schedule show an admin notice.
 * Added authorization checks to search/import AJAX actions and settings; removed `wp_ajax_nopriv_*` registrations; masked the saved API key.
 * Escaped AJAX list rows; corrected tour search AND/OR matching.
 * Requires PHP 8.3 or higher.

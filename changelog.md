@@ -1,6 +1,6 @@
 # Change log
 #
-## [[1.5.3]](https://github.com/lightspeeddevelopment/wetu-importer/releases/tag/1.5.3) - [WIP]
+## [[1.5.5]](https://github.com/lightspeeddevelopment/wetu-importer/releases/tag/1.5.5) - [WIP]
 
 ### Upgrade Notes
 - Automatic sync is off after upgrading from 1.4.x/1.5.2 because **Enable Sync** and **Sync Tags** are new settings. An existing `lsx_wetu_master_sync` WP-Cron event is cleared on the first request, an admin notice is shown, and the previous hardcoded tag was `Website`. Set the Sync Tags before enabling sync.
