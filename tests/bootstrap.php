@@ -39,10 +39,12 @@ if ( ! function_exists( 'attachment_url_to_postid' ) ) {
 
 require_once __DIR__ . '/support/fake-wordpress.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
+require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-team.php';
 
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 	class LSX_WETU_Importer {
 		use LSX_WETU_Importer_Images;
+		use LSX_WETU_Importer_Team;
 
 		/** @var array|false */
 		public $options = false;
@@ -83,6 +85,26 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		}
 
 		/**
+		 * Inserts a term while satisfying Tour Operator's term-thumbnail nonce check.
+		 *
+		 * @param string      $name     Term name.
+		 * @param string      $taxonomy Taxonomy.
+		 * @param array|false $args     Optional. Term args.
+		 * @return array|WP_Error
+		 */
+		public function insert_term_with_nonce( $name, $taxonomy, $args = array() ) {
+			$previous = isset( $_REQUEST['lsx_to_term_thumbnail_nonce'] ) ? $_REQUEST['lsx_to_term_thumbnail_nonce'] : null;
+			$_REQUEST['lsx_to_term_thumbnail_nonce'] = wp_create_nonce( 'lsx_to_save_term_thumbnail' );
+			$term = wp_insert_term( trim( $name ), $taxonomy, $args );
+			if ( null === $previous ) {
+				unset( $_REQUEST['lsx_to_term_thumbnail_nonce'] );
+			} else {
+				$_REQUEST['lsx_to_term_thumbnail_nonce'] = $previous;
+			}
+			return $term;
+		}
+
+		/**
 		 * Minimal set_term for tests.
 		 */
 		public function set_term( $id = false, $name = false, $taxonomy = false, $parent = false ) {
@@ -92,7 +114,7 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 				if ( false !== $parent ) {
 					$parent_arg = array( 'parent' => $parent );
 				}
-				$term = wp_insert_term( trim( $name ), $taxonomy, $parent_arg );
+				$term = $this->insert_term_with_nonce( $name, $taxonomy, $parent_arg );
 				if ( is_wp_error( $term ) ) {
 					return false;
 				}
@@ -101,6 +123,24 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 				wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
 			}
 			return $term['term_id'];
+		}
+
+		/**
+		 * Decides the post status to use when importing into an existing or new post.
+		 *
+		 * @param int $id The post ID, or 0 for a new post.
+		 * @return string
+		 */
+		public function get_import_post_status( $id = 0 ) {
+			$id = (int) $id;
+			if ( 0 >= $id ) {
+				return 'publish';
+			}
+			$current_status = get_post_status( $id );
+			if ( in_array( $current_status, array( 'draft', 'pending', 'private', 'future' ), true ) && '' !== (string) get_post_meta( $id, 'lsx_wetu_modified_date', true ) ) {
+				return $current_status;
+			}
+			return 'publish';
 		}
 
 		/**

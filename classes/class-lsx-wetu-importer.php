@@ -15,6 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Image import helpers shared with the accommodation importer.
 require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
+// Team member import helpers.
+require_once __DIR__ . '/trait-lsx-wetu-importer-team.php';
 
 /**
  * The Main plugin class.
@@ -22,6 +24,7 @@ require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
 class LSX_WETU_Importer {
 
 	use LSX_WETU_Importer_Images;
+	use LSX_WETU_Importer_Team;
 
 	/**
 	 * Holds class instance
@@ -67,6 +70,13 @@ class LSX_WETU_Importer {
 	 * @var      string
 	 */
 	public $import_scaling_url = false;
+
+	/**
+	 * The image scaling URL built from settings.
+	 *
+	 * @var string|false
+	 */
+	public $image_scaling_url = false;
 
 	/**
 	 * scale the images on import or not
@@ -894,7 +904,7 @@ class LSX_WETU_Importer {
 				if ( $id ) {
 					$term = term_exists( trim( $term_name ), $taxonomy );
 					if ( ! $term ) {
-						$term = wp_insert_term( trim( $term_name ), $taxonomy );
+						$term = $this->insert_term_with_nonce( $term_name, $taxonomy );
 
 						if ( is_wp_error( $term ) ) {
 							echo wp_kses_post( $term->get_error_message() );
@@ -910,6 +920,26 @@ class LSX_WETU_Importer {
 			}
 		}
 		return $result;
+	}
+
+	/**
+	 * Inserts a term while satisfying Tour Operator's term-thumbnail nonce check.
+	 *
+	 * @param string            $name     Term name.
+	 * @param string            $taxonomy Taxonomy.
+	 * @param array|false       $args     Optional. Term args.
+	 * @return array|WP_Error
+	 */
+	public function insert_term_with_nonce( $name, $taxonomy, $args = array() ) {
+		$previous = isset( $_REQUEST['lsx_to_term_thumbnail_nonce'] ) ? $_REQUEST['lsx_to_term_thumbnail_nonce'] : null;
+		$_REQUEST['lsx_to_term_thumbnail_nonce'] = wp_create_nonce( 'lsx_to_save_term_thumbnail' );
+		$term = wp_insert_term( trim( $name ), $taxonomy, $args );
+		if ( null === $previous ) {
+			unset( $_REQUEST['lsx_to_term_thumbnail_nonce'] );
+		} else {
+			$_REQUEST['lsx_to_term_thumbnail_nonce'] = $previous;
+		}
+		return $term;
 	}
 
 	/**
@@ -929,7 +959,7 @@ class LSX_WETU_Importer {
 					'parent' => $parent,
 				);
 			}
-			$term = wp_insert_term( trim( $name ), $taxonomy, $parent );
+			$term = $this->insert_term_with_nonce( $name, $taxonomy, $parent );
 
 			if ( is_wp_error( $term ) ) {
 				echo wp_kses_post( $term->get_error_message() );
@@ -1259,17 +1289,6 @@ class LSX_WETU_Importer {
 		}
 	}
 
-	/**
-	 * Set the team memberon each item.
-	 */
-	public function set_team_member( $id, $team_members ) {
-		delete_post_meta( $id, 'team_to_' . $this->tab_slug );
-
-		foreach ( $team_members as $team ) {
-			add_post_meta( $id, 'team_to_' . $this->tab_slug, $team );
-		}
-	}
-
 	public function shuffle_assoc( &$array ) {
 		$new  = array();
 		$keys = array_keys( $array );
@@ -1506,6 +1525,27 @@ class LSX_WETU_Importer {
 			return $country_id;
 		}
 		return false;
+	}
+
+	/**
+	 * Decides the post status to use when importing into an existing or new post.
+	 *
+	 * Editors' chosen statuses are kept for posts that were already imported. Anything
+	 * else (new posts, placeholders, trash) is published.
+	 *
+	 * @param int $id The post ID, or 0 for a new post.
+	 * @return string
+	 */
+	public function get_import_post_status( $id = 0 ) {
+		$id = (int) $id;
+		if ( 0 >= $id ) {
+			return 'publish';
+		}
+		$current_status = get_post_status( $id );
+		if ( in_array( $current_status, array( 'draft', 'pending', 'private', 'future' ), true ) && '' !== (string) get_post_meta( $id, 'lsx_wetu_modified_date', true ) ) {
+			return $current_status;
+		}
+		return 'publish';
 	}
 
 	/**

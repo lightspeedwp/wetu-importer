@@ -86,7 +86,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 		$temp_options = get_option( '_lsx-to_settings', false );
 
-		if ( false !== $temp_options && isset( $temp_options[ $this->plugin_slug ] ) && ! empty( $temp_options[ $this->plugin_slug ] ) ) {
+		if ( empty( $this->options ) && false !== $temp_options && isset( $temp_options[ $this->plugin_slug ] ) && ! empty( $temp_options[ $this->plugin_slug ] ) ) {
 			$this->options = $temp_options[ $this->plugin_slug ];
 		}
 
@@ -150,9 +150,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 						<div class="settings-all" style="width:30%;display:block;float:left;">
 							<h3><?php esc_html_e( 'What content to Sync from WETU', 'lsx-wetu-importer' ); ?></h3>
 							<ul>
-								<?php if ( isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'] ) { ?>
-									<li><input class="content" checked="checked" type="checkbox" name="content[]" value="title" /> <?php esc_html_e( 'Title', 'lsx-wetu-importer' ); ?></li>
-								<?php } ?>
+								<li><input class="content" <?php echo ( isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'] ) ? 'checked="checked" ' : ''; ?>type="checkbox" name="content[]" value="title" /> <?php esc_html_e( 'Title', 'lsx-wetu-importer' ); ?></li>
 								<?php if ( isset( $this->options['disable_accommodation_descriptions'] ) && 'on' !== $this->options['disable_accommodation_descriptions'] ) { ?>
 									<li><input class="content" checked="checked" type="checkbox" name="content[]" value="description" /> <?php esc_html_e( 'Description', 'lsx-wetu-importer' ); ?></li>
 								<?php } ?>
@@ -527,13 +525,14 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 		if ( false !== $id && '0' !== $id ) {
 			$post['ID'] = $id;
 
-			$custom_titles_enabled = isset( $this->options ) && isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'];
-			if ( ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) ) && isset( $data[0]['name'] ) ) {
+			$custom_titles_enabled        = isset( $this->options ) && isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'];
+			$current_title_is_placeholder = ( (string) get_the_title( $id ) === (string) $wetu_id );
+			if ( ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) || $current_title_is_placeholder ) && isset( $data[0]['name'] ) ) {
 				$post['post_title'] = $data[0]['name'];
 				$post['post_name']  = wp_unique_post_slug( sanitize_title( $data[0]['name'] ), $id, 'draft', 'accommodation', 0 );
 			}
 
-			$post['post_status'] = 'publish';
+			$post['post_status'] = $this->get_import_post_status( $id );
 
 			$id        = wp_update_post( $post );
 			$prev_date = get_post_meta( $id, 'lsx_wetu_modified_date', true );
@@ -562,7 +561,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 		}
 
 		// Set the team member if it is there.
-		if ( post_type_exists( 'team' ) && false !== $team_members && '' !== $team_members ) {
+		if ( post_type_exists( 'team' ) && false !== $team_members && '' !== $team_members && ! empty( $team_members ) ) {
 			$this->set_team_member( $id, $team_members );
 		}
 

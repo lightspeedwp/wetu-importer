@@ -135,9 +135,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 						<div class="settings-all" style="width:30%;display:block;float:left;">
 							<h3><?php esc_html_e( 'What content to Sync from WETU', 'lsx-wetu-importer' ); ?></h3>
 							<ul>
-								<?php if ( isset( $this->options ) && isset( $this->options['disable_tour_title'] ) && 'on' === $this->options['disable_tour_title'] ) { ?>
-									<li><input class="content" checked="checked" type="checkbox" name="content[]" value="title" /> <?php esc_html_e( 'Title', 'lsx-wetu-importer' ); ?></li>
-								<?php } ?>
+								<li><input class="content" <?php echo ( isset( $this->options['disable_tour_title'] ) && 'on' === $this->options['disable_tour_title'] ) ? 'checked="checked" ' : ''; ?>type="checkbox" name="content[]" value="title" /> <?php esc_html_e( 'Title', 'lsx-wetu-importer' ); ?></li>
 								<?php if ( isset( $this->options ) && isset( $this->options['disable_tour_descriptions'] ) && 'on' !== $this->options['disable_tour_descriptions'] ) { ?>
 									<li><input class="content" checked="checked" type="checkbox" name="content[]" value="description" /> <?php esc_html_e( 'Description', 'lsx-wetu-importer' ); ?></li>
 								<?php } ?>
@@ -583,8 +581,9 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 			if ( ! in_array( get_post_status( $id ), array( 'draft', 'pending', 'private', 'future' ), true ) ) {
 				$post['post_status'] = 'publish';
 			}
-			$custom_titles_enabled = isset( $this->options ) && isset( $this->options['disable_tour_title'] ) && 'on' === $this->options['disable_tour_title'];
-			if ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) ) {
+			$custom_titles_enabled        = isset( $this->options ) && isset( $this->options['disable_tour_title'] ) && 'on' === $this->options['disable_tour_title'];
+			$current_title_is_placeholder = ( (string) get_the_title( $id ) === (string) $wetu_id );
+			if ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) || $current_title_is_placeholder ) {
 				$post['post_title'] = $data['name'];
 			}
 			$id = wp_update_post( $post );
@@ -614,7 +613,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 		$this->set_reference_number( $data, $id );
 
 		// Set the team member if it is there.
-		if ( post_type_exists( 'team' ) && false !== $team_members && '' !== $team_members ) {
+		if ( post_type_exists( 'team' ) && false !== $team_members && '' !== $team_members && ! empty( $team_members ) ) {
 			$this->set_team_member( $id, $team_members );
 		}
 
@@ -1172,8 +1171,9 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	 * @return void
 	 */
 	public function set_travel_styles( $id, $data ) {
-		$tags = apply_filters( 'lsx_wetu_importer_tour_travel_styles', $data['tags'], $id, $this );
-		if ( isset( $data['tags'] ) && ! empty( $tags ) ) {
+		$raw_tags = isset( $data['tags'] ) ? $data['tags'] : array();
+		$tags     = apply_filters( 'lsx_wetu_importer_tour_travel_styles', $raw_tags, $id, $this );
+		if ( ! empty( $raw_tags ) && ! empty( $tags ) ) {
 			foreach ( $tags as $tag ) {
 				$this->set_term( $id, $tag, 'travel-style' );
 			}

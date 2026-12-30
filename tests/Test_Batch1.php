@@ -84,7 +84,7 @@ class Test_Batch1 extends PHPUnit\Framework\TestCase {
 
 		$importer->set_rating( array( array( 'features' => array( 'star_authority' => 'TGCSA', 'stars' => 4 ) ) ), $id );
 		$this->assertSame( 'tgcsa', get_post_meta( $id, 'rating_type', true ) );
-		$this->assertSame( 3, get_post_meta( $id, 'rating', true ) );
+		$this->assertSame( '3', get_post_meta( $id, 'rating', true ) );
 
 		$importer->set_rating( array( array( 'features' => array( 'star_authority' => 'HotelStars Union', 'stars' => 5 ) ) ), $id );
 		$this->assertSame( 'hotelstars_union', get_post_meta( $id, 'rating_type', true ) );

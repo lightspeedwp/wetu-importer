@@ -71,6 +71,17 @@ The plugin uses Action Scheduler background processing to manage large imports e
 * Fixed: accommodation rating authority is saved as the Tour Operator option value so it stays selected.
 * Fixed: itinerary featured images with a bare ID or `https://<id>` are normalized and the featured image ID is set.
 * Fixed: a newly created continent term is assigned to its destination.
+* Fixed: automated tour sync accepts integer or string WETU modified dates, so tours are not re-synced on every run.
+* Fixed: automated pin sync reads the modified date from list or single-item responses and accepts integer or string dates.
+* Fixed: automated syncs with no team selection no longer remove existing team assignments.
+* Fixed: when custom titles are enabled, posts whose title is still the WETU ID placeholder are renamed on re-import.
+* Fixed: settings screen values take precedence over legacy `_lsx-to_settings` values when settings have been saved.
+* Fixed: the Title checkbox is always shown on import screens; the custom title setting only controls its default tick state.
+* Fixed: scheduled syncs run at 01:00 in the site time zone.
+* Fixed: accommodation and destination re-imports keep draft, pending, private or scheduled status for posts that were fully imported before; draft placeholders without an import date are published.
+* Fixed: importer term creation sets a temporary thumbnail nonce so Tour Operator term hooks do not block imports.
+* Fixed: declared the image scaling URL property to avoid PHP 8.2+ dynamic property deprecation notices.
+* Fixed: guarded missing tour tag data to avoid an undefined array key warning during import.
 
 = 1.5.4 =
 * PHP 8.3 is now required. Please confirm your site runs PHP 8.3 or higher before updating.

@@ -461,6 +461,12 @@ if ( ! function_exists( 'wp_strip_all_tags' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_kses_post' ) ) {
+	function wp_kses_post( $text ) {
+		return $text;
+	}
+}
+
 if ( ! function_exists( 'sanitize_title' ) ) {
 	function sanitize_title( $title ) {
 		$title = strtolower( (string) $title );
@@ -626,8 +632,15 @@ if ( ! function_exists( 'term_exists' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_create_nonce' ) ) {
+	function wp_create_nonce( $action = -1 ) {
+		return 'nonce-' . $action;
+	}
+}
+
 if ( ! function_exists( 'wp_insert_term' ) ) {
 	function wp_insert_term( $term, $taxonomy, $args = array() ) {
+		$GLOBALS['wetu_test_store']['last_term_nonce'] = $_REQUEST['lsx_to_term_thumbnail_nonce'] ?? null;
 		$id = $GLOBALS['wetu_test_store']['next_term_id'] ?? 1;
 		$GLOBALS['wetu_test_store']['next_term_id'] = $id + 1;
 		$GLOBALS['wetu_test_store']['terms'][]     = array(
@@ -739,5 +752,17 @@ if ( ! function_exists( 'esc_html__' ) ) {
 if ( ! function_exists( 'apply_filters' ) ) {
 	function apply_filters( $hook_name, $value, ...$args ) {
 		return $value;
+	}
+}
+
+if ( ! function_exists( 'add_action' ) ) {
+	function add_action( $hook_name, $callback, $priority = 10, $accepted_args = 1 ) {
+		return true;
+	}
+}
+
+if ( ! function_exists( 'add_filter' ) ) {
+	function add_filter( $hook_name, $callback, $priority = 10, $accepted_args = 1 ) {
+		return true;
 	}
 }

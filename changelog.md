@@ -20,6 +20,17 @@
 - Accommodation rating authority is saved as the Tour Operator option value so it stays selected.
 - Itinerary featured images with a bare ID or `https://<id>` are normalized and the featured image ID is set.
 - A newly created continent term is assigned to its destination.
+- Automated tour sync accepts integer or string WETU modified dates, so tours are not re-synced on every run.
+- Automated pin sync reads the modified date from list or single-item responses and accepts integer or string dates.
+- Automated syncs with no team selection no longer remove existing team assignments.
+- When custom titles are enabled, posts whose title is still the WETU ID placeholder are renamed on re-import.
+- Settings screen values take precedence over legacy `_lsx-to_settings` values when settings have been saved.
+- The Title checkbox is always shown on import screens; the custom title setting only controls its default tick state.
+- Scheduled syncs run at 01:00 in the site time zone.
+- Accommodation and destination re-imports keep draft, pending, private or scheduled status for posts that were fully imported before; draft placeholders without an import date are published.
+- Importer term creation sets a temporary thumbnail nonce so Tour Operator term hooks do not block imports.
+- Declared the image scaling URL property to avoid PHP 8.2+ dynamic property deprecation notices.
+- Guarded missing tour tag data to avoid an undefined array key warning during import.
 
 ## [[1.5.4]](https://github.com/lightspeeddevelopment/wetu-importer/releases/tag/1.5.4) - 2026-12-29
 
