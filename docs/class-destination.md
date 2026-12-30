@@ -13,7 +13,7 @@
 | `$tab_slug` | public | `string` = `'destination'` | Slug identifying this importer tab. |
 | `$url` | public | `string\|false` = `false` | Base WETU API endpoint (`https://wetu.com/API/Pins/{api_key}`). |
 | `$url_qs` | public | `string\|false` = `false` | Query string (`all=include`) appended to WETU API requests. |
-| `$options` | public | `string\|false` = `false` (array once set) | Plugin-wide options from `_lsx-to_settings`, scoped to plugin slug. |
+| `$options` | public | `string\|false` = `false` (array once set) | Options from `lsx_wetu_importer_settings` via `lsx_wetu_get_options()`, with `_lsx-to_settings` used only when the new option is empty (via `lsx_wetu_merge_legacy_options()`). |
 | `$destination_options` | public | `string\|false` = `false` (array once set) | Previously-selected "content to sync" checkboxes, persisted in `lsx_wetu_importer_destination_settings`. |
 
 ### Methods
@@ -28,7 +28,7 @@
 
 - **Visibility:** public, non-static.
 - **Description:** Calls `parent::set_variables()`, then builds the destination WETU API URL/query string and loads cached options/settings.
-- **Side effects:** Reads options `_lsx-to_settings` and `lsx_wetu_importer_destination_settings` via `get_option()`.
+- **Side effects:** Reads `lsx_wetu_importer_settings` via `lsx_wetu_get_options()` (legacy `_lsx-to_settings` fallback only when empty), `_lsx-to_settings` (via `lsx_wetu_merge_legacy_options()`) and `lsx_wetu_importer_destination_settings` via `get_option()`.
 
 #### `display_page()`
 
@@ -57,7 +57,7 @@
 
 - **Visibility:** public, non-static.
 - **Params:** Same signature shape as the accommodation class (though `$safari_brands` is unused here, always passed `false` from the caller).
-- **Description:** Core destination import routine, only proceeding if the WETU record's `type` is `Destination` or `Area`. If `country` content is selected, calls `check_for_parent()` to determine and set `post_parent` (linking a destination to its country). Builds `post_content` from `general_description` (optionally stripped of tags if `strip_tags` is selected). Inserts or updates the `destination` CPT post (respecting `disable_destination_title` option similarly to accommodation). Then conditionally: finds/attaches media, sets team member, sets map/location data, imports videos, imports each "travel information" field (electricity, cuisine, banking, transport, dress, climate, health, safety, visa, additional_info) via `set_travel_info()`, sets featured/banner image and main gallery (all gated behind attachment discovery via `find_attachments()`), and sets the continent taxonomy via `set_continent()`.
+- **Description:** Core destination import routine, only proceeding if the WETU record's `type` is `Destination` or `Area`. If `country` content is selected, calls `check_for_parent()` to determine and set `post_parent` (linking a destination to its country). Builds `post_content` from `general_description` (optionally stripped of tags if `strip_tags` is selected). Inserts or updates the `destination` CPT post (respecting `disable_destination_title` option; on update it uses `lsx_wetu_get_synced_post_status()`, so private posts stay private). Then conditionally: finds/attaches media, sets team member, sets map/location data, imports videos, imports each "travel information" field (electricity, cuisine, banking, transport, dress, climate, health, safety, visa, additional_info) via `set_travel_info()`, sets featured/banner image and main gallery (all gated behind attachment discovery via `find_attachments()`), and sets the continent taxonomy via `set_continent()`.
 - **Side effects:**
   - **CPT:** `destination` post created/updated, with `post_parent` potentially set to a country destination post ID.
   - **Post meta:** `lsx_wetu_id` (on insert), `lsx_wetu_modified_date` (add/update).

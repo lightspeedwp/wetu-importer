@@ -6,10 +6,10 @@ pull_request_rules:
       - check-success=gitleaks
       - check-success=build (24.x)
       - check-success=build (26.x)
-      - check-success=php-lint (8.2)
       - check-success=php-lint (8.3)
       - check-success=php-lint (8.4)
       - check-success=php-lint (8.5)
+      - check-success=php-lint (8.6)
       - check-success=phpunit (8.4)
       - check-success=phpunit (8.5)
     actions:
@@ -22,10 +22,10 @@ pull_request_rules:
       - check-success=gitleaks
       - check-success=build (24.x)
       - check-success=build (26.x)
-      - check-success=php-lint (8.2)
       - check-success=php-lint (8.3)
       - check-success=php-lint (8.4)
       - check-success=php-lint (8.5)
+      - check-success=php-lint (8.6)
       - check-success=phpunit (8.4)
       - check-success=phpunit (8.5)
     actions:
@@ -38,10 +38,10 @@ pull_request_rules:
       - check-success=gitleaks
       - check-success=build (24.x)
       - check-success=build (26.x)
-      - check-success=php-lint (8.2)
       - check-success=php-lint (8.3)
       - check-success=php-lint (8.4)
       - check-success=php-lint (8.5)
+      - check-success=php-lint (8.6)
       - check-success=phpunit (8.4)
       - check-success=phpunit (8.5)
     actions:
