@@ -950,15 +950,23 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 	/**
 	 * Set the ratings
+	 *
+	 * Tour Operator saves the rating type as one of its option values. An authority without an option is
+	 * logged, and the type is left unspecified.
 	 */
 	public function set_rating( $data, $id ) {
-		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['star_authority'] ) ) {
-			$rating_type = $data[0]['features']['star_authority'];
-		} else {
-			$rating_type = 'Unspecified2';
+		$types     = array(
+			'tgcsa'            => 'tgcsa',
+			'hotelstars union' => 'hotelstars_union',
+		);
+		$authority = trim( (string) ( $data[0]['features']['star_authority'] ?? '' ) );
+		$type      = $types[ strtolower( $authority ) ] ?? '';
+
+		if ( '' === $type && ! in_array( strtolower( $authority ), array( '', 'unspecified' ), true ) ) {
+			error_log( sprintf( 'WETU Importer: accommodation %1$d has the star authority "%2$s", which Tour Operator has no rating type for.', $id, $authority ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Tells the site's developer about a missing option.
 		}
 
-		$this->save_custom_field( $rating_type, 'rating_type', $id );
+		$this->save_custom_field( $type, 'rating_type', $id );
 
 		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['stars'] ) ) {
 			$this->save_custom_field( $data[0]['features']['stars'], 'rating', $id, true );
@@ -969,31 +977,38 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * Set the spoken_languages
 	 */
 	public function set_spoken_languages( $data, $id ) {
-		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['spoken_languages'] ) && ! empty( $data[0]['features']['spoken_languages'] ) ) {
-			foreach ( $data[0]['features']['spoken_languages'] as $spoken_language ) {
-				$this->save_custom_field( sanitize_title( $spoken_language ), 'spoken_languages', $id, false, false );
-			}
-		}
+		$this->save_feature_list( $data, $id, 'spoken_languages' );
 	}
 
 	/**
 	 * Set the friendly
 	 */
 	public function set_friendly( $data, $id ) {
-		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['suggested_visitor_types'] ) && ! empty( $data[0]['features']['suggested_visitor_types'] ) ) {
-			foreach ( $data[0]['features']['suggested_visitor_types'] as $visitor_type ) {
-				$this->save_custom_field( sanitize_title( $visitor_type ), 'suggested_visitor_types', $id, false, false );
-			}
-		}
+		$this->save_feature_list( $data, $id, 'suggested_visitor_types' );
 	}
 
 	/**
 	 * Set the special interests
 	 */
 	public function set_special_interests( $data, $id ) {
-		if ( ! empty( $data[0]['features'] ) && isset( $data[0]['features']['special_interests'] ) && ! empty( $data[0]['features']['special_interests'] ) ) {
-			foreach ( $data[0]['features']['special_interests'] as $special_interest ) {
-				$this->save_custom_field( sanitize_title( $special_interest ), 'special_interests', $id, false, false );
+		$this->save_feature_list( $data, $id, 'special_interests' );
+	}
+
+	/**
+	 * Replaces the custom field with the same name as a WETU feature list with the list's items.
+	 *
+	 * A list WETU doesn't send, or sends empty, leaves the field as it is.
+	 *
+	 * @param array  $data    The WETU data.
+	 * @param int    $id      The accommodation's post ID.
+	 * @param string $feature The feature name in WETU, also the meta key.
+	 * @return void
+	 */
+	private function save_feature_list( $data, $id, $feature ) {
+		if ( ! empty( $data[0]['features'][ $feature ] ) ) {
+			delete_post_meta( $id, $feature );
+			foreach ( array_unique( array_map( 'sanitize_title', (array) $data[0]['features'][ $feature ] ) ) as $item ) {
+				$this->save_custom_field( $item, $feature, $id, false, false );
 			}
 		}
 	}

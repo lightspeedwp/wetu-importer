@@ -1311,8 +1311,9 @@ class LSX_WETU_Importer {
 
 				WHERE key1.meta_key = 'lsx_wetu_id'
 				AND key2.post_type = %s
-				AND key2.post_status IN ('publish','draft')
+				AND key2.post_status IN ('publish','draft','pending','private','future')
 
+				ORDER BY ( key2.post_status = 'publish' ) DESC, key1.post_id DESC
 				LIMIT 0,5000",
 				$post_type
 			)
@@ -1320,7 +1321,9 @@ class LSX_WETU_Importer {
 
 		if ( null !== $current_accommodation && ! empty( $current_accommodation ) ) {
 			foreach ( $current_accommodation as $accom ) {
-				$return[ $accom->meta_value ] = $accom->post_id;
+				if ( ! isset( $return[ $accom->meta_value ] ) ) {
+					$return[ $accom->meta_value ] = $accom->post_id;
+				}
 			}
 		}
 

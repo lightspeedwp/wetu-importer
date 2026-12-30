@@ -723,16 +723,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 			}
 
 			if ( '' !== $continent_label ) {
-				$term = term_exists( trim( $continent_label ), 'continent' );
-				if ( ! $term ) {
-					$term = wp_insert_term( trim( $continent_label ), 'continent' );
-
-					if ( is_wp_error( $term ) ) {
-						echo wp_kses_post( $term->get_error_message() );
-					}
-				} else {
-					wp_set_object_terms( $id, sanitize_title( $continent_label ), 'continent', true );
-				}
+				$this->set_term( $id, trim( $continent_label ), 'continent' );
 			}
 		}
 	}

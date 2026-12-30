@@ -61,6 +61,84 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 
 		/** @var int|false */
 		public $image_limit = false;
+
+		/**
+		 * Minimal save_custom_field for tests (mirrors real behaviour enough for unit tests).
+		 */
+		public function save_custom_field( $value = false, $meta_key = '', $id = 0, $decrease = false, $unique = true ) {
+			if ( false !== $value ) {
+				if ( false !== $decrease ) {
+					$value = intval( $value );
+					$value--;
+				}
+				$prev = get_post_meta( $id, $meta_key, true );
+				if ( false !== $id && '0' !== $id && false !== $prev ) {
+					if ( true === $unique ) {
+						update_post_meta( $id, $meta_key, $value, $prev );
+					} else {
+						add_post_meta( $id, $meta_key, $value, $unique );
+					}
+				}
+			}
+		}
+
+		/**
+		 * Minimal set_term for tests.
+		 */
+		public function set_term( $id = false, $name = false, $taxonomy = false, $parent = false ) {
+			$term = term_exists( $name, $taxonomy );
+			if ( ! $term ) {
+				$parent_arg = array();
+				if ( false !== $parent ) {
+					$parent_arg = array( 'parent' => $parent );
+				}
+				$term = wp_insert_term( trim( $name ), $taxonomy, $parent_arg );
+				if ( is_wp_error( $term ) ) {
+					return false;
+				}
+				wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
+			} else {
+				wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
+			}
+			return $term['term_id'];
+		}
+
+		/**
+		 * Copy of fixed find_current_accommodation() for tests.
+		 */
+		public function find_current_accommodation( $post_type = 'accommodation' ) {
+			global $wpdb;
+			$return = array();
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$current_accommodation = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT key1.post_id,key1.meta_value
+					FROM {$wpdb->postmeta} key1
+
+					INNER JOIN  {$wpdb->posts} key2
+					ON key1.post_id = key2.ID
+
+					WHERE key1.meta_key = 'lsx_wetu_id'
+					AND key2.post_type = %s
+					AND key2.post_status IN ('publish','draft','pending','private','future')
+
+					ORDER BY ( key2.post_status = 'publish' ) DESC, key1.post_id DESC
+					LIMIT 0,5000",
+					$post_type
+				)
+			);
+
+			if ( null !== $current_accommodation && ! empty( $current_accommodation ) ) {
+				foreach ( $current_accommodation as $accom ) {
+					if ( ! isset( $return[ $accom->meta_value ] ) ) {
+						$return[ $accom->meta_value ] = $accom->post_id;
+					}
+				}
+			}
+
+			return $return;
+		}
 	}
 }
 

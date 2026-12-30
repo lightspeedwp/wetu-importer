@@ -61,6 +61,16 @@ The plugin uses Action Scheduler background processing to manage large imports e
 * Fixed: room images are no longer removed when a Wetu room image fails to download.
 * Fixed: older images without stored size metadata are reused by Wetu handler mode (height for h, width for w, exact for others) instead of being downloaded again.
 * Fixed: when Wetu sends no images for a room, the room's existing gallery is kept and not treated as replaced.
+* Fixed: tour re-import keeps itinerary day images when itinerary meta is stored as a single wrapped array.
+* Fixed: tour re-import keeps unticked itinerary fields instead of clearing them.
+* Fixed: manually re-importing an existing tour keeps its draft, pending, private or scheduled status.
+* Fixed: accommodation re-import no longer duplicates spoken languages, visitor types or special interests.
+* Fixed: importing a tour with no content boxes ticked no longer causes a PHP error.
+* Fixed: tour import no longer creates a duplicate accommodation when the existing one is pending, private or scheduled.
+* Fixed: tour search finds imported tours beyond the first 500 and matches Wetu IDs case-insensitively.
+* Fixed: accommodation rating authority is saved as the Tour Operator option value so it stays selected.
+* Fixed: itinerary featured images with a bare ID or `https://<id>` are normalized and the featured image ID is set.
+* Fixed: a newly created continent term is assigned to its destination.
 
 = 1.5.4 =
 * PHP 8.3 is now required. Please confirm your site runs PHP 8.3 or higher before updating.

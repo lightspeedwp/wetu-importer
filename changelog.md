@@ -10,6 +10,16 @@
 - Room images are no longer removed when a Wetu room image fails to download.
 - Older images without stored size metadata are reused by Wetu handler mode (height for `h`, width for `w`, exact for others) instead of being downloaded again.
 - When Wetu sends no images for a room, the room's existing gallery is kept and not treated as replaced.
+- Tour re-import keeps itinerary day images when itinerary meta is stored as a single wrapped array.
+- Tour re-import keeps unticked itinerary fields instead of clearing them.
+- Manually re-importing an existing tour keeps its draft/pending/private/scheduled status.
+- Accommodation re-import no longer duplicates spoken languages, visitor types or special interests.
+- Importing a tour with no content boxes ticked no longer causes a PHP error.
+- Tour import no longer creates a duplicate accommodation when the existing one is pending, private or scheduled.
+- Tour search finds imported tours beyond the first 500 and matches Wetu IDs case-insensitively.
+- Accommodation rating authority is saved as the Tour Operator option value so it stays selected.
+- Itinerary featured images with a bare ID or `https://<id>` are normalized and the featured image ID is set.
+- A newly created continent term is assigned to its destination.
 
 ## [[1.5.4]](https://github.com/lightspeeddevelopment/wetu-importer/releases/tag/1.5.4) - 2026-12-29
 
