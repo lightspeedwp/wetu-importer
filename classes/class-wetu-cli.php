@@ -285,28 +285,28 @@ class WETU_CLI {
 
 		if ( 0 === $tour_id ) {
 			$imported = $automation->new_tour_sync_action( $wetu_id );
-			$tour     = WETU_Sync_Rules::find_site_tour( $automation->get_site_tours(), $wetu_id );
+			$tour_id  = $automation->find_site_tour_id( $wetu_id );
 
 			if ( ! $imported ) {
 				// A failure after the tour was created is recorded on the tour.
 				$failed = (array) get_option( WETU_Automation::FAILED_NEW_OPTION, array() );
 				$error  = isset( $failed[ $wetu_id ]['error'] ) ? $failed[ $wetu_id ]['error'] : '';
-				if ( null !== $tour ) {
-					$error = (string) get_post_meta( (int) $tour['id'], WETU_Automation::META_ERROR, true );
-					\WP_CLI::warning( sprintf( 'Tour %d was created from %s, but the import did not finish: %s', (int) $tour['id'], $wetu_id, '' !== $error ? $error : 'Unknown error.' ) );
+				if ( $tour_id > 0 ) {
+					$error = (string) get_post_meta( $tour_id, WETU_Automation::META_ERROR, true );
+					\WP_CLI::warning( sprintf( 'Tour %d was created from %s, but the import did not finish: %s', $tour_id, $wetu_id, '' !== $error ? $error : 'Unknown error.' ) );
 				} else {
 					\WP_CLI::warning( sprintf( 'Could not import %s: %s', $wetu_id, '' !== $error ? $error : 'Unknown error.' ) );
 				}
 				return false;
 			}
 
-			if ( null === $tour ) {
+			if ( 0 === $tour_id ) {
 				\WP_CLI::warning( sprintf( '%s was imported, but no tour with that WETU ID was found afterwards.', $wetu_id ) );
 				return false;
 			}
 
 			$this->queue_linked_items();
-			\WP_CLI::success( sprintf( 'Imported tour %d "%s" from WETU (%s).', (int) $tour['id'], $this->plain_title( (int) $tour['id'] ), get_post_status( (int) $tour['id'] ) ) );
+			\WP_CLI::success( sprintf( 'Imported tour %d "%s" from WETU (%s).', $tour_id, $this->plain_title( $tour_id ), get_post_status( $tour_id ) ) );
 			return true;
 		}
 

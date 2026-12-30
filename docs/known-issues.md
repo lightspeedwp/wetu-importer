@@ -1,27 +1,39 @@
 # Known Issues & Code Smells
 
-Discovered while documenting the plugin's classes/functions. These are observations for maintainers, not a fixed backlog — verify before relying on any of them, since behavior may have shifted since this guide was written.
+Observations for maintainers, current at 1.5.3. Verify before relying on any of them.
 
-## Bugs
+## Bugs / API oddities
 
 - **Importing a new destination together with a new country** saves an unused `_to_destination` field on the country, because the destination has no post yet when its country is set.
-- **`LSX_WETU_Importer_Accommodation::set_facilities()`** ([class-accommodation.md](class-accommodation.md)) doesn't guard the inner facility loop with `isset()`, and doesn't reset `$parent_id` per outer-loop iteration if a facility group is missing from the Wetu payload — a stale parent term ID from a previous group could leak into the next group's term assignment.
+- **`WETU_CLI::fix_titles`** and `WETU_Placeholder_Titles::find()` are intentionally manual/CLI tools; the SQL uses `TRIM()` on post titles, so on very large sites it is a full join without pagination (`classes/class-wetu-placeholder-titles.php:107-131`).
+- **`WETU_Sync_Status::render_panel()`** lists up to 200 failed posts (`WETU_Automation::get_failed_items()`) and does not keep a run history; only the latest main-sync result is stored in `lsx_wetu_sync_last_run`.
 
-## Security
+## Performance / concurrency notes
 
-- **`LSX_WETU_Importer::attach_external_image2()`** doesn't validate that `preg_match()` found a file extension before using `$matches` — a malformed Wetu URL could trigger a PHP warning/fatal rather than failing gracefully.
+- **`is_image_being_used_excluding()`** (`classes/trait-lsx-wetu-importer-images.php`) uses existence checks (`SELECT 1 ... LIMIT 1`) and a per-request cache, but still performs unbounded `LIKE`/`REGEXP` scans over postmeta, termmeta, posts and options/usermeta when replacing images. Batching or a maintained usage index would help large sites.
+- **First automatic sync fan-out:** `WETU_Automation::run_main_actions()` queues one Action Scheduler action per new/updated/needed place and one placeholder-title action per new accommodation/destination. Large first syncs can create long queues; see `docs/class-wetu-automation.md`.
+- **Room sync lock:** `LSX_WETU_Importer_Accommodation::lock_room_sync()` is an option-based lock with a 600 s stale timeout. The lock is released in a `finally` block, but `add_option()` is not a guaranteed atomic mutex under all database/cache conditions.
+- **Main sync input list:** `WETU_Automation::get_wetu_tours()` makes one sequential WETU list request per Sync Tag with `results=10000` and caches the result for 5 minutes. `get_site_tours()` still loads every site tour for the main plan and WP-CLI resolution.
 
-## Dead code / no-ops
+## PHP / WordPress version notes
 
-- **`LSX_WETU_Importer::queue_item()`** has a redundant duplicate-check: both branches of its `if/else` append the same value to `$this->import_queue`, so the `in_array()` check has no effect (deduplication only actually happens later in `save_queue()` via `array_unique()`).
-- **`LSX_WETU_Importer_Settings::display_page()`** has a `foreach ( $options as $key => $value ) { $value = trim( $value ); }` loop that never writes `$value` back into `$options` — the trim has no effect.
-- **`LSX_WETU_Importer_Post_Columns::register_sortable_columns()`** is not wired to any hook in `__construct()` (unlike `register_tour_columns()`/`output_tour_ref_column()`/`tour_search_by_wetu_ref()`), so it appears to be dead/unused code unless attached elsewhere. It also maps `wetu_ref` to sort key `price_per_month` instead of `lsx_wetu_ref` — if it is ever wired up, the Ref column would sort by monthly price rather than by Wetu reference.
-
-## PHP 8.2+ compatibility
-
-- **Dynamic properties**: `LSX_WETU_Importer::set_destination()` / `set_country()` read/write `$this->current_destinations` and `$this->destination_images` — neither is declared in the class's property block. This triggers `Deprecated: Creation of dynamic property` warnings on PHP 8.2+ unless the classes are updated to either declare the properties or implement `#[\AllowDynamicProperties]`.
+- The plugin requires **PHP 8.3 or higher** (plugin header, readme, runtime guard and changelog are aligned). It is intended to run cleanly on PHP 8.3, 8.4, 8.5 and 8.6.
+- WordPress `Tested up to` is left at its existing value until verification testing is completed.
+- The bundled `assets/js/datatables.js` is DataTables 1.11.4 (2021); update it if a maintained copy is adopted. The existing source map comment was removed from `assets/css/lsx-wetu-importer.css` because no `.map` file ships.
 
 ## Minor inconsistencies
 
-- Several helper functions in `includes/helpers.php` (`lsx_wetu_get_post_count()`, `lsx_wetu_get_queue_count()`, `lsx_wetu_get_tour_count()`) have `@return void` in their docblocks despite actually returning a count value — the docblocks should be corrected to `@return int|string`.
-- Several `$_GET`/`$_POST` reads in `update_options()` and `set_variables()` lack nonce verification but are marked with `// phpcs:ignore` comments, since they are read-only/non-state-changing usages. Worth re-confirming this is still true if those methods are modified.
+- `LSX_WETU_Importer::attach_image()` keeps its original 4-argument signature. Room-image reuse is done with `get_existing_wetu_attachment()` in `LSX_WETU_Importer_Accommodation::set_room_data()`.
+- `LSX_WETU_Importer::is_image_being_used()` keeps its original 2-argument signature; the 3-argument variant with `$ignore_meta_key` is `is_image_being_used_excluding()`.
+- `WETU_Sync_Rules::parse_wetu_id()` uses PHP's `parse_url()`, so the rules class can be unit-tested without WordPress (its file still has the standard `ABSPATH` guard).
+
+## Previously reported items fixed in 1.5.3
+
+- AJAX list rows now escape values (`format_row()` in accommodation, destination and tours).
+- AJAX search/import endpoints are authenticated (`require_import_permission()`, which needs the `import` capability) and the `wp_ajax_nopriv_*` hooks were removed.
+- `LSX_WETU_Importer_Settings::save_options()` now answers 403 without `manage_options`, unslashes input, keeps a saved API key when the field is blank, and masks the API key in the form.
+- `set_term()` returns `0` instead of indexing a `WP_Error`; `multineedle_stripos()` uses an array accumulator; dynamic destination properties are declared on the base class.
+- `Tours::import_row()` uses `lsx_wetu_get_synced_post_status()`, so private tours stay private; `set_map_data()` no longer reads past the points array; `set_facilities()` guards missing groups.
+- `save_merged_field()` starts connection lists with the new connection instead of an empty element; `set_continent()` assigns a newly created term.
+- `queue_item()`/`lsx_wetu_get_queue_count()` handle the flat queue list; the Ref column sort uses `lsx_wetu_ref`; dead settings were removed from the Settings screen.
+- Deactivation cancels the plugin's Action Scheduler hooks and queue; `uninstall.php` removes plugin options/transients.

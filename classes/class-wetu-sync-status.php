@@ -198,12 +198,14 @@ class WETU_Sync_Status {
 					<td>
 						<?php
 						if ( ! empty( $last_run['time'] ) ) {
-							$is_failed = isset( $last_run['status'] ) && WETU_Sync_Rules::STATUS_FAILED === $last_run['status'];
+							$status    = isset( $last_run['status'] ) ? (string) $last_run['status'] : '';
+							$is_failed = WETU_Sync_Rules::STATUS_FAILED === $status;
+							$is_off    = 'off' === $status;
 							printf(
 								'%1$s: <strong style="color:%2$s">%3$s</strong><br>%4$s',
 								esc_html( wp_date( $format, (int) $last_run['time'] ) ),
-								esc_attr( $is_failed ? '#d63638' : '#00a32a' ),
-								esc_html( $is_failed ? __( 'Failed', 'lsx-wetu-importer' ) : __( 'OK', 'lsx-wetu-importer' ) ),
+								esc_attr( $is_failed ? '#d63638' : ( $is_off ? '#646970' : '#00a32a' ) ),
+								esc_html( $is_failed ? __( 'Failed', 'lsx-wetu-importer' ) : ( $is_off ? __( 'Off', 'lsx-wetu-importer' ) : __( 'OK', 'lsx-wetu-importer' ) ) ),
 								esc_html( isset( $last_run['message'] ) ? $last_run['message'] : '' )
 							);
 						} else {
@@ -218,7 +220,9 @@ class WETU_Sync_Status {
 						<?php if ( empty( $failed ) && empty( $failed_new ) ) : ?>
 							<?php esc_html_e( 'None.', 'lsx-wetu-importer' ); ?>
 						<?php else : ?>
-							<p><a class="button" href="<?php echo esc_url( $this->retry_url( 'all' ) ); ?>"><?php esc_html_e( 'Retry All', 'lsx-wetu-importer' ); ?></a></p>
+							<?php if ( current_user_can( 'manage_options' ) ) : ?>
+								<p><a class="button" href="<?php echo esc_url( $this->retry_url( 'all' ) ); ?>"><?php esc_html_e( 'Retry All', 'lsx-wetu-importer' ); ?></a></p>
+							<?php endif; ?>
 							<table class="widefat striped">
 								<thead>
 									<tr>
@@ -234,7 +238,11 @@ class WETU_Sync_Status {
 											<td><a href="<?php echo esc_url( (string) get_edit_post_link( $post_id ) ); ?>"><?php echo esc_html( get_the_title( $post_id ) ); ?></a></td>
 											<td><?php echo esc_html( (string) get_post_type( $post_id ) ); ?></td>
 											<td><?php echo esc_html( (string) get_post_meta( $post_id, WETU_Automation::META_ERROR, true ) ); ?></td>
-											<td><a href="<?php echo esc_url( $this->retry_url( (string) $post_id ) ); ?>"><?php esc_html_e( 'Retry', 'lsx-wetu-importer' ); ?></a></td>
+											<td>
+												<?php if ( current_user_can( 'manage_options' ) ) : ?>
+													<a href="<?php echo esc_url( $this->retry_url( (string) $post_id ) ); ?>"><?php esc_html_e( 'Retry', 'lsx-wetu-importer' ); ?></a>
+												<?php endif; ?>
+											</td>
 										</tr>
 									<?php endforeach; ?>
 									<?php foreach ( $failed_new as $wetu_id => $failure ) : ?>
@@ -247,7 +255,11 @@ class WETU_Sync_Status {
 											</td>
 											<td><?php esc_html_e( 'tour', 'lsx-wetu-importer' ); ?></td>
 											<td><?php echo esc_html( isset( $failure['error'] ) ? (string) $failure['error'] : '' ); ?></td>
-											<td><a href="<?php echo esc_url( $this->retry_url( 'wetu:' . $wetu_id ) ); ?>"><?php esc_html_e( 'Retry', 'lsx-wetu-importer' ); ?></a></td>
+											<td>
+												<?php if ( current_user_can( 'manage_options' ) ) : ?>
+													<a href="<?php echo esc_url( $this->retry_url( 'wetu:' . $wetu_id ) ); ?>"><?php esc_html_e( 'Retry', 'lsx-wetu-importer' ); ?></a>
+												<?php endif; ?>
+											</td>
 										</tr>
 									<?php endforeach; ?>
 								</tbody>
