@@ -874,7 +874,8 @@ class WETU_Automation {
 
 		// Accept both a list of pins and a single pin object.
 		if ( ! isset( $data[0] ) ) {
-			if ( isset( $data['error'] ) || empty( $data['name'] ) || empty( $data['content'] ) ) {
+			$content_empty_array = array_key_exists( 'content', $data ) && is_array( $data['content'] ) && empty( $data['content'] );
+			if ( isset( $data['error'] ) || ( empty( $data['name'] ) && empty( $data['content'] ) ) || $content_empty_array ) {
 				/* translators: %d: the HTTP status code. */
 				return new \WP_Error( 'lsx_wetu_get_failed', sprintf( __( 'The content could not be read from WETU (HTTP %d).', 'lsx-wetu-importer' ), $code ) );
 			}

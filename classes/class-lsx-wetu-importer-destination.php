@@ -523,14 +523,30 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 	 * Saves the queue to the option.
 	 */
 	public function remove_from_queue( $id ) {
-		$queued_imports = get_option( 'lsx_wetu_importer_que', array() );
-		if ( is_array( $queued_imports ) && ! empty( $queued_imports ) ) {
-			$key = array_search( $id, $queued_imports );
-			if ( false !== $key ) {
-				unset( $queued_imports[ $key ] );
-				update_option( 'lsx_wetu_importer_que', $queued_imports, false );
-				$this->queued_imports = $queued_imports;
+		$lock     = $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' );
+		$attempts = 0;
+		while ( false === $lock && $attempts < 2 ) {
+			usleep( 200000 );
+			$lock = $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' );
+			$attempts++;
+		}
+		if ( false === $lock ) {
+			error_log( '[lsx-wetu-importer] Queue removal skipped because the queue lock is busy.' );
+			return;
+		}
+
+		try {
+			$queued_imports = get_option( 'lsx_wetu_importer_que', array() );
+			if ( is_array( $queued_imports ) && ! empty( $queued_imports ) ) {
+				$key = array_search( $id, $queued_imports );
+				if ( false !== $key ) {
+					unset( $queued_imports[ $key ] );
+					update_option( 'lsx_wetu_importer_que', $queued_imports, false );
+					$this->queued_imports = $queued_imports;
+				}
 			}
+		} finally {
+			$this->release_import_lock( 'lsx_wetu_import_queue_lock', $lock );
 		}
 	}
 

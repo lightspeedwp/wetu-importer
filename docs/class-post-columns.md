@@ -17,7 +17,7 @@
 
 #### `__construct()`
 
-Registers hooks: `manage_tour_posts_columns` filter → `register_tour_columns()`; `manage_tour_posts_custom_column` action → `output_tour_ref_column()` (priority 10, 2 args); `pre_get_posts` action → `tour_search_by_wetu_ref()`.
+Registers hooks: `manage_tour_posts_columns` filter → `register_tour_columns()`; `manage_tour_posts_custom_column` action → `output_tour_ref_column()` (priority 10, 2 args); `manage_edit-tour_sortable_columns` filter → `register_sortable_columns()`; `pre_get_posts` action → `tour_search_by_wetu_ref()`.
 
 #### `get_instance()`
 
@@ -34,17 +34,16 @@ Filter callback for `manage_tour_posts_columns`. Rebuilds the columns array so `
 
 #### `output_tour_ref_column( $column, $post_id )`
 
-Action callback for `manage_tour_posts_custom_column`. When `$column === 'wetu_ref'`, echoes the post's `lsx_wetu_ref` meta value (escaped).
+Action callback for `manage_tour_posts_custom_column`. When `$column === 'wetu_ref'`, echoes the post's `lsx_wetu_ref` meta value with `esc_html()`.
 
 #### `register_sortable_columns( $columns = array() )`
 
-Adds `wetu_ref` to a sortable-columns array, but maps it to sort key `price_per_month` instead of `lsx_wetu_ref` — if this method is ever wired up to the `manage_edit-tour_sortable_columns` filter, sorting by the Ref column would order by monthly price rather than the Wetu reference.
-- **Note:** not wired up to any hook in `__construct()`, so it currently appears unused/dead code — see [Known Issues](known-issues.md), which also tracks the incorrect `price_per_month` sort key mapping.
+Filter callback for `manage_edit-tour_sortable_columns`; maps `wetu_ref` to sort key `lsx_wetu_ref`. `tour_search_by_wetu_ref()` applies the Ref sorting through a one-shot join/orderby filter pair.
 
 #### `tour_search_by_wetu_ref( $query )`
 
-Action callback for `pre_get_posts`. Only runs in admin, on the main query, for `post_type=tour` with a non-empty search term (`s`). Runs a direct `$wpdb` query against `postmeta` for `lsx_wetu_ref LIKE %search%` and, if matches are found, stores the matching post IDs in `$wetu_ref_post_ids` and hooks `posts_search` (→ `tour_wetu_ref_posts_search()`).
-- **Side effects:** Direct/uncached DB read (phpcs-ignored for direct-query/no-caching rules, since it's a narrow one-off search); conditionally registers the `posts_search` filter.
+Action callback for `pre_get_posts`. Only runs in admin, on the main query, for `post_type=tour`. When the query orders by `lsx_wetu_ref`, it adds a one-shot `LEFT JOIN` on `lsx_wetu_ref` post meta and orders by the joined meta value (ascending or descending), so sorting works without a search term and tours without a reference are retained. When a search term (`s`) is present, it also runs a direct `$wpdb` query against `postmeta` for `lsx_wetu_ref LIKE %search%` and, if matches are found, stores the matching post IDs in `$wetu_ref_post_ids` and hooks `posts_search` (→ `tour_wetu_ref_posts_search()`).
+- **Side effects:** Adds one-shot SQL filter hooks for Ref sorting; direct/uncached DB read for Ref search (phpcs-ignored for direct-query/no-caching rules, since it's a narrow one-off search); conditionally registers the `posts_search` filter.
 
 #### `tour_wetu_ref_posts_search( $search, $_query )`
 
