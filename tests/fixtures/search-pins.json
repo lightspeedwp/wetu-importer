@@ -54,7 +54,7 @@
             "<th class=\"check-column\" scope=\"row\">",
             "<label class=\"screen-reader-text\" for=\"cb-select-101\"> Site draft",
             "<input data-identifier=\"101\" id=\"cb-select-101\" name=\"post[]\" type=\"checkbox\" value=\"101\">",
-            "<td class=\"column-order\"> 1",
+            "<td class=\"column-order\"> 4",
             "<td class=\"post-title page-title column-title\"> -",
             "<strong> Site draft",
             "<a href=\"https://example.test/wp-admin/post.php?post=101&action=edit\" target=\"_blank\"> draft",
