@@ -48,7 +48,7 @@ Queries the database directly for all published `tour` posts that have a `lsx_we
 #### `process_ajax_search()`
 
 AJAX handler that searches the cached list of Wetu tours (stored in the `lsx_ti_tours` transient) against one or more keyword phrases (AND/OR logic) or against a post-status filter (`publish`, `pending`, `draft`, `import`), and prints back pre-rendered `<tr>` HTML rows for matches.
-- **Side effects:** Verifies the AJAX nonce via `check_ajax_referer( 'lsx_wetu_ajax_action', 'security' )` and the `import` capability via `require_import_permission()` (the `nopriv` hooks were removed in 1.5.3); reads the `lsx_ti_tours` transient; calls `find_current_tours()`; echoes HTML and terminates with `die()`.
+- **Side effects:** Verifies the AJAX nonce via `check_ajax_referer( 'lsx_wetu_ajax_action', 'security' )` and the `import` capability via `require_import_permission()` (the `nopriv` hooks were removed in 1.5.3); reads the `lsx_ti_tours` transient; calls `find_current_tours()`; echoes raw HTML. The base class ends the request.
 - **Search logic:** `logic=and` ("Match All Keywords") matches when every non-empty keyphrase matches at least one of name, reference number, identifier key or identifier; `logic=or` ("Match Any Keywords") matches when any keyphrase matches. Within a keyphrase, every space-separated word must be present (`multineedle_stripos()`). `$logic` defaults to `or` when omitted.
 
 #### `format_row( $row = false, $row_key = '' )`

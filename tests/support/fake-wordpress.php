@@ -40,7 +40,6 @@ function wetu_test_reset_store() {
 		'options'       => array(),
 		'next_id'       => 100,
 		'next_mid'      => 1,
-		'next_term_id'  => 1,
 	);
 	$GLOBALS['wpdb']                = new WETU_Test_WPDB();
 	$GLOBALS['wetu_test_actions']   = array();
@@ -48,7 +47,7 @@ function wetu_test_reset_store() {
 	$GLOBALS['wetu_test_post_cache'] = array();
 	$GLOBALS['wetu_test_post_types'] = array();
 	$GLOBALS['wetu_test_capabilities'] = array( 'import', 'manage_options' );
-	unset( $GLOBALS['wetu_test_http'], $GLOBALS['wetu_test_update_fails'] );
+	unset( $GLOBALS['wetu_test_filters'], $GLOBALS['wetu_test_http'], $GLOBALS['wetu_test_update_fails'] );
 }
 
 /**
@@ -232,6 +231,16 @@ class WETU_Test_WPDB {
 				}
 			}
 			return null === $found ? null : (string) $found;
+		}
+
+		// get_post_id_by_key_value(): the first post with this lsx_wetu_id.
+		if ( 0 === strpos( $query, 'SELECT post_id FROM' ) ) {
+			foreach ( $store['postmeta'] as $row ) {
+				if ( 'lsx_wetu_id' === $row['meta_key'] && (string) $args[0] === $row['meta_value'] ) {
+					return (string) $row['post_id'];
+				}
+			}
+			return null;
 		}
 
 		// is_image_being_used(): post meta.
@@ -462,8 +471,8 @@ class WETU_Test_WPDB {
 			if ( '' === $post_type && preg_match( "/post_type\\s*=\\s*'([^']+)'/", $query, $m ) ) {
 				$post_type = $m[1];
 			}
-			$has_status_filter = false !== strpos( $query, 'post_status' ) && false !== strpos( $query, 'IN' );
-			$rows              = array();
+			$statuses = preg_match( "/post_status IN \(\s*'([^)]+)'\s*\)/", $query, $list ) ? preg_split( "/'\s*,\s*'/", $list[1] ) : null;
+			$rows     = array();
 			foreach ( $store['postmeta'] as $row ) {
 				if ( 'lsx_wetu_id' !== $row['meta_key'] ) {
 					continue;
@@ -473,11 +482,11 @@ class WETU_Test_WPDB {
 					continue;
 				}
 				$status = $post['post_status'] ?? 'publish';
-				if ( $has_status_filter && false === strpos( $query, "'" . $status . "'" ) ) {
+				if ( null !== $statuses && ! in_array( $status, $statuses, true ) ) {
 					continue;
 				}
 				$rows[] = (object) array(
-					'post_id'    => $post['ID'],
+					'post_id'    => (string) $post['ID'],
 					'meta_value' => $row['meta_value'],
 					'post_title' => $post['post_title'] ?? '',
 				);
@@ -656,6 +665,9 @@ if ( ! function_exists( 'wp_delete_attachment' ) ) {
 
 if ( ! function_exists( 'get_post_meta' ) ) {
 	function get_post_meta( $post_id, $key = '', $single = false ) {
+		if ( ! (int) $post_id ) {
+			return false;
+		}
 		$values = array();
 		foreach ( $GLOBALS['wetu_test_store']['postmeta'] as $row ) {
 			if ( (int) $post_id === $row['post_id'] && $key === $row['meta_key'] ) {
@@ -757,7 +769,7 @@ if ( ! function_exists( 'wp_slash' ) ) {
 if ( ! function_exists( 'get_post' ) ) {
 	function get_post( $post_id ) {
 		$post = $GLOBALS['wetu_test_store']['posts'][ (int) $post_id ] ?? null;
-		return $post ? (object) $post : null;
+		return $post ? new WP_Post( $post ) : null;
 	}
 }
 
@@ -894,7 +906,7 @@ if ( ! function_exists( 'esc_attr_e' ) ) {
 
 if ( ! function_exists( 'esc_attr__' ) ) {
 	function esc_attr__( $text, $domain = 'default' ) {
-		return $text;
+		return esc_attr( $text );
 	}
 }
 
@@ -923,14 +935,15 @@ if ( ! function_exists( 'add_filter' ) ) {
 }
 
 if ( ! function_exists( 'apply_filters' ) ) {
-	function apply_filters( $hook_name, $value, ...$args ) {
-		return $value;
+	function apply_filters( $hook, $value, ...$args ) {
+		$filter = $GLOBALS['wetu_test_filters'][ $hook ] ?? null;
+		return $filter ? $filter( $value, ...$args ) : $value;
 	}
 }
 
 if ( ! function_exists( 'wp_parse_args' ) ) {
 	function wp_parse_args( $args, $defaults = array() ) {
-		return array_merge( $defaults, $args );
+		return array_merge( $defaults, is_array( $args ) ? $args : array() );
 	}
 }
 
@@ -1010,10 +1023,10 @@ if ( ! function_exists( 'check_ajax_referer' ) ) {
 }
 
 if ( ! function_exists( 'term_exists' ) ) {
-	function term_exists( $term = null, $taxonomy = '', $parent = null ) {
-		foreach ( $GLOBALS['wetu_test_store']['terms'] ?? array() as $stored ) {
-			if ( $stored['taxonomy'] === $taxonomy && ( $stored['name'] === $term || $stored['slug'] === $term ) ) {
-				return array( 'term_id' => $stored['term_id'], 'term_taxonomy_id' => $stored['term_id'] );
+	function term_exists( $term, $taxonomy = '' ) {
+		foreach ( $GLOBALS['wetu_test_store']['terms'] as $id => $row ) {
+			if ( $taxonomy === $row['taxonomy'] && ( $term === $id || sanitize_title( $term ) === $row['slug'] ) ) {
+				return array( 'term_id' => (string) $id );
 			}
 		}
 		return null;
@@ -1027,35 +1040,39 @@ if ( ! function_exists( 'wp_create_nonce' ) ) {
 }
 
 if ( ! function_exists( 'wp_insert_term' ) ) {
-	function wp_insert_term( $term, $taxonomy, $args = array() ) {
+	function wp_insert_term( $name, $taxonomy, $args = array() ) {
 		$GLOBALS['wetu_test_store']['last_term_nonce'] = $_REQUEST['lsx_to_term_thumbnail_nonce'] ?? null;
-		$id = $GLOBALS['wetu_test_store']['next_term_id'] ?? 1;
-		$GLOBALS['wetu_test_store']['next_term_id'] = $id + 1;
-		$GLOBALS['wetu_test_store']['terms'][]     = array(
-			'term_id'  => $id,
-			'name'     => $term,
-			'slug'     => sanitize_title( $term ),
+
+		$id = $GLOBALS['wetu_test_store']['next_id']++;
+		$GLOBALS['wetu_test_store']['terms'][ $id ] = array(
+			'name'     => $name,
+			'slug'     => sanitize_title( $name ),
 			'taxonomy' => $taxonomy,
+			'parent'   => (int) ( $args['parent'] ?? 0 ),
 		);
-		return array( 'term_id' => $id, 'term_taxonomy_id' => $id );
+		return array( 'term_id' => $id );
 	}
 }
 
 if ( ! function_exists( 'wp_set_object_terms' ) ) {
-	function wp_set_object_terms( $object_id, $terms, $taxonomy, $append = false ) {
-		$key = $object_id . ':' . $taxonomy;
+	function wp_set_object_terms( $post_id, $terms, $taxonomy, $append = false ) {
 		if ( ! $append ) {
-			$GLOBALS['wetu_test_store']['object_terms'][ $key ] = array();
+			$GLOBALS['wetu_test_store']['object_terms'][ $post_id ][ $taxonomy ] = array();
 		}
-		$GLOBALS['wetu_test_store']['object_terms'][ $key ][] = $terms;
-		return array();
+		foreach ( (array) $terms as $term ) {
+			$found   = term_exists( $term, $taxonomy );
+			$current = $GLOBALS['wetu_test_store']['object_terms'][ $post_id ][ $taxonomy ] ?? array();
+			if ( ! in_array( (int) $found['term_id'], $current, true ) ) {
+				$current[] = (int) $found['term_id'];
+			}
+			$GLOBALS['wetu_test_store']['object_terms'][ $post_id ][ $taxonomy ] = $current;
+		}
 	}
 }
 
 if ( ! function_exists( 'wp_get_object_terms' ) ) {
 	function wp_get_object_terms( $object_id, $taxonomy ) {
-		$key = $object_id . ':' . $taxonomy;
-		return $GLOBALS['wetu_test_store']['object_terms'][ $key ] ?? array();
+		return $GLOBALS['wetu_test_store']['object_terms'][ $object_id ][ $taxonomy ] ?? array();
 	}
 }
 
@@ -1072,14 +1089,14 @@ if ( ! function_exists( 'absint' ) ) {
 }
 
 if ( ! function_exists( 'esc_url' ) ) {
-	function esc_url( $url, $protocols = null, $_context = 'display' ) {
-		return (string) $url;
+	function esc_url( $url ) {
+		return esc_attr( $url );
 	}
 }
 
 if ( ! function_exists( 'wp_unslash' ) ) {
 	function wp_unslash( $value ) {
-		return is_array( $value ) ? array_map( 'wp_unslash', $value ) : stripslashes( (string) $value );
+		return is_array( $value ) ? array_map( 'wp_unslash', $value ) : ( is_string( $value ) ? stripslashes( $value ) : $value );
 	}
 }
 
@@ -1216,5 +1233,62 @@ if ( ! function_exists( 'as_unschedule_all_actions' ) ) {
 				}
 			)
 		);
+	}
+}
+
+/*
+ * Queries, terms and the rest of what a full import calls. Terms and their
+ * posts are kept in the store, under 'terms' and 'object_terms'.
+ */
+#[AllowDynamicProperties]
+class WP_Post {
+	public function __construct( array $fields ) {
+		foreach ( $fields + array( 'post_content' => '', 'post_title' => '' ) as $name => $value ) {
+			$this->$name = $value;
+		}
+	}
+}
+
+class WP_Query {
+	/** @var array */
+	public $posts = array();
+
+	public function __construct( array $args ) {
+		foreach ( $GLOBALS['wetu_test_store']['posts'] as $post ) {
+			if ( $args['post_type'] === $post['post_type'] && ( ! isset( $args['post_parent'] ) || (int) $args['post_parent'] === (int) $post['post_parent'] ) ) {
+				$this->posts[] = 'ids' === ( $args['fields'] ?? '' ) ? $post['ID'] : get_post( $post['ID'] );
+			}
+		}
+	}
+
+	public function have_posts() {
+		return ! empty( $this->posts );
+	}
+}
+
+if ( ! function_exists( 'get_terms' ) ) {
+	function get_terms( $args ) {
+		$found = array();
+		foreach ( $GLOBALS['wetu_test_store']['terms'] as $id => $row ) {
+			if ( $args['taxonomy'] === $row['taxonomy'] ) {
+				$found[] = (object) ( array( 'term_id' => $id ) + $row );
+			}
+		}
+		return $found;
+	}
+}
+if ( ! function_exists( 'get_permalink' ) ) {
+	function get_permalink( $post_id ) {
+		return 'https://example.test/?p=' . (int) $post_id;
+	}
+}
+if ( ! function_exists( 'set_transient' ) ) {
+	function set_transient( $transient, $value, $expiration = 0 ) {
+		return update_option( '_transient_' . $transient, $value );
+	}
+}
+if ( ! function_exists( 'is_admin' ) ) {
+	function is_admin() {
+		return false;
 	}
 }

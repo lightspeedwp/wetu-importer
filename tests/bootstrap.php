@@ -41,77 +41,25 @@ if ( ! function_exists( 'attachment_url_to_postid' ) ) {
 	}
 }
 
+// WordPress runs in UTC.
+date_default_timezone_set( 'UTC' ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.timezone_change_date_default_timezone_set -- As WordPress does.
+
+define( 'LSX_WETU_IMPORTER_PATH', dirname( __DIR__ ) . '/' );
+define( 'LSX_WETU_IMPORTER_URL', 'https://example.test/wp-content/plugins/wetu-importer/' );
+
+// The importer classes are the real ones, run against the fake tables in
+// tests/support. Only the main plugin file starts the plugin, so it isn't loaded.
 require_once __DIR__ . '/support/fake-wordpress.php';
+require_once __DIR__ . '/support/fake-tour-operator.php';
 require_once __DIR__ . '/support/baselines.php';
 require_once dirname( __DIR__ ) . '/includes/helpers.php';
 require_once dirname( __DIR__ ) . '/classes/class-wetu-placeholder-titles.php';
-require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-ajax.php';
-require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
-require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-import-steps.php';
-require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-list-table.php';
-require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-team.php';
-require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-utilities.php';
-require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-locks.php';
-
-if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
-	#[\AllowDynamicProperties]
-	class LSX_WETU_Importer {
-		use LSX_WETU_Importer_Ajax;
-		use LSX_WETU_Importer_Images;
-		use LSX_WETU_Importer_Import_Steps;
-		use LSX_WETU_Importer_List_Table;
-		use LSX_WETU_Importer_Team;
-		use LSX_WETU_Importer_Utilities;
-		use LSX_WETU_Importer_Locks;
-
-		/** @var string|false */
-		public $api_key = false;
-
-		/** @var array|false */
-		public $options = false;
-
-		/** @var array */
-		public $found_attachments = array();
-
-		/** @var array */
-		public $queued_imports = array();
-
-		/** @var array */
-		public $import_queue = array();
-
-		/** @var int|false */
-		public $featured_image = false;
-
-		/** @var int|false */
-		public $banner_image = false;
-
-		/** @var array */
-		public $gallery_meta = array();
-
-		/** @var int|false */
-		public $image_limit = false;
-
-		/**
-		 * The importers call this when constructed; nothing to set up here.
-		 */
-		public function set_variables() {}
-
-		/**
-		 * Stub for map data import in tests.
-		 *
-		 * @param mixed  $data Map data.
-		 * @param int    $id   Post ID.
-		 * @param string $zoom Zoom level.
-		 * @return void
-		 */
-		public function set_map_data( $data, $id, $zoom = '10' ) {}
-
-	}
-}
-
+require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer.php';
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-tours.php';
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-accommodation.php';
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-destination.php';
 require_once dirname( __DIR__ ) . '/classes/class-wetu-sync-rules.php';
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-settings.php';
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-welcome.php';
+require_once __DIR__ . '/support/ajax.php';
+require_once __DIR__ . '/support/wetu-data.php';

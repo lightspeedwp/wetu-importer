@@ -426,7 +426,6 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 			}
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rows are escaped in format_row(); wp_kses_post() would strip the checkbox inputs.
 			echo $return;
-			wp_die();
 		}
 	}
 

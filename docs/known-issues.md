@@ -4,6 +4,7 @@ Observations for maintainers, current at 1.5.3. Verify before relying on any of 
 
 ## Bugs / API oddities
 
+- **Importing a new destination together with a new country** saves an unused `_to_destination` field on the country, because the destination has no post yet when its country is set.
 - **`LSX_WETU_Importer_Destination::check_for_parent( $data = array(), $id )`** ([class-destination.md](class-destination.md)) has a required parameter (`$id`) after an optional one (`$data`) — valid but unusual PHP, and easy to call incorrectly.
 - **`WETU_CLI::fix_titles`** and `WETU_Placeholder_Titles::find()` are intentionally manual/CLI tools; the SQL uses `TRIM()` on post titles, so on very large sites it is a full join without pagination (`classes/class-wetu-placeholder-titles.php:107-131`).
 - **`WETU_Sync_Status::render_panel()`** lists up to 200 failed posts (`WETU_Automation::get_failed_items()`) and does not keep a run history; only the latest main-sync result is stored in `lsx_wetu_sync_last_run`.

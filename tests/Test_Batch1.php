@@ -170,9 +170,9 @@ class Test_Batch1 extends PHPUnit\Framework\TestCase {
 		add_post_meta( $future, 'lsx_wetu_id', 'A3' );
 
 		$found = $importer->find_current_accommodation( 'accommodation' );
-		$this->assertSame( $pending, $found['A1'] );
-		$this->assertSame( $private, $found['A2'] );
-		$this->assertSame( $future, $found['A3'] );
+		$this->assertSame( (string) $pending, $found['A1'] );
+		$this->assertSame( (string) $private, $found['A2'] );
+		$this->assertSame( (string) $future, $found['A3'] );
 
 		// Published wins over a newer pending duplicate.
 		$published = wetu_test_insert_post( 'accommodation' );
@@ -183,7 +183,7 @@ class Test_Batch1 extends PHPUnit\Framework\TestCase {
 		add_post_meta( $newer_pending, 'lsx_wetu_id', 'DUP' );
 
 		$found = $importer->find_current_accommodation( 'accommodation' );
-		$this->assertSame( $published, $found['DUP'] );
+		$this->assertSame( (string) $published, $found['DUP'] );
 	}
 
 	public function test_b8_tour_import_with_no_content_boxes_ticked_does_not_typeerror() {
@@ -238,8 +238,8 @@ class Test_Batch1 extends PHPUnit\Framework\TestCase {
 		add_post_meta( $b, 'lsx_wetu_id', 'def456' );
 
 		$found = $importer->find_current_tours();
-		$this->assertSame( $a, $found['abc123']->post_id );
-		$this->assertSame( $b, $found['def456']->post_id );
+		$this->assertSame( (string) $a, $found['abc123']->post_id );
+		$this->assertSame( (string) $b, $found['def456']->post_id );
 	}
 
 	public function test_b1_b2_b14_itinerary_images_preserved_normalized_and_unticked_fields_kept() {
