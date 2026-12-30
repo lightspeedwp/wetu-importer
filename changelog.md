@@ -83,6 +83,7 @@
 - Sentry release workflow (TO-271). Tour Operator reports this plugin's errors from developers' local sites with the release `wetu-importer@<version>+<short commit>`. Each push now creates that release in the `tour-operator-server` and `tour-operator-frontend` projects, with linked commits for suspect commits. The workflow skips itself until the `TO_EXTENSIONS_ACTIONS` secret is set.
 
 ### Updated
+- The automatic sync no longer publishes a tour it moved to draft once an editor has changed the tour's status, even if it is a draft again. ([#268](https://github.com/lightspeedwp/wetu-importer/pull/268))
 - The importers now share their search, import, WETU request and import screen code. They work as before. ([#266](https://github.com/lightspeedwp/wetu-importer/pull/266))
 - Tests now cover full tour, accommodation and destination imports, searches and the import screens. The plugin starts from its main file, at the same moment as before. ([#265](https://github.com/lightspeedwp/wetu-importer/pull/265))
 - Tour, accommodation and destination imports, and the settings and welcome screens, now share code that was repeated. They work as before. ([#263](https://github.com/lightspeedwp/wetu-importer/pull/263))

@@ -506,7 +506,7 @@ class WETU_Automation {
 	}
 
 	/**
-	 * Clear the "drafted by sync" marker when someone else changes the status.
+	 * Clear the "drafted by sync" marker, and the "Not in WETU" status, when someone else changes the status.
 	 *
 	 * The sync writes the marker after its own draft update, so its own
 	 * transition does not clear it.
@@ -523,6 +523,12 @@ class WETU_Automation {
 
 		if ( get_post_meta( (int) $post->ID, self::META_SYNC_DRAFTED, true ) ) {
 			delete_post_meta( (int) $post->ID, self::META_SYNC_DRAFTED );
+		}
+
+		// Without this, a later draft would still count as the sync's, and be published.
+		if ( 'draft' === $old_status && WETU_Sync_Rules::STATUS_REMOVED === get_post_meta( (int) $post->ID, self::META_STATUS, true ) ) {
+			delete_post_meta( (int) $post->ID, self::META_STATUS );
+			delete_post_meta( (int) $post->ID, self::META_ERROR );
 		}
 	}
 

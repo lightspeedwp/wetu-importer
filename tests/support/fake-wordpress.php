@@ -47,7 +47,7 @@ function wetu_test_reset_store() {
 	$GLOBALS['wetu_test_post_cache'] = array();
 	$GLOBALS['wetu_test_post_types'] = array();
 	$GLOBALS['wetu_test_capabilities'] = array( 'import', 'manage_options' );
-	unset( $GLOBALS['wetu_test_filters'], $GLOBALS['wetu_test_http'], $GLOBALS['wetu_test_update_fails'] );
+	unset( $GLOBALS['wetu_test_filters'], $GLOBALS['wetu_test_http'], $GLOBALS['wetu_test_update_fails'], $GLOBALS['wetu_test_update_error'] );
 }
 
 /**
@@ -792,7 +792,10 @@ if ( ! function_exists( 'get_the_title' ) ) {
 }
 
 if ( ! function_exists( 'wp_update_post' ) ) {
-	function wp_update_post( $postarr ) {
+	function wp_update_post( $postarr, $wp_error = false ) {
+		if ( $wp_error && isset( $GLOBALS['wetu_test_update_error'] ) ) {
+			return $GLOBALS['wetu_test_update_error'];
+		}
 		if ( ! empty( $GLOBALS['wetu_test_update_fails'] ) || ! empty( $GLOBALS['wetu_test_store']['wp_update_post_return_zero'] ) ) {
 			return 0;
 		}
@@ -800,8 +803,12 @@ if ( ! function_exists( 'wp_update_post' ) ) {
 		if ( ! isset( $GLOBALS['wetu_test_store']['posts'][ $id ] ) ) {
 			return 0;
 		}
+		$old = $GLOBALS['wetu_test_store']['posts'][ $id ]['post_status'] ?? 'new';
 		foreach ( $postarr as $key => $value ) {
 			$GLOBALS['wetu_test_store']['posts'][ $id ][ $key ] = is_string( $value ) ? stripslashes( $value ) : $value;
+		}
+		if ( isset( $GLOBALS['wetu_test_action_callbacks']['transition_post_status'] ) ) {
+			do_action( 'transition_post_status', get_post_status( $id ), $old, get_post( $id ) );
 		}
 		return $id;
 	}
