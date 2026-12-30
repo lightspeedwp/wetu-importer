@@ -200,7 +200,7 @@ class Test_Image_Usage extends PHPUnit\Framework\TestCase {
 	 *
 	 * @since 1.5.5
 	 *
-	 * @return array<string, array{0: string}>
+	 * @return array<string, array{0: string}> Content with %d where the image ID goes.
 	 */
 	public static function content_references() {
 		return array(
@@ -219,6 +219,7 @@ class Test_Image_Usage extends PHPUnit\Framework\TestCase {
 	 *
 	 * @since 1.5.5
 	 *
+	 * @dataProvider content_references
 	 * @param string $content Content pattern containing an image ID placeholder.
 	 */
 	public function test_every_valid_way_of_writing_the_reference_is_in_use( $content ) {
@@ -232,6 +233,7 @@ class Test_Image_Usage extends PHPUnit\Framework\TestCase {
 	 *
 	 * @since 1.5.5
 	 *
+	 * @dataProvider content_references
 	 * @param string $content Content pattern containing an image ID placeholder.
 	 */
 	public function test_a_longer_id_written_the_same_way_does_not_count( $content ) {

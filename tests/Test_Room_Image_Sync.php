@@ -133,7 +133,7 @@ class Test_Room_Image_Sync extends PHPUnit\Framework\TestCase {
 	}
 
 	/**
-	 * A second sync with unchanged room images creates no attachments, with replace on.
+	 * AC-01: a second sync with unchanged room images creates no attachments, with "Replace Images" on.
 	 *
 	 * @since 1.5.5
 	 */
@@ -168,7 +168,7 @@ class Test_Room_Image_Sync extends PHPUnit\Framework\TestCase {
 	}
 
 	/**
-	 * A changed room image is replaced and the old unused copy is deleted.
+	 * AC-02: a changed room image is replaced, and the old copy is deleted when nothing uses it.
 	 *
 	 * @since 1.5.5
 	 */
@@ -187,7 +187,7 @@ class Test_Room_Image_Sync extends PHPUnit\Framework\TestCase {
 	}
 
 	/**
-	 * A replaced room image that is still used elsewhere is kept.
+	 * AC-02: a replaced room image that is still used elsewhere is kept.
 	 *
 	 * @since 1.5.5
 	 */
