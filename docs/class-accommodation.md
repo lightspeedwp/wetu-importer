@@ -13,7 +13,7 @@
 | `$tab_slug` | public | `string` = `'accommodation'` | Slug identifying this importer tab; used in admin URLs and AJAX routing. |
 | `$url` | public | `string\|false` = `false` | Base WETU API endpoint (`https://wetu.com/API/Pins/{api_key}`), set in `set_variables()`. |
 | `$url_qs` | public | `string\|false` = `false` | Query string appended to WETU API requests (`all=include`). |
-| `$options` | public | `string\|false` = `false` (array once set) | Plugin-wide options pulled from the `_lsx-to_settings` option, scoped to this plugin's slug. |
+| `$options` | public | `string\|false` = `false` (array once set) | Options from `lsx_wetu_importer_settings` via `lsx_wetu_get_options()`, with `_lsx-to_settings` used only when the new option is empty (via `lsx_wetu_merge_legacy_options()`). |
 | `$accommodation_options` | public | `string\|false` = `false` (array once set) | Previously-selected "content to sync" checkboxes, persisted in the `lsx_wetu_importer_accommodation_settings` option, used to pre-check the import form. |
 
 ### Methods
@@ -28,7 +28,7 @@
 
 - **Visibility:** public, non-static.
 - **Description:** Calls `parent::set_variables()` (to set shared properties like `$api_key`, `$plugin_slug`, `$queued_imports`, etc. from the base class), then builds the accommodation-specific WETU API URL and loads cached settings.
-- **Side effects:** Reads options `_lsx-to_settings` and `lsx_wetu_importer_accommodation_settings` via `get_option()`. No writes.
+- **Side effects:** Reads `lsx_wetu_importer_settings` via `lsx_wetu_get_options()` (legacy `_lsx-to_settings` fallback only when empty), `_lsx-to_settings` (via `lsx_wetu_merge_legacy_options()`) and `lsx_wetu_importer_accommodation_settings` via `get_option()`. No writes.
 
 #### `display_page()`
 
@@ -58,12 +58,17 @@
 
 - **Visibility:** public, non-static.
 - **Params:** `$data` (array, decoded WETU JSON), `$wetu_id` (string), `$id` (int|string post ID, default `0`), `$team_members` (array|false), `$importable_content` (array of selected content-type keys), `$safari_brands` (array|false of term IDs).
-- **Description:** The core import routine for a single accommodation record. Builds `post_content`/`post_excerpt` from WETU description fields (`extended_description` → `general_description` → `teaser_description`, with optional HTML stripping controlled by the `disable_accommodation_filtering` option), then either updates an existing `accommodation` post (`wp_update_post`) or inserts a new one (`wp_insert_post`), respecting a `disable_accommodation_title` option that can prevent title overwrites unless `title` is explicitly checked. Dispatches to a series of setter methods based on which content types were selected: attachments/gallery discovery, team member, safari brand taxonomy, map/location data, destination connection, category taxonomy, room data, rating, check-in/out, spoken languages, friendly, special interests, videos, facilities, featured image, banner image, main gallery.
+- **Description:** The core import routine for a single accommodation record. Builds `post_content`/`post_excerpt` from WETU description fields (`extended_description` → `general_description` → `teaser_description`, with optional HTML stripping controlled by the `disable_accommodation_filtering` option), then either updates an existing `accommodation` post (`wp_update_post`) or inserts a new one (`wp_insert_post`). For existing posts it uses `should_import_title()` (a `disable_accommodation_title` option can keep editor titles, but placeholder titles equal to the WETU ID are always replaced) and `lsx_wetu_get_synced_post_status()` (publishes, except private posts stay private). Dispatches to a series of setter methods based on which content types were selected: attachments/gallery discovery, team member, safari brand taxonomy, map/location data, destination connection, category taxonomy, room data, rating, check-in/out, spoken languages, friendly, special interests, videos, facilities, featured image, banner image, main gallery.
 - **Side effects:**
   - **CPT:** `accommodation` post created/updated.
   - **Post meta:** `lsx_wetu_id` (added on insert only), `lsx_wetu_modified_date` (added/updated from `last_modified`).
   - Delegates many further side effects to helper methods listed below and to base-class methods (`find_attachments`, `set_team_member`, `set_map_data`, `set_featured_image`, `set_banner_image`, `create_main_gallery`, `save_custom_field`, `set_term`).
   - No hooks fired directly in this method.
+
+#### `should_import_title( $id, $wetu_id, $importable_content = array() )`
+
+- **Visibility:** public, non-static.
+- **Description:** Returns `true` when the title may be overwritten: always when **Enable Custom Titles** (`disable_accommodation_title`) is off; when it is on, returns `true` only when `title` is in `$importable_content` or the current title is a placeholder (empty or equal to the WETU ID, checked with `WETU_Placeholder_Titles::is_placeholder()`).
 
 #### `set_safari_brands( $id, $safari_brands )`
 
@@ -91,10 +96,24 @@
 
 - **Visibility:** public, non-static.
 - **Params:** `$data` (array WETU payload with `rooms`), `$id` (int post ID).
-- **Description:** Builds an array of "unit" (room) records — title, stripped description, price (hardcoded `0`), type (`room`), and up to 2 attached gallery images per room (via `attach_image()`) — then replaces the post's `units` meta with this array, and sets/updates a `number_of_rooms` meta value (from `features.rooms` count if present, otherwise counted from the rooms array).
+- **Description:** Builds an array of "unit" (room) records — title, stripped description, price (hardcoded `0`), type (`room`), and up to 2 attached gallery images per room. Existing room images are reused by `lsx_wetu_id` (`get_existing_wetu_attachment()` then `attach_image()`), a per-accommodation lock (`lock_room_sync()`, option `lsx_wetu_room_sync_lock_{post_id}`, `ROOM_SYNC_LOCK_TIMEOUT = 600`) prevents two imports saving rooms at once, and replaced WETU room images are deleted after a successful save (`remove_replaced_room_images()`). Then replaces the post's `units` meta and sets/updates `number_of_rooms` (from `features.rooms` if present, otherwise counted from rooms). The lock is released in a `finally` block so an exception does not leave it held.
 - **Side effects:**
-  - Downloads/attaches media via `$this->attach_image()` (sideloads images as WP attachments attached to the post).
+  - Reuses or downloads/attaches media via `$this->attach_image()` (sideloads images as WP attachments attached to the post); may call `wp_delete_attachment()` for replaced room images.
   - Post meta: deletes then re-adds `units` (array, serialized); adds or updates `number_of_rooms`.
+  - Options: creates/deletes `lsx_wetu_room_sync_lock_{post_id}`.
+
+#### `should_import_title( $id, $wetu_id, $importable_content = array() )`
+
+- **Visibility:** public, non-static.
+- **Description:** With **Enable Custom Titles** on, keeps an editor's title, except when the title is a placeholder (empty or equal to the WETU ID) or `title` is explicitly in `$importable_content`. Returns `true` when the title may be overwritten.
+
+#### Room image helpers (added in 1.5.3)
+
+- `lock_room_sync( $post_id )` / `unlock_room_sync( $post_id )` — per-accommodation option lock with a 600 s stale timeout.
+- `get_rooms_from_units( $unit_rows )` — reads both stored `units` shapes (one row with a list of rooms, or one room per row).
+- `find_previous_room( $previous_rooms, $name, $index, $current_names )` — finds a room by name, or by position when renamed.
+- `get_room_gallery( $room )` / `get_room_image_ids( $unit_rows )` — reads room gallery attachment IDs.
+- `remove_replaced_room_images( $previous_ids, $current_ids, $post_id )` — deletes WETU room images that are no longer in a room gallery, are attached to this accommodation, and are not used anywhere else. `is_image_being_used_excluding()` checks post meta, term meta, post content, options and user meta before an attachment can be deleted.
 
 #### `set_rating( $data, $id )`
 
@@ -137,4 +156,4 @@
 
 - **Visibility:** public, non-static.
 - **Description:** For each of four fixed facility groups (`available_services`, `property_facilities`, `room_facilities`, `activities_on_site`), creates/finds a parent `facility` term (labelled "Available Services", "Property Facilities", "Room Facilities", "Activities on Site") and attaches each child facility from the WETU data as a child term under that parent, associated with the post.
-- **Side effects:** Taxonomy `facility` — creates/uses hierarchical terms (parent + children) and assigns them to the post via `set_term()`. Note: potential bug — `$parent_id` from a prior loop iteration could persist if `$data[0]['features'][$key]` isn't set for a given `$key` (no `isset` guard around the inner `foreach`), and `$parent_id` is not reset per iteration if the parent block is missing.
+- **Side effects:** Taxonomy `facility` — creates/uses hierarchical terms (parent + children) and assigns them to the post via `set_term()`. Fixed in 1.5.3: missing/non-array facility groups are skipped and `$parent_id` is set per group, so a prior group's parent ID cannot leak.

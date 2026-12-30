@@ -50,6 +50,7 @@ require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-import-steps
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-list-table.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-team.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-utilities.php';
+require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-locks.php';
 
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 	#[\AllowDynamicProperties]
@@ -59,6 +60,7 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		use LSX_WETU_Importer_List_Table;
 		use LSX_WETU_Importer_Team;
 		use LSX_WETU_Importer_Utilities;
+		use LSX_WETU_Importer_Locks;
 
 		/** @var string|false */
 		public $api_key = false;
@@ -93,7 +95,12 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		public function set_variables() {}
 
 		/**
-		 * The accommodation and destination importers save the map with this; it is not tested here.
+		 * Stub for map data import in tests.
+		 *
+		 * @param mixed  $data Map data.
+		 * @param int    $id   Post ID.
+		 * @param string $zoom Zoom level.
+		 * @return void
 		 */
 		public function set_map_data( $data, $id, $zoom = '10' ) {}
 
