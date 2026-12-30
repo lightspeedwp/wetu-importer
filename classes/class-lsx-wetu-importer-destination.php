@@ -410,55 +410,6 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 		wp_die();
 	}
 
-	public function prepare_row_attributes( $cs_key, $ccs_id ) {
-		$row_item = array(
-			'id'            => $cs_key,
-			'type'          => 'Destination',
-			'name'          => get_the_title( $ccs_id ),
-			'last_modified' => gmdate( 'Y-m-d', strtotime( 'now' ) ),
-			'post_id'       => $ccs_id,
-		);
-		return $row_item;
-	}
-
-	/**
-	 * Formats the row for output on the screen.
-	 */
-	public function format_row( $row = false, $row_key = '' ) {
-		if ( false !== $row ) {
-			$post_id    = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
-			$row_id     = isset( $row['id'] ) ? $row['id'] : '';
-			$name       = isset( $row['name'] ) ? $row['name'] : '';
-			$post_title = isset( $row['post_title'] ) ? $row['post_title'] : '';
-			$modified   = isset( $row['last_modified'] ) ? gmdate( 'Y/m/d', strtotime( $row['last_modified'] ) ) : '';
-			$status     = 'import';
-			if ( 0 !== $post_id ) {
-				$status = '<a href="' . esc_url( admin_url( '/post.php?post=' . $post_id . '&action=edit' ) ) . '" target="_blank">' . esc_html( get_post_status( $post_id ) ) . '</a>';
-			}
-
-			$row_html = '
-			<tr class="post-' . $post_id . ' type-tour" id="post-' . $post_id . '">
-				<th class="check-column" scope="row">
-					<label for="cb-select-' . esc_attr( $row_id ) . '" class="screen-reader-text">' . esc_html( $name ) . '</label>
-					<input type="checkbox" data-identifier="' . esc_attr( $row_id ) . '" value="' . $post_id . '" name="post[]" id="cb-select-' . esc_attr( $row_id ) . '">
-				</th>
-				<td class="column-order">
-					' . ( (int) $row_key + 1 ) . '
-				</td>
-				<td class="post-title page-title column-title">
-					<strong>' . esc_html( $post_title ) . '</strong> - ' . $status . '
-				</td>
-				<td class="date column-date">
-					<abbr title="' . esc_attr( $modified ) . '">' . esc_html( $modified ) . '</abbr><br>Last Modified
-				</td>
-				<td class="ssid column-ssid">
-					' . esc_html( $row_id ) . '
-				</td>
-			</tr>';
-			return $row_html;
-		}
-	}
-
 	/**
 	 * Connect to wetu
 	 */
@@ -517,37 +468,6 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 			}
 		}
 		wp_die();
-	}
-
-	/**
-	 * Saves the queue to the option.
-	 */
-	public function remove_from_queue( $id ) {
-		$lock     = $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' );
-		$attempts = 0;
-		while ( false === $lock && $attempts < 2 ) {
-			usleep( 200000 );
-			$lock = $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' );
-			$attempts++;
-		}
-		if ( false === $lock ) {
-			error_log( '[lsx-wetu-importer] Queue removal skipped because the queue lock is busy.' );
-			return;
-		}
-
-		try {
-			$queued_imports = get_option( 'lsx_wetu_importer_que', array() );
-			if ( is_array( $queued_imports ) && ! empty( $queued_imports ) ) {
-				$key = array_search( $id, $queued_imports );
-				if ( false !== $key ) {
-					unset( $queued_imports[ $key ] );
-					update_option( 'lsx_wetu_importer_que', $queued_imports, false );
-					$this->queued_imports = $queued_imports;
-				}
-			}
-		} finally {
-			$this->release_import_lock( 'lsx_wetu_import_queue_lock', $lock );
-		}
 	}
 
 	/**
@@ -622,73 +542,34 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 
 			$this->set_map_data( $data, $id, 9 );
 
-			// Set the Room Data.
-			if ( false !== $importable_content && in_array( 'videos', $importable_content ) ) {
-				$this->set_video_data( $data, $id );
+			$steps         = array(
+				'videos' => fn() => $this->set_video_data( $data, $id ),
+			);
+			$travel_fields = array( 'electricity', 'cuisine', 'banking', 'transport', 'dress', 'climate', 'health', 'safety', 'visa', 'additional_info' );
+			foreach ( $travel_fields as $field ) {
+				$steps[ $field ] = fn() => $this->set_travel_info( $data, $id, $field, $importable_content );
 			}
-
-			// Set the Electricity.
-			if ( false !== $importable_content && in_array( 'electricity', $importable_content ) ) {
-				$this->set_travel_info( $data, $id, 'electricity', $importable_content );
-			}
-			// Set the cuisine.
-			if ( false !== $importable_content && in_array( 'cuisine', $importable_content ) ) {
-				$this->set_travel_info( $data, $id, 'cuisine', $importable_content );
-			}
-			// Set the banking.
-			if ( false !== $importable_content && in_array( 'banking', $importable_content ) ) {
-				$this->set_travel_info( $data, $id, 'banking', $importable_content );
-			}
-			// Set the transport.
-			if ( false !== $importable_content && in_array( 'transport', $importable_content ) ) {
-				$this->set_travel_info( $data, $id, 'transport', $importable_content );
-			}
-			// Set the dress.
-			if ( false !== $importable_content && in_array( 'dress', $importable_content ) ) {
-				$this->set_travel_info( $data, $id, 'dress', $importable_content );
-			}
-			// Set the climate.
-			if ( false !== $importable_content && in_array( 'climate', $importable_content ) ) {
-				$this->set_travel_info( $data, $id, 'climate', $importable_content );
-			}
-			// Set the Health.
-			if ( false !== $importable_content && in_array( 'health', $importable_content ) ) {
-				$this->set_travel_info( $data, $id, 'health', $importable_content );
-			}
-			// Set the Safety.
-			if ( false !== $importable_content && in_array( 'safety', $importable_content ) ) {
-				$this->set_travel_info( $data, $id, 'safety', $importable_content );
-			}
-			// Set the Visa.
-			if ( false !== $importable_content && in_array( 'visa', $importable_content ) ) {
-				$this->set_travel_info( $data, $id, 'visa', $importable_content );
-			}
-			// Set the General.
-			if ( false !== $importable_content && in_array( 'additional_info', $importable_content ) ) {
-				$this->set_travel_info( $data, $id, 'additional_info', $importable_content );
-			}
+			$this->run_import_steps( $importable_content, $steps );
 
 			// Setup some default for use in the import.
 			if ( false !== $importable_content && ( in_array( 'gallery', $importable_content ) || in_array( 'banner_image', $importable_content ) || in_array( 'featured_image', $importable_content ) ) ) {
 				$this->find_attachments( $id );
 
-				// Set the featured image.
-				if ( false !== $importable_content && in_array( 'featured_image', $importable_content ) ) {
-					$this->set_featured_image( $data, $id );
-				}
-				if ( false !== $importable_content && in_array( 'banner_image', $importable_content ) ) {
-					$this->set_banner_image( $data, $id, $importable_content );
-				}
-				// Import the main gallery.
-				if ( false !== $importable_content && in_array( 'gallery', $importable_content ) ) {
-					$this->create_main_gallery( $data, $id );
-				}
+				// The gallery skips the featured and banner images, so it comes last.
+				$this->run_import_steps(
+					$importable_content,
+					array(
+						'featured_image' => fn() => $this->set_featured_image( $data, $id ),
+						'banner_image'   => fn() => $this->set_banner_image( $data, $id, $importable_content ),
+						'gallery'        => fn() => $this->create_main_gallery( $data, $id ),
+					)
+				);
 			}
 
-			// Set the continent.
-			if ( false !== $importable_content && in_array( 'continent', $importable_content ) ) {
-				$this->set_continent( $data, $id );
-			}
+			$this->run_import_steps(
+				$importable_content,
+				array( 'continent' => fn() => $this->set_continent( $data, $id ) )
+			);
 		}
 
 		return $id;

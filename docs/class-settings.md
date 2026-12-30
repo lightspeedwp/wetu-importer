@@ -41,6 +41,10 @@ Renders the full Settings admin page markup. Loads current settings via the `lsx
 - **Sync Status panel:** `WETU_Sync_Status::render_panel()` is hooked to `lsx_wetu_importer_settings_before` and renders Next Sync, Last Sync, and Failed Syncs (with Retry/Retry All links for users with `manage_options`) before the General section.
 - **Hooks:** Fires action `lsx_wetu_importer_settings_before` immediately after the nonce field, allowing other code/extensions to inject additional settings markup before the "General" section.
 
+#### `render_checkbox_row( array $options, $key, $label, $help = '', $help_tag = 'small' )`
+
+Private. Prints one settings row with a checkbox, for every checkbox except **Enable Sync**, which has its own markup. The box is ticked when the saved value isn't empty. `$help_tag` is the element around the help text, `small` or `p`.
+
 #### `save_options()`
 
 Handles submission of the settings form.

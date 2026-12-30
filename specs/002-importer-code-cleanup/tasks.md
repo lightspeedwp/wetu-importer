@@ -140,38 +140,38 @@
 
 **Pull request 3**: branch `refactor/importer-shared-code`, from `develop` after pull request 2 merges.
 
-- [ ] T038 [US2] Create branch `refactor/importer-shared-code` from the updated `develop`, and check the M1-M6 line numbers in specs/002-importer-code-cleanup/findings.md
+- [X] T038 [US2] Create branch `refactor/importer-shared-code` from the updated `develop`, and check the M1-M6 line numbers in specs/002-importer-code-cleanup/findings.md
 
 ### Import steps (M2, first)
 
-- [ ] T039 [US2] Create `classes/trait-lsx-wetu-importer-import-steps.php` with `run_import_steps( $importable, array $steps )`. It runs each selected step in list order, does nothing for `false` or an empty list, and compares options as data-model.md describes for `Import step.Option`. Load and use it in `classes/class-lsx-wetu-importer.php` and `tests/bootstrap.php`
-- [ ] T040 [US2] Replace the option chain in `import_row()` in `classes/class-lsx-wetu-importer-tours.php` with a step list, following `Import step.Order` for Tours in data-model.md. Keep the checks for legs and routes
-- [ ] T041 [US2] Replace the option chain in `import_row()` in `classes/class-lsx-wetu-importer-accommodation.php` with a step list, following `Import step.Order` for Accommodation in data-model.md. Keep the check that the destination type exists
-- [ ] T042 [US2] Replace the option chain in `import_row()` in `classes/class-lsx-wetu-importer-destination.php` with step lists, following `Import step.Order` for Destinations in data-model.md. Keep the second search for attachments before the image steps, and pass the full selection to the travel information and banner steps
+- [X] T039 [US2] Create `classes/trait-lsx-wetu-importer-import-steps.php` with `run_import_steps( $importable, array $steps )`. It runs each selected step in list order, does nothing for `false` or an empty list, and compares options as data-model.md describes for `Import step.Option`. Load and use it in `classes/class-lsx-wetu-importer.php` and `tests/bootstrap.php`
+- [X] T040 [US2] Replace the option chain in `import_row()` in `classes/class-lsx-wetu-importer-tours.php` with a step list, following `Import step.Order` for Tours in data-model.md. Keep the checks for legs and routes
+- [X] T041 [US2] Replace the option chain in `import_row()` in `classes/class-lsx-wetu-importer-accommodation.php` with a step list, following `Import step.Order` for Accommodation in data-model.md. Keep the check that the destination type exists
+- [X] T042 [US2] Replace the option chain in `import_row()` in `classes/class-lsx-wetu-importer-destination.php` with step lists, following `Import step.Order` for Destinations in data-model.md. Keep the second search for attachments before the image steps, and pass the full selection to the travel information and banner steps
 
 ### Accommodation feature lists (M6)
 
-- [ ] T043 [US2] Add `save_feature_list( $data, $id, $feature )` to `classes/class-lsx-wetu-importer-accommodation.php`, and call it from `set_spoken_languages()`, `set_friendly()` and `set_special_interests()`, which keep their names
+- [X] T043 [US2] Add `save_feature_list( $data, $id, $feature )` to `classes/class-lsx-wetu-importer-accommodation.php`, and call it from `set_spoken_languages()`, `set_friendly()` and `set_special_interests()`, which keep their names
 
 ### List rows, queue and tables (M3, M4)
 
-- [ ] T044 [US2] Create `classes/trait-lsx-wetu-importer-list-table.php` with one `format_row()` and one `prepare_row_attributes()`. Take the type label from `$tab_slug` and keep the number cast. Load and use it in `classes/class-lsx-wetu-importer.php` and `tests/bootstrap.php`
-- [ ] T045 [US2] Add `remove_from_queue()` to `classes/trait-lsx-wetu-importer-import-steps.php`
-- [ ] T046 [US2] Delete the copies of `format_row()`, `prepare_row_attributes()` and `remove_from_queue()` from `classes/class-lsx-wetu-importer-accommodation.php` and `classes/class-lsx-wetu-importer-destination.php`. Tours keeps its own `format_row()` (depends on T044, T045)
-- [ ] T047 [US2] Move the shared `table_header()` and `table_footer()` unchanged from `classes/class-lsx-wetu-importer.php` to `classes/trait-lsx-wetu-importer-list-table.php`. In the same commit, record their output in `tests/Test_List_Table.php` and `tests/fixtures/list-table.json` (research.md, R9)
-- [ ] T048 [US2] Add `render_table_row( $columns )` to `classes/trait-lsx-wetu-importer-list-table.php` and use it for the shared header and footer. Keep the `no-sort` class, which only the shared header has. The only differences allowed are those listed in research.md, R9
-- [ ] T049 [US2] Replace the header and footer markup in `classes/class-lsx-wetu-importer-tours.php` with a column list that includes the Ref column (depends on T048)
+- [X] T044 [US2] Create `classes/trait-lsx-wetu-importer-list-table.php` with one `format_row()` and one `prepare_row_attributes()`. Take the type label from `$tab_slug` and keep the number cast. Load and use it in `classes/class-lsx-wetu-importer.php` and `tests/bootstrap.php`
+- [X] T045 [US2] Add `remove_from_queue()` to `classes/trait-lsx-wetu-importer-import-steps.php`
+- [X] T046 [US2] Delete the copies of `format_row()`, `prepare_row_attributes()` and `remove_from_queue()` from `classes/class-lsx-wetu-importer-accommodation.php` and `classes/class-lsx-wetu-importer-destination.php`. Tours keeps its own `format_row()` (depends on T044, T045)
+- [X] T047 [US2] Move the shared `table_header()` and `table_footer()` unchanged from `classes/class-lsx-wetu-importer.php` to `classes/trait-lsx-wetu-importer-list-table.php`. In the same commit, record their output in `tests/Test_List_Table.php` and `tests/fixtures/list-table.json` (research.md, R9)
+- [X] T048 [US2] Add `render_table_row( $columns )` to `classes/trait-lsx-wetu-importer-list-table.php` and use it for the shared header and footer. Keep the `no-sort` class, which only the shared header has. The only differences allowed are those listed in research.md, R9
+- [X] T049 [US2] Replace the header and footer markup in `classes/class-lsx-wetu-importer-tours.php` with a column list that includes the Ref column (depends on T048)
 
 ### Settings and welcome screens (M1, M5)
 
-- [ ] T050 [P] [US2] Add `render_checkbox_row( $key, $label, $help, $help_tag )` to `classes/class-lsx-wetu-importer-settings.php`, and use it for the 17 checkboxes in M1. Leave `sync_enabled` as it is. Keep each row's order and help text element (research.md, R4), the current test for a ticked box, and literal translation calls
-- [ ] T051 [P] [US2] Add a private block helper to `classes/class-lsx-wetu-importer-welcome.php`, and call it from `tour_block()`, `accommodation_block()` and `destination_block()`. Only accommodation and destinations have a queue link
+- [X] T050 [P] [US2] Add `render_checkbox_row( $options, $key, $label, $help, $help_tag )` to `classes/class-lsx-wetu-importer-settings.php`, and use it for the 17 checkboxes in M1. Leave `sync_enabled` as it is. Keep each row's order and help text element (research.md, R4), the current test for a ticked box, and literal translation calls
+- [X] T051 [P] [US2] Add a private block helper to `classes/class-lsx-wetu-importer-welcome.php`, and call it from `tour_block()`, `accommodation_block()` and `destination_block()`. Only accommodation and destinations have a queue link
 
 ### Documentation and checks
 
-- [ ] T052 [P] [US2] Describe the two traits and the new helpers in `docs/README.md`, `docs/architecture.md`, `docs/class-lsx-wetu-importer.md`, `docs/class-accommodation.md`, `docs/class-destination.md`, `docs/class-tours.md`, `docs/class-settings.md` and `docs/class-welcome.md`
-- [ ] T053 [P] [US2] Add an entry to `changelog.md`, of 250 characters or fewer and linked to the pull request
-- [ ] T054 [US2] Run PHPUnit and PHPCS. Confirm that `git diff develop -- tests/fixtures/` shows only the addition from T047
+- [X] T052 [P] [US2] Describe the two traits and the new helpers in `docs/README.md`, `docs/architecture.md`, `docs/class-lsx-wetu-importer.md`, `docs/class-accommodation.md`, `docs/class-destination.md`, `docs/class-tours.md`, `docs/class-settings.md` and `docs/class-welcome.md`
+- [X] T053 [P] [US2] Add an entry to `changelog.md`, of 250 characters or fewer and linked to the pull request
+- [X] T054 [US2] Run PHPUnit and PHPCS. Confirm that `git diff develop -- tests/fixtures/` shows only the addition from T047
 - [ ] T055 [US2] On a local or staging site, follow "Compare imports before and after" and "Check the screens" in specs/002-importer-code-cleanup/quickstart.md, and record the results in the pull request
 
 **Checkpoint**: All three user stories are complete.
@@ -180,9 +180,9 @@
 
 ## Phase 6: Final checks
 
-- [ ] T056 Measure the lines removed since `572a9c4` with the "Check the size" command in specs/002-importer-code-cleanup/quickstart.md, and compare the result with the target of 1,200 (SC-001)
-- [ ] T057 Check every X, M and C item in specs/002-importer-code-cleanup/findings.md against the final code, and record its result: removed, merged, corrected, or kept with a reason (SC-002)
-- [ ] T058 Build a release copy using `.distignore`, and confirm that it contains no `specs`, `.specify`, `tests` or `docs` folder, and that every file the plugin loads is present (FR-017)
+- [X] T056 Measure the lines removed since `572a9c4` with the "Check the size" command in specs/002-importer-code-cleanup/quickstart.md, and compare the result with the target of 1,200 (SC-001)
+- [X] T057 Check every X, M and C item in specs/002-importer-code-cleanup/findings.md against the final code, and record its result: removed, merged, corrected, or kept with a reason (SC-002)
+- [X] T058 Build a release copy using `.distignore`, and confirm that it contains no `specs`, `.specify`, `tests` or `docs` folder, and that every file the plugin loads is present (FR-017)
 
 ---
 

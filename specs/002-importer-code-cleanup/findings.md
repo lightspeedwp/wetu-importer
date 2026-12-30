@@ -61,6 +61,21 @@ Paths: `base` is `classes/class-lsx-wetu-importer.php`. `tours`, `accommodation`
 
 About 1,110 lines deleted and 465 saved by merging, so roughly 1,575 in all. The target in the spec is 1,200, to allow for new helpers and items that turn out to be in use.
 
+## Results
+
+Checked against the final code on 2026-12-22. `classes`, `includes`, `bin` and the importer script are 1,397 lines shorter than at `572a9c4` (465 added, 1,862 removed). The target was 1,200.
+
+| Items | Result |
+|---|---|
+| X1-X15 | Removed in #260 |
+| C1, C2 | Corrected in #261 |
+| M1 | Merged into `render_checkbox_row()`. It also takes the saved options, which the plan left out. `sync_enabled` keeps its own markup |
+| M2 | Merged into `run_import_steps()` |
+| M3 | Merged. The methods are in two traits, not in `base`, so that unit tests can load them. Tours keeps its own `format_row()` |
+| M4 | Merged into `render_table_row()`. Tours keeps its own column list, with Ref |
+| M5 | Merged into `render_content_block()` |
+| M6 | Merged into `save_feature_list()` |
+
 ## Documentation to update
 
 `docs/class-banner-integration.md` (delete), and `docs/README.md`, `docs/architecture.md`, `docs/known-issues.md`, `docs/class-wetu-automation.md`, `docs/class-lsx-wetu-importer.md`, `docs/class-tours.md`, `docs/class-accommodation.md`, `docs/class-destination.md`, `docs/class-settings.md` and `docs/class-welcome.md`. Add `specs` and `.specify` to `.distignore` (FR-017).
