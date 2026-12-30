@@ -1,0 +1,84 @@
+<?php
+/**
+ * Reuse by url_fragment must respect requested size/crop (banner vs featured vs gallery).
+ */
+class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
+
+	private $post_id;
+
+	protected function setUp(): void {
+		wetu_test_reset_store();
+		$this->post_id = wetu_test_insert_post( 'accommodation' );
+	}
+
+	private function importer() {
+		$importer          = new class() extends LSX_WETU_Importer {
+			public $downloads = 0;
+			public function attach_external_image2( $url = null, $post_id = null, $thumb = null, $filename = null, $post_data = array() ) {
+				$this->downloads++;
+				$id = wetu_test_insert_post( 'attachment', $post_id );
+				// Record dimensions based on URL for the metadata fallback tests.
+				if ( false !== strpos( (string) $url, '1920x600' ) ) {
+					update_post_meta( $id, '_wp_attachment_metadata', array( 'width' => 1920, 'height' => 600 ) );
+				} elseif ( false !== strpos( (string) $url, '800x600' ) ) {
+					update_post_meta( $id, '_wp_attachment_metadata', array( 'width' => 800, 'height' => 600 ) );
+				} else {
+					update_post_meta( $id, '_wp_attachment_metadata', array( 'width' => 1200, 'height' => 800 ) );
+				}
+				return $id;
+			}
+		};
+		$importer->options = array( 'image_replacing' => 'on', 'scaling' => 'raw', 'width' => '1200', 'height' => '800' );
+		return $importer;
+	}
+
+	public function test_banner_image_is_not_reused_for_gallery_crop() {
+		$importer = $this->importer();
+		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
+
+		$banner_id = $importer->attach_image(
+			$image,
+			$this->post_id,
+			array(
+				'width'    => '1920',
+				'height'   => '600',
+				'cropping' => 'c',
+			)
+		);
+
+		$gallery_id = $importer->attach_image( $image, $this->post_id );
+
+		$this->assertNotSame( $banner_id, $gallery_id );
+		$this->assertSame( 2, $importer->downloads );
+	}
+
+	public function test_same_size_and_crop_is_reused() {
+		$importer = $this->importer();
+		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
+
+		$first  = $importer->attach_image( $image, $this->post_id, array( 'width' => '800', 'height' => '600', 'cropping' => 'h' ) );
+		$second = $importer->attach_image( $image, $this->post_id, array( 'width' => '800', 'height' => '600', 'cropping' => 'h' ) );
+
+		$this->assertSame( $first, $second );
+		$this->assertSame( 1, $importer->downloads );
+	}
+
+	public function test_older_attachment_without_size_meta_explicit_request_matches_dimensions() {
+		$importer = $this->importer();
+		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
+
+		// Simulate an older banner import: has lsx_wetu_id but no lsx_wetu_size.
+		$old = wetu_test_insert_post( 'attachment', $this->post_id );
+		add_post_meta( $old, 'lsx_wetu_id', 'A/1/photo.jpg' );
+		update_post_meta( $old, '_wp_attachment_metadata', array( 'width' => 1920, 'height' => 600 ) );
+
+		$banner_id = $importer->attach_image( $image, $this->post_id, array( 'width' => '1920', 'height' => '600', 'cropping' => 'c' ) );
+		$this->assertSame( $old, $banner_id );
+		$this->assertSame( 0, $importer->downloads );
+
+		// A default-size request must not reuse the banner-sized old attachment.
+		$gallery_id = $importer->attach_image( $image, $this->post_id );
+		$this->assertNotSame( $old, $gallery_id );
+		$this->assertSame( 1, $importer->downloads );
+	}
+}

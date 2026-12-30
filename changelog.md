@@ -1,5 +1,14 @@
 # Change log
 #
+## [[1.5.5]]() - 2026-12-30
+
+### Fixed
+- Image imports no longer request Wetu's `raw` ImageHandler mode (returns HTTP 500). When `raw` is selected, the importer uses the height-scaled mode (`h`) at the configured width/height, as releases before 1.5.4 did.
+- Existing gallery, room, featured and banner images are kept when a replacement download fails (no deletion before a successful download).
+- Image cleanup no longer deletes attachments still referenced elsewhere (featured images, galleries, room `units` galleries, banner/image meta fields, post content ID classes/file URLs, term meta, options).
+- Re-importing the same item reuses unchanged images (matched by Wetu `url_fragment` / `lsx_wetu_id`) instead of creating duplicate attachments, with Replace Images on or off. Existing duplicates are not mass-deleted.
+- Room images are no longer removed when a Wetu room image fails to download.
+
 ## [[1.5.4]](https://github.com/lightspeeddevelopment/wetu-importer/releases/tag/1.5.4) - 2026-12-29
 
 **Action needed:** PHP 8.3 is now required. Please check that your own Wetu API key is entered under Tools -> Import -> Wetu Content Importer -> Settings. A `WETU_API_KEY` constant, when defined, is used instead of the saved setting.

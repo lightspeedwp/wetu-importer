@@ -417,7 +417,7 @@ class LSX_WETU_Importer_Settings {
 									echo 'checked="checked"';
 								}
 								?>
-								name="scaling" value="raw" /> <?php esc_html_e( 'Get the Full size image, no cropping takes place.', 'lsx-wetu-importer' ); ?><br />
+								name="scaling" value="raw" /> <?php esc_html_e( 'Not available on Wetu (returns an error). The importer uses the height-scaled image (h) at the set width/height instead.', 'lsx-wetu-importer' ); ?><br />
 								<input type="radio"
 								<?php
 								if ( isset( $options['scaling'] ) && '' !== $options['scaling'] && 'c' === $options['scaling'] ) {

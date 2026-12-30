@@ -5,7 +5,7 @@ Tags: lsx, tour operator, travel, tourism, itinerary
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.5.4
+Stable tag: 1.5.5
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -53,6 +53,13 @@ The plugin uses Action Scheduler background processing to manage large imports e
 3. **Itinerary Blocks:** Display your itineraries in beautiful, Gutenberg-compatible layouts.
 
 == Changelog ==
+= 1.5.5 =
+* Fixed: image imports no longer request Wetu's "raw" ImageHandler mode (which returns HTTP 500). When "raw" is selected, the importer uses the height-scaled mode (h) at the configured width/height, as releases before 1.5.4 did.
+* Fixed: existing gallery, room, featured and banner images are kept when a replacement download fails.
+* Fixed: image cleanup no longer deletes attachments that are still used elsewhere (featured images, galleries, room images, banner/image meta, post content, term meta, options).
+* Fixed: re-importing the same item reuses unchanged images (matched by Wetu URL fragment) instead of creating duplicate attachments, with Replace Images on or off. Existing duplicates are not mass-deleted.
+* Fixed: room images are no longer removed when a Wetu room image fails to download.
+
 = 1.5.4 =
 * PHP 8.3 is now required. Please confirm your site runs PHP 8.3 or higher before updating.
 * Please check that your own Wetu API key is entered under Tools -> Import -> Wetu Content Importer -> Settings.
@@ -75,5 +82,8 @@ The plugin uses Action Scheduler background processing to manage large imports e
 * Updated references, links, and plugin assets.
 
 == Upgrade Notice ==
+= 1.5.5 =
+Fixes image import failures when "raw" scaling is selected, prevents image loss on failed downloads, avoids deleting images still used elsewhere, and prevents duplicate image attachments on re-import.
+
 = 1.5.4 =
 Requires PHP 8.3 or higher. Please check that your own Wetu API key is entered under Tools -> Import -> Wetu Content Importer -> Settings. Automated syncs will not send Wetu API requests when no key is configured.

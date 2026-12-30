@@ -1,0 +1,459 @@
+<?php
+/**
+ * Image import and image-usage methods shared by the WETU importers.
+ *
+ * Kept in a trait, apart from the main plugin class, so these methods can be unit-tested
+ * without loading the whole plugin.
+ *
+ * @package LSX_WETU_Importer
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Attaches WETU images to posts, reuses existing copies and checks where an image is used.
+ *
+ * Expects the using class to provide $options, $found_attachments, get_scaling_url()
+ * and attach_external_image2().
+ */
+trait LSX_WETU_Importer_Images {
+
+	/**
+	 * Resolves the requested image size to concrete cropping/width/height values.
+	 *
+	 * @param array|false $args width/height/cropping overrides.
+	 * @return array{cropping:string,width:string,height:string}
+	 */
+	public function get_resolved_image_size( $args = array() ) {
+		$defaults = array(
+			'width'    => '1024',
+			'height'   => '768',
+			// 'cropping' => 'w',
+			'cropping' => 'h',
+		);
+
+		if ( false !== $this->options ) {
+			if ( isset( $this->options['width'] ) && '' !== $this->options['width'] ) {
+				$defaults['width'] = $this->options['width'];
+			}
+
+			if ( isset( $this->options['height'] ) && '' !== $this->options['height'] ) {
+				$defaults['height'] = $this->options['height'];
+			}
+
+			if ( isset( $this->options['scaling'] ) && '' !== $this->options['scaling'] ) {
+				$defaults['cropping'] = $this->options['scaling'];
+			} elseif ( isset( $this->options['cropping'] ) && '' !== $this->options['cropping'] ) {
+				$defaults['cropping'] = $this->options['cropping'];
+			}
+		}
+
+		$args     = wp_parse_args( is_array( $args ) ? $args : array(), $defaults );
+		$cropping = (string) $args['cropping'];
+		// Wetu's raw ImageHandler mode returns 500. Use the pre-1.5.4 height-scaled mode instead.
+		if ( 'raw' === $cropping ) {
+			$cropping = 'h';
+		}
+
+		return array(
+			'cropping' => $cropping,
+			'width'    => (string) $args['width'],
+			'height'   => (string) $args['height'],
+		);
+	}
+
+	/**
+	 * Builds the Wetu ImageHandler URL.
+	 *
+	 * @param array $args width/height/cropping overrides.
+	 * @return string
+	 */
+	public function get_scaling_url( $args = array() ) {
+		$size = $this->get_resolved_image_size( $args );
+
+		return 'https://wetu.com/ImageHandler/' . $size['cropping'] . $size['width'] . 'x' . $size['height'] . '/';
+	}
+
+	/**
+	 * Returns the stored size key for a requested image size.
+	 *
+	 * @param array|false $image_sizes Requested size.
+	 * @return string
+	 */
+	public function get_wetu_image_size_key( $image_sizes = false ) {
+		$size = $this->get_resolved_image_size( $image_sizes );
+		return $size['cropping'] . '|' . $size['width'] . '|' . $size['height'];
+	}
+
+	/**
+	 * Checks whether an image is still used anywhere on the site, so it is safe to delete.
+	 *
+	 * Looks for the attachment ID in:
+	 * - post meta on any post, as a plain value (featured images, image fields) or inside a
+	 *   serialized array (galleries, room "units", banners);
+	 * - term meta, as a plain value or inside a serialized array;
+	 * - options, as a plain value or inside a serialized array;
+	 * - post content, as a block/classic-editor image ID, gallery shortcode ID, or as the
+	 *   attachment file URL (including resized variants like -300x200.jpg / -scaled.jpg).
+	 *
+	 * The attachment's own meta is ignored. Pass $ignore_meta_key to also ignore one meta key on
+	 * $post_id, for the meta a sync has just replaced (for example "gallery" or "units").
+	 *
+	 * A false match only keeps an image that could have been deleted, so the checks lean towards "in use".
+	 *
+	 * @param int|string $image_id        The attachment ID.
+	 * @param int|string $post_id         The post being synced.
+	 * @param string     $ignore_meta_key A meta key on $post_id to leave out of the check.
+	 * @return bool True when the image is referenced somewhere.
+	 */
+	public function is_image_being_used( $image_id = '', $post_id = '', $ignore_meta_key = '' ) {
+		global $wpdb;
+
+		$image_id = (int) $image_id;
+		if ( 0 >= $image_id ) {
+			return false;
+		}
+
+		$value      = (string) $image_id;
+		$int_match  = '%' . $wpdb->esc_like( 'i:' . $image_id . ';' ) . '%';
+		$text_match = '%' . $wpdb->esc_like( '"' . $image_id . '"' ) . '%';
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$post_meta = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM `{$wpdb->postmeta}`
+				WHERE `post_id` != %d
+				AND NOT ( `post_id` = %d AND `meta_key` = %s )
+				AND ( `meta_value` = %s OR `meta_value` LIKE %s OR `meta_value` LIKE %s )",
+				$image_id,
+				(int) $post_id,
+				(string) $ignore_meta_key,
+				$value,
+				$int_match,
+				$text_match
+			)
+		);
+
+		if ( 0 < $post_meta ) {
+			return true;
+		}
+
+		$term_meta = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM `{$wpdb->termmeta}`
+				WHERE `meta_value` = %s OR `meta_value` LIKE %s OR `meta_value` LIKE %s",
+				$value,
+				$int_match,
+				$text_match
+			)
+		);
+
+		if ( 0 < $term_meta ) {
+			return true;
+		}
+
+		if ( isset( $wpdb->options ) ) {
+			$options = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(*) FROM `{$wpdb->options}`
+					WHERE `option_value` = %s OR `option_value` LIKE %s OR `option_value` LIKE %s",
+					$value,
+					$int_match,
+					$text_match
+				)
+			);
+
+			if ( 0 < $options ) {
+				return true;
+			}
+		}
+
+		// Block images ("id":123, with any JSON whitespace) and classic-editor images (wp-image-123).
+		// Any non-digit may follow the ID, so either quote style and any whitespace match, but 1234 does not.
+		$content = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM `{$wpdb->posts}`
+				WHERE `post_type` != 'revision'
+				AND `post_content` REGEXP %s",
+				'(wp-image-|"id"[[:space:]]*:[[:space:]]*)' . $image_id . '([^0-9]|$)'
+			)
+		);
+
+		if ( 0 < $content ) {
+			return true;
+		}
+
+		// Classic [gallery ids="1,2,3"] shortcodes.
+		$gallery = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM `{$wpdb->posts}`
+				WHERE `post_type` != 'revision'
+				AND `post_content` REGEXP %s",
+				'\\[gallery[^\\]]*ids[[:space:]]*=[[:space:]]*[\'"][^\'"]*([^0-9]|^)' . $image_id . '([^0-9]|$)'
+			)
+		);
+
+		if ( 0 < $gallery ) {
+			return true;
+		}
+
+		$attachment_url = function_exists( 'wp_get_attachment_url' ) ? wp_get_attachment_url( $image_id ) : false;
+		if ( ! empty( $attachment_url ) ) {
+			$pathinfo = pathinfo( $attachment_url );
+			$base     = ( isset( $pathinfo['dirname'] ) ? $pathinfo['dirname'] : '' ) . '/' . ( isset( $pathinfo['filename'] ) ? $pathinfo['filename'] : '' );
+			$ext      = isset( $pathinfo['extension'] ) && '' !== $pathinfo['extension'] ? $pathinfo['extension'] : '';
+
+			$url_content = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(*) FROM `{$wpdb->posts}`
+					WHERE `post_type` != 'revision'
+					AND ( `post_content` LIKE %s OR `post_content` LIKE %s OR `post_content` LIKE %s )",
+					'%' . $wpdb->esc_like( $attachment_url ) . '%',
+					'%' . $wpdb->esc_like( $base . '-scaled.' . $ext ) . '%',
+					'%' . $wpdb->esc_like( $base . '-' ) . '%x%.' . $wpdb->esc_like( $ext ) . '%'
+				)
+			);
+
+			if ( 0 < $url_content ) {
+				return true;
+			}
+		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		return false;
+	}
+
+	/**
+	 * Gets attachment IDs for a WETU fragment attached to a post, newest first.
+	 *
+	 * @param string $url_fragment WETU URL fragment.
+	 * @param int    $parent_id    Parent post ID.
+	 * @return int[]
+	 */
+	public function get_existing_wetu_attachment_ids( $url_fragment = '', $parent_id = 0 ) {
+		global $wpdb;
+
+		if ( '' === (string) $url_fragment || empty( $parent_id ) ) {
+			return array();
+		}
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT p.ID FROM `{$wpdb->posts}` p
+				INNER JOIN `{$wpdb->postmeta}` m ON m.post_id = p.ID AND m.meta_key = 'lsx_wetu_id'
+				WHERE p.post_type = 'attachment' AND p.post_parent = %d AND m.meta_value = %s
+				ORDER BY p.ID DESC",
+				(int) $parent_id,
+				(string) $url_fragment
+			)
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		if ( empty( $ids ) || ! is_array( $ids ) ) {
+			return array();
+		}
+
+		return array_values( array_map( 'intval', $ids ) );
+	}
+
+	/**
+	 * Finds an attachment already imported from WETU for this post and requested size.
+	 *
+	 * @param string      $url_fragment The WETU image URL fragment, stored in the attachment's lsx_wetu_id meta.
+	 * @param int         $parent_id    The post the image is attached to.
+	 * @param array|false $image_sizes  Requested size.
+	 * @return int The newest matching attachment ID, or 0 when there is none.
+	 */
+	public function get_existing_wetu_attachment( $url_fragment = '', $parent_id = 0, $image_sizes = false ) {
+		$ids = $this->get_existing_wetu_attachment_ids( $url_fragment, $parent_id );
+		if ( empty( $ids ) ) {
+			return 0;
+		}
+
+		$requested_key = $this->get_wetu_image_size_key( $image_sizes );
+		$explicit      = is_array( $image_sizes ) && ! empty( $image_sizes );
+		$requested     = $this->get_resolved_image_size( $image_sizes );
+
+		foreach ( $ids as $attach_id ) {
+			$stored_key = get_post_meta( $attach_id, 'lsx_wetu_size', true );
+			if ( ! empty( $stored_key ) ) {
+				if ( $stored_key === $requested_key ) {
+					return $attach_id;
+				}
+				continue;
+			}
+
+			// Older attachment without size meta.
+			if ( $explicit ) {
+				$meta   = function_exists( 'wp_get_attachment_metadata' ) ? wp_get_attachment_metadata( $attach_id ) : array();
+				$width  = is_array( $meta ) && isset( $meta['width'] ) ? (int) $meta['width'] : 0;
+				$height = is_array( $meta ) && isset( $meta['height'] ) ? (int) $meta['height'] : 0;
+				if ( $width === (int) $requested['width'] && $height === (int) $requested['height'] ) {
+					return $attach_id;
+				}
+				continue;
+			}
+
+			// Default-size request: reuse any that is not banner-sized (1920x600).
+			$meta   = function_exists( 'wp_get_attachment_metadata' ) ? wp_get_attachment_metadata( $attach_id ) : array();
+			$width  = is_array( $meta ) && isset( $meta['width'] ) ? (int) $meta['width'] : 0;
+			$height = is_array( $meta ) && isset( $meta['height'] ) ? (int) $meta['height'] : 0;
+			if ( 1920 === $width && 600 === $height ) {
+				continue;
+			}
+			return $attach_id;
+		}
+
+		return 0;
+	}
+
+	/**
+	 * Attaches 1 image
+	 *
+	 * @param array|false $v           The WETU image data.
+	 * @param int         $parent_id   The post to attach the image to.
+	 * @param array|false $image_sizes Scaling arguments for the WETU image URL.
+	 * @param bool        $banner      Unused, kept for compatibility.
+	 */
+	public function attach_image( $v = false, $parent_id = 0, $image_sizes = false, $banner = false ) {
+		if ( false !== $v ) {
+			if ( ! empty( $v['url_fragment'] ) && ! empty( $parent_id ) ) {
+				$existing_id = $this->get_existing_wetu_attachment( $v['url_fragment'], $parent_id, $image_sizes );
+				if ( 0 < $existing_id ) {
+					return $existing_id;
+				}
+			}
+
+			$temp_fragment = explode( '/', $v['url_fragment'] );
+			$url_filename  = $temp_fragment[ count( $temp_fragment ) - 1 ];
+			$url_filename  = str_replace( array( '.jpg', '.png', '.jpeg' ), '', $url_filename );
+			$url_filename  = trim( $url_filename );
+			$url_filename  = str_replace( ' ', '_', $url_filename );
+
+			$image_replacing = isset( $this->options['image_replacing'] ) ? $this->options['image_replacing'] : '';
+			if ( 'on' !== $image_replacing && in_array( $url_filename, $this->found_attachments ) ) {
+				return array_search( $url_filename, $this->found_attachments );
+			}
+
+			$postdata = array();
+
+			if ( empty( $v['label'] ) ) {
+				$v['label'] = '';
+			}
+
+			if ( ! empty( $v['description'] ) ) {
+				$desc     = wp_strip_all_tags( $v['description'] );
+				$postdata = array(
+					'post_excerpt' => $desc,
+				);
+			}
+
+			if ( ! empty( $v['section'] ) ) {
+				$desc     = wp_strip_all_tags( $v['section'] );
+				$postdata = array(
+					'post_excerpt' => $desc,
+				);
+			}
+
+			$attach_id = null;
+			// Resizor - add option to setting if required.
+			$fragment  = str_replace( ' ', '%20', $v['url_fragment'] );
+			$url       = $this->get_scaling_url( $image_sizes ) . $fragment;
+			$attach_id = $this->attach_external_image2( $url, $parent_id, '', $v['label'], $postdata );
+			// A failed download returns a WP_Error, which can't be used as an array key.
+			if ( ! empty( $attach_id ) && ! is_wp_error( $attach_id ) ) {
+				$this->found_attachments[ $attach_id ] = $url_filename;
+				add_post_meta( $attach_id, 'lsx_wetu_id', $v['url_fragment'], true );
+				add_post_meta( $attach_id, 'lsx_wetu_size', $this->get_wetu_image_size_key( $image_sizes ), true );
+				return $attach_id;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Creates the main gallery data
+	 */
+	public function create_main_gallery( $data, $id ) {
+		if ( is_array( $data[0]['content']['images'] ) && ! empty( $data[0]['content']['images'] ) ) {
+			$replacing        = isset( $this->options['image_replacing'] ) && 'on' === $this->options['image_replacing'];
+			$current_gallery  = get_post_meta( $id, 'gallery', true );
+			$previous_gallery = ( is_array( $current_gallery ) && ! empty( $current_gallery ) ) ? $current_gallery : array();
+			$has_existing     = ! empty( $previous_gallery );
+
+			$counter         = 0;
+			$new_gallery     = array();
+			$download_failed = false;
+
+			foreach ( $data[0]['content']['images'] as $image_data ) {
+
+				if ( ( 0 === $counter && false !== $this->featured_image ) || ( 1 === $counter && false !== $this->banner_image ) ) {
+					$counter++;
+
+					if ( false !== $this->image_limit && false !== $this->image_limit ) {
+						$this->image_limit++;
+					}
+
+					continue;
+				}
+
+				if ( false !== $this->image_limit && $counter >= $this->image_limit ) {
+					continue;
+				}
+
+				$attach_id  = $this->attach_image( $image_data, $id );
+				$temp_image = ( ! empty( $attach_id ) && ! is_wp_error( $attach_id ) ) ? wp_get_attachment_image_src( $attach_id, 'full' ) : false;
+				if ( false !== $temp_image && is_array( $temp_image ) ) {
+					$new_gallery[ $attach_id ] = $temp_image[0];
+				} else {
+					$download_failed = true;
+				}
+
+				$counter++;
+			}
+
+			// If a download failed, keep the existing gallery if there is one; otherwise save what was downloaded.
+			if ( $download_failed ) {
+				if ( $has_existing ) {
+					return;
+				}
+				if ( ! empty( $new_gallery ) ) {
+					$this->gallery_meta = $new_gallery;
+					update_post_meta( $id, 'gallery', $this->gallery_meta );
+				}
+				return;
+			}
+
+			if ( ! empty( $new_gallery ) ) {
+				$this->gallery_meta = $new_gallery;
+				update_post_meta( $id, 'gallery', $this->gallery_meta );
+			}
+
+			// Only delete previous gallery images after a successful replacement.
+			if ( $replacing && ! empty( $previous_gallery ) && ! empty( $new_gallery ) ) {
+				foreach ( $previous_gallery as $g_key => $g ) {
+					$attachment_id = is_numeric( $g_key ) && (int) $g_key > 0 ? (int) $g_key : ( is_numeric( $g ) ? (int) $g : 0 );
+					if ( 0 === $attachment_id ) {
+						continue;
+					}
+					if ( isset( $new_gallery[ $attachment_id ] ) ) {
+						continue;
+					}
+					if ( 'attachment' !== get_post_type( $attachment_id ) ) {
+						continue;
+					}
+					// Never delete images not imported from WETU.
+					if ( '' === (string) get_post_meta( $attachment_id, 'lsx_wetu_id', true ) ) {
+						continue;
+					}
+					if ( false === $this->is_image_being_used( $attachment_id, $id, 'gallery' ) ) {
+						wp_delete_attachment( $attachment_id, true );
+					}
+				}
+			}
+		}
+	}
+}
