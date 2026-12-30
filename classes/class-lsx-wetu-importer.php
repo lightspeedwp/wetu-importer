@@ -1102,11 +1102,10 @@ class LSX_WETU_Importer {
 
 		$image = wp_remote_get( $url, array( 'timeout' => 30 ) );
 		if ( ! is_wp_error( $image ) && ! empty( $image ) && isset( $image['response'] ) && isset( $image['response']['code'] ) && 200 === (int) $image['response']['code'] ) {
-			$tmp = wp_tempnam( 'wetu-image' );
-			if ( ! $tmp ) {
+			$tmp = $this->save_temp_image( $url, wp_remote_retrieve_body( $image ) );
+			if ( is_wp_error( $tmp ) || ! $tmp ) {
 				return false;
 			}
-			$wp_filesystem->put_contents( $tmp, wp_remote_retrieve_body( $image ) );
 			$wp_filesystem->chmod( $tmp, FS_CHMOD_FILE );
 
 			preg_match( '/[^\?]+\.(tif|TIFF|jpg|JPG|jpe|JPE|jpeg|JPEG|gif|GIF|png|PNG|pdf|PDF|bmp|BMP)/', $url, $matches );    // fix file filename for query strings

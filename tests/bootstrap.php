@@ -66,6 +66,9 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		/** @var array */
 		public $queued_imports = array();
 
+		/** @var array */
+		public $import_queue = array();
+
 		/** @var int|false */
 		public $featured_image = false;
 
@@ -162,6 +165,23 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 				return $current_status;
 			}
 			return 'publish';
+		}
+
+		/**
+		 * Saves the queue to the option.
+		 */
+		public function save_queue() {
+			if ( empty( $this->import_queue ) ) {
+				return;
+			}
+			$queued_imports = get_option( 'lsx_wetu_importer_que', array() );
+			if ( ! is_array( $queued_imports ) ) {
+				$queued_imports = array();
+			}
+			$saved_imports        = array_values( array_unique( array_merge( $queued_imports, $this->import_queue ) ) );
+			update_option( 'lsx_wetu_importer_que', $saved_imports, false );
+			$this->queued_imports = $saved_imports;
+			$this->import_queue   = array();
 		}
 
 		/**

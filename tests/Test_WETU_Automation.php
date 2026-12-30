@@ -1,0 +1,158 @@
+<?php
+/**
+ * Tests for the automatic WETU sync automation fixes (M8).
+ *
+ * @package lsx\wetu_importer\classes
+ */
+
+use lsx\wetu_importer\classes\WETU_Automation;
+use lsx\wetu_importer\classes\WETU_Sync_Rules;
+
+require_once dirname( __DIR__ ) . '/classes/class-wetu-sync-rules.php';
+require_once dirname( __DIR__ ) . '/classes/class-wetu-automation.php';
+
+class Test_WETU_Automation extends PHPUnit\Framework\TestCase {
+
+	protected function setUp(): void {
+		wetu_test_reset_store();
+	}
+
+	/**
+	 * A minimal WETU itinerary payload for a tour import.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function itinerary() {
+		return array(
+			'name'          => 'Safari Tour',
+			'last_modified' => '2026-12-01T10:00:00Z',
+			'legs'          => array(),
+		);
+	}
+
+	public function test_draft_removed_tour_marks_it_as_sync_drafted() {
+		$id = wetu_test_insert_post( 'tour' );
+		update_post_meta( $id, 'lsx_wetu_id', 'WETU-1' );
+		$GLOBALS['wetu_test_store']['posts'][ $id ]['post_status'] = 'publish';
+
+		$automation = WETU_Automation::get_instance();
+		$automation->draft_removed_tour( $id );
+
+		$this->assertSame( 'draft', get_post_status( $id ) );
+		$this->assertSame( 1, (int) get_post_meta( $id, WETU_Automation::META_SYNC_DRAFTED, true ) );
+		$this->assertSame( WETU_Sync_Rules::STATUS_REMOVED, get_post_meta( $id, WETU_Automation::META_STATUS, true ) );
+	}
+
+	public function test_sync_drafted_tour_is_republished_after_a_successful_import() {
+		$id = wetu_test_insert_post( 'tour' );
+		update_post_meta( $id, 'lsx_wetu_id', 'WETU-1' );
+		update_post_meta( $id, 'lsx_wetu_modified_date', '2026-01-01' );
+		update_post_meta( $id, WETU_Automation::META_SYNC_DRAFTED, 1 );
+		$GLOBALS['wetu_test_store']['posts'][ $id ]['post_status'] = 'draft';
+
+		$GLOBALS['wetu_test_http'] = array(
+			'response' => array( 'code' => 200 ),
+			'body'     => json_encode( $this->itinerary() ),
+		);
+
+		$automation = WETU_Automation::get_instance();
+		$result     = $automation->import_tour( 'WETU-1', $id, array() );
+
+		$this->assertSame( $id, $result );
+		$this->assertSame( 'publish', get_post_status( $id ) );
+		$this->assertSame( '', get_post_meta( $id, WETU_Automation::META_SYNC_DRAFTED, true ) );
+		$this->assertSame( WETU_Sync_Rules::STATUS_OK, get_post_meta( $id, WETU_Automation::META_STATUS, true ) );
+	}
+
+	public function test_editor_chosen_draft_stays_draft_on_import() {
+		$id = wetu_test_insert_post( 'tour' );
+		update_post_meta( $id, 'lsx_wetu_id', 'WETU-1' );
+		update_post_meta( $id, 'lsx_wetu_modified_date', '2026-01-01' );
+		$GLOBALS['wetu_test_store']['posts'][ $id ]['post_status'] = 'draft';
+
+		$GLOBALS['wetu_test_http'] = array(
+			'response' => array( 'code' => 200 ),
+			'body'     => json_encode( $this->itinerary() ),
+		);
+
+		$automation = WETU_Automation::get_instance();
+		$result     = $automation->import_tour( 'WETU-1', $id, array() );
+
+		$this->assertSame( $id, $result );
+		$this->assertSame( 'draft', get_post_status( $id ) );
+	}
+
+	public function test_get_pin_returns_error_without_api_key_and_does_not_request() {
+		update_option( 'lsx_wetu_importer_settings', array() );
+		$GLOBALS['wetu_test_http_urls'] = array();
+
+		$automation = WETU_Automation::get_instance();
+		$result     = $automation->get_pin( 'PIN-1' );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'lsx_wetu_no_api_key', $result->code );
+		$this->assertSame( array(), $GLOBALS['wetu_test_http_urls'] );
+	}
+
+	public function test_get_pin_accepts_a_single_pin_object() {
+		update_option( 'lsx_wetu_importer_settings', array( 'api_key' => 'KEY' ) );
+		$GLOBALS['wetu_test_http'] = array(
+			'response' => array( 'code' => 200 ),
+			'body'     => json_encode(
+				array(
+					'name'          => 'Lodge',
+					'last_modified' => '2026-12-01T10:00:00Z',
+				)
+			),
+		);
+
+		$automation = WETU_Automation::get_instance();
+		$result     = $automation->get_pin( 'PIN-1' );
+
+		$this->assertIsArray( $result );
+		$this->assertSame( 'Lodge', $result[0]['name'] );
+	}
+
+	public function test_get_pin_accepts_a_list_of_pins() {
+		update_option( 'lsx_wetu_importer_settings', array( 'api_key' => 'KEY' ) );
+		$GLOBALS['wetu_test_http'] = array(
+			'response' => array( 'code' => 200 ),
+			'body'     => json_encode(
+				array(
+					array(
+						'name'          => 'Lodge',
+						'last_modified' => '2026-12-01T10:00:00Z',
+					),
+				)
+			),
+		);
+
+		$automation = WETU_Automation::get_instance();
+		$result     = $automation->get_pin( 'PIN-1' );
+
+		$this->assertIsArray( $result );
+		$this->assertSame( 'Lodge', $result[0]['name'] );
+	}
+
+	public function test_failed_sync_error_redacts_request_url() {
+		$id = wetu_test_insert_post( 'tour' );
+
+		$automation = WETU_Automation::get_instance();
+		$automation->set_status( $id, WETU_Sync_Rules::STATUS_FAILED, 'Failed https://wetu.com/API/Itinerary/SECRET123/Get?id=1 timeout' );
+
+		$this->assertSame( 'Failed [url removed] timeout', get_post_meta( $id, WETU_Automation::META_ERROR, true ) );
+	}
+
+	public function test_failed_new_tour_error_redacts_request_url() {
+		update_option( WETU_Automation::FAILED_NEW_OPTION, array() );
+		$GLOBALS['wetu_test_http'] = new WP_Error( 'http', 'Timeout at https://wetu.com/API/Itinerary/SECRET123/Get?id=1' );
+
+		$automation = WETU_Automation::get_instance();
+		$automation->import_tour( 'WETU-NEW', 0, array() );
+
+		$failed = get_option( WETU_Automation::FAILED_NEW_OPTION, array() );
+		$this->assertArrayHasKey( 'WETU-NEW', $failed );
+		$this->assertStringNotContainsString( 'SECRET123', $failed['WETU-NEW']['error'] );
+		$this->assertStringContainsString( '[url removed]', $failed['WETU-NEW']['error'] );
+	}
+}

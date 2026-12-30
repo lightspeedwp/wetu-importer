@@ -93,6 +93,15 @@ class WETU_Automation {
 	const META_SYNCED = 'lsx_wetu_last_synced';
 
 	/**
+	 * Post meta: set when the sync moved a tour to draft because it was gone
+	 * from WETU. Used to publish it again if it returns, without relying on the
+	 * sync status (which is overwritten with "queued" before the import).
+	 *
+	 * @var string
+	 */
+	const META_SYNC_DRAFTED = 'lsx_wetu_sync_drafted';
+
+	/**
 	 * Holds class instance
 	 *
 	 * @since 1.0.0
@@ -359,7 +368,7 @@ class WETU_Automation {
 				return new \WP_Error(
 					'lsx_wetu_list_failed',
 					/* translators: 1: the tag, 2: the error. */
-					sprintf( __( 'The WETU tour list for the tag "%1$s" could not be fetched: %2$s', 'lsx-wetu-importer' ), $tag, $response->get_error_message() )
+					sprintf( __( 'The WETU tour list for the tag "%1$s" could not be fetched: %2$s', 'lsx-wetu-importer' ), $tag, $this->redact_message( $response->get_error_message() ) )
 				);
 			}
 
@@ -482,6 +491,8 @@ class WETU_Automation {
 			return;
 		}
 
+		// Mark this as the sync's own draft so it can be republished if it returns.
+		update_post_meta( (int) $tour_id, self::META_SYNC_DRAFTED, 1 );
 		$this->set_status( $tour_id, WETU_Sync_Rules::STATUS_REMOVED, __( 'Moved to draft: the tour is no longer in WETU with a sync tag.', 'lsx-wetu-importer' ) );
 	}
 
@@ -596,6 +607,20 @@ class WETU_Automation {
 			$modified = WETU_Sync_Rules::to_timestamp( isset( $data['last_modified'] ) ? $data['last_modified'] : '' );
 			update_post_meta( $id, 'lsx_wetu_modified_date', 0 !== $modified ? $modified : time() );
 
+			// A tour the sync drafted (gone from WETU) is published again when it returns.
+			if ( get_post_meta( $id, self::META_SYNC_DRAFTED, true ) ) {
+				// Only while it is still a draft: an editor may have changed it since.
+				if ( 'draft' === get_post_status( $id ) ) {
+					wp_update_post(
+						array(
+							'ID'          => $id,
+							'post_status' => 'publish',
+						)
+					);
+				}
+				delete_post_meta( $id, self::META_SYNC_DRAFTED );
+			}
+
 			$this->set_status( $id, WETU_Sync_Rules::STATUS_OK );
 			$this->forget_failed_new_tour( $wetu_id );
 			$this->maybe_enqueue_images( $id );
@@ -642,7 +667,7 @@ class WETU_Automation {
 
 		if ( is_wp_error( $response ) ) {
 			/* translators: %s: the error. */
-			return new \WP_Error( 'lsx_wetu_get_failed', sprintf( __( 'The itinerary could not be fetched from WETU: %s', 'lsx-wetu-importer' ), $response->get_error_message() ) );
+			return new \WP_Error( 'lsx_wetu_get_failed', sprintf( __( 'The itinerary could not be fetched from WETU: %s', 'lsx-wetu-importer' ), $this->redact_message( $response->get_error_message() ) ) );
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
@@ -665,6 +690,7 @@ class WETU_Automation {
 	 * @return void
 	 */
 	protected function tour_failed( $wetu_id, $tour_id, $error ) {
+		$error = $this->redact_message( $error );
 		if ( $tour_id > 0 ) {
 			$this->set_status( $tour_id, WETU_Sync_Rules::STATUS_FAILED, $error );
 			return;
@@ -789,17 +815,33 @@ class WETU_Automation {
 	 * @return array<int, array<string, mixed>>|\WP_Error
 	 */
 	public function get_pin( $wetu_id ) {
-		$response = wp_remote_get( 'https://wetu.com/API/Pins/' . rawurlencode( (string) $this->get_api_key() ) . '/Get?ids=' . rawurlencode( $wetu_id ), array( 'timeout' => 60 ) );
+		$api_key = $this->get_api_key();
+
+		if ( empty( $api_key ) ) {
+			return new \WP_Error( 'lsx_wetu_no_api_key', __( 'No WETU API key is set.', 'lsx-wetu-importer' ) );
+		}
+
+		$response = wp_remote_get( 'https://wetu.com/API/Pins/' . rawurlencode( (string) $api_key ) . '/Get?ids=' . rawurlencode( $wetu_id ), array( 'timeout' => 60 ) );
 
 		if ( is_wp_error( $response ) ) {
 			/* translators: %s: the error. */
-			return new \WP_Error( 'lsx_wetu_get_failed', sprintf( __( 'The content could not be fetched from WETU: %s', 'lsx-wetu-importer' ), $response->get_error_message() ) );
+			return new \WP_Error( 'lsx_wetu_get_failed', sprintf( __( 'The content could not be fetched from WETU: %s', 'lsx-wetu-importer' ), $this->redact_message( $response->get_error_message() ) ) );
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 
-		if ( 200 !== $code || ! is_array( $data ) || empty( $data[0] ) ) {
+		if ( 200 !== $code || ! is_array( $data ) || empty( $data ) ) {
+			/* translators: %d: the HTTP status code. */
+			return new \WP_Error( 'lsx_wetu_get_failed', sprintf( __( 'The content could not be read from WETU (HTTP %d).', 'lsx-wetu-importer' ), $code ) );
+		}
+
+		// Accept both a list of pins and a single pin object.
+		if ( ! isset( $data[0] ) ) {
+			$data = array( $data );
+		}
+
+		if ( empty( $data[0] ) ) {
 			/* translators: %d: the HTTP status code. */
 			return new \WP_Error( 'lsx_wetu_get_failed', sprintf( __( 'The content could not be read from WETU (HTTP %d).', 'lsx-wetu-importer' ), $code ) );
 		}
@@ -997,6 +1039,7 @@ class WETU_Automation {
 	 * @return void
 	 */
 	public function set_status( $item_id, $status, $error = '' ) {
+		$error = '' !== $error ? $this->redact_message( $error ) : '';
 		update_post_meta( $item_id, self::META_STATUS, $status );
 
 		if ( '' !== $error ) {
@@ -1023,6 +1066,7 @@ class WETU_Automation {
 	 * @return void
 	 */
 	protected function record_run( $status, $message, $counts = array() ) {
+		$message = $this->redact_message( $message );
 		update_option(
 			self::LAST_RUN_OPTION,
 			array(
@@ -1054,7 +1098,7 @@ class WETU_Automation {
 	 */
 	protected function log( $type, $message ) {
 		if ( class_exists( 'ActionScheduler_Logger' ) ) {
-			\ActionScheduler_Logger::instance()->log( $type, $message );
+			\ActionScheduler_Logger::instance()->log( $type, $this->redact_message( $message ) );
 		}
 	}
 
@@ -1145,15 +1189,14 @@ class WETU_Automation {
 	}
 
 	/**
-	 * Logs a WETU automation error without exposing the API key.
+	 * Remove request URLs from an error message so an API key is never stored.
 	 *
 	 * @param string $message Error message.
-	 * @return void
+	 * @return string
 	 */
-	private function log_error( $message ) {
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+	protected function redact_message( $message ) {
 		// Request errors can quote the URL, which carries the API key.
-		error_log( 'Wetu Content Importer: ' . preg_replace( '#https?://[^\s"\']+#i', '[url removed]', $message ) );
+		return preg_replace( '#https?://[^\s"\']+#i', '[url removed]', (string) $message );
 	}
 
 	/**
