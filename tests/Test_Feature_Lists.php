@@ -18,6 +18,10 @@ class Test_Feature_Lists_Importer extends LSX_WETU_Importer_Accommodation {
 
 class Test_Feature_Lists extends PHPUnit\Framework\TestCase {
 
+	protected function setUp(): void {
+		wetu_test_reset_store();
+	}
+
 	public function test_feature_lists_save_the_recorded_fields() {
 		$cases = array(
 			'full'        => array(

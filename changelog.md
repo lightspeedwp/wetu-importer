@@ -83,6 +83,7 @@
 
 ### Updated
 - Tour, accommodation and destination imports, and the settings and welcome screens, now share code that was repeated. They work as before. ([#263](https://github.com/lightspeedwp/wetu-importer/pull/263))
+- The importers now share one permission check for searching and importing. Saving the settings without permission shows an error instead of doing nothing. ([#264](https://github.com/lightspeedwp/wetu-importer/pull/264))
 - Renovate now handles dependency updates, set by `renovate.json`: weekly on Monday mornings (Africa/Johannesburg) for npm, Composer and GitHub Actions, with a weekly lock-file refresh. Major updates and lock-file refreshes open as draft pull requests, and Mergify only merges a Renovate pull request once Node.js CI passes on Node 24 and 26.
 - Node.js CI runs on pull requests into `develop` as well as `master`. The `Cancel` workflow, which failed on every run because GitHub disabled the `set-env` command, is replaced by a `concurrency` group.
 - Minimum required PHP version raised to 8.2 (only non-EOL versions supported).

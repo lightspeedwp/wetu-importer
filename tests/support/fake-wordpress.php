@@ -47,6 +47,7 @@ function wetu_test_reset_store() {
 	$GLOBALS['wetu_test_http_urls'] = array();
 	$GLOBALS['wetu_test_post_cache'] = array();
 	$GLOBALS['wetu_test_post_types'] = array();
+	$GLOBALS['wetu_test_capabilities'] = array( 'import', 'manage_options' );
 	unset( $GLOBALS['wetu_test_http'], $GLOBALS['wetu_test_update_fails'] );
 }
 
@@ -982,6 +983,32 @@ if ( ! function_exists( 'sanitize_text_field' ) ) {
 	}
 }
 
+/*
+ * Users and stopped requests: tests list what the user may do in
+ * $GLOBALS['wetu_test_capabilities'], and catch WETU_Test_Died, whose code is
+ * the HTTP status.
+ */
+class WETU_Test_Died extends Exception {}
+
+if ( ! function_exists( 'current_user_can' ) ) {
+	function current_user_can( $capability ) {
+		return in_array( $capability, $GLOBALS['wetu_test_capabilities'], true );
+	}
+}
+if ( ! function_exists( 'wp_die' ) ) {
+	function wp_die( $message = '', $title = '', $args = array() ) {
+		throw new WETU_Test_Died( (string) $message, $args['response'] ?? 500 );
+	}
+}
+if ( ! function_exists( 'check_ajax_referer' ) ) {
+	function check_ajax_referer( $action, $query_arg = false ) {
+		if ( ! wp_verify_nonce( $_REQUEST[ $query_arg ] ?? '', $action ) ) {
+			wp_die( '-1', '', array( 'response' => 403 ) );
+		}
+		return 1;
+	}
+}
+
 if ( ! function_exists( 'term_exists' ) ) {
 	function term_exists( $term = null, $taxonomy = '', $parent = null ) {
 		foreach ( $GLOBALS['wetu_test_store']['terms'] ?? array() as $stored ) {
@@ -1050,27 +1077,9 @@ if ( ! function_exists( 'esc_url' ) ) {
 	}
 }
 
-if ( ! function_exists( 'current_user_can' ) ) {
-	function current_user_can( $capability, ...$args ) {
-		return $GLOBALS['wetu_test_current_user_can'] ?? true;
-	}
-}
-
 if ( ! function_exists( 'wp_unslash' ) ) {
 	function wp_unslash( $value ) {
 		return is_array( $value ) ? array_map( 'wp_unslash', $value ) : stripslashes( (string) $value );
-	}
-}
-
-if ( ! function_exists( 'check_ajax_referer' ) ) {
-	function check_ajax_referer( $action = -1, $query_arg = false, $die = true ) {
-		return 1;
-	}
-}
-
-if ( ! function_exists( 'wp_die' ) ) {
-	function wp_die( $message = '', $title = '', $args = array() ) {
-		throw new RuntimeException( (string) $message );
 	}
 }
 

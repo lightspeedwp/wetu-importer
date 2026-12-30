@@ -283,9 +283,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	public function process_ajax_search() {
 		$return = false;
 		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
-		if ( ! current_user_can( 'import' ) ) {
-			wp_die( esc_html__( 'You do not have permission to do this.', 'lsx-wetu-importer' ), '', array( 'response' => 403 ) );
-		}
+		$this->require_import_permission();
 
 		if ( isset( $_POST['action'] ) && 'lsx_tour_importer' === $_POST['action'] && isset( $_POST['type'] ) && $_POST['type'] === $this->tab_slug ) {
 			$tours = get_transient( 'lsx_ti_tours' );
@@ -480,9 +478,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	public function process_ajax_import() {
 		$return = false;
 		check_ajax_referer( 'lsx_wetu_ajax_action', 'security' );
-		if ( ! current_user_can( 'import' ) ) {
-			wp_die( esc_html__( 'You do not have permission to do this.', 'lsx-wetu-importer' ), '', array( 'response' => 403 ) );
-		}
+		$this->require_import_permission();
 		if ( isset( $_POST['action'] ) && 'lsx_import_items' === $_POST['action'] && isset( $_POST['type'] ) && $_POST['type'] === $this->tab_slug && isset( $_POST['wetu_id'] ) ) {
 
 			$wetu_id = sanitize_text_field( wp_unslash( $_POST['wetu_id'] ) );

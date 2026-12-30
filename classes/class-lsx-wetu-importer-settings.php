@@ -412,11 +412,11 @@ class LSX_WETU_Importer_Settings {
 	 * @return void
 	 */
 	public function save_options() {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
 		if ( ! isset( $_POST['lsx_wetu_importer_save_options'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['lsx_wetu_importer_save_options'] ) ), 'lsx_wetu_importer_save' ) ) {
 			return;
+		}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to change these settings.', 'lsx-wetu-importer' ), '', array( 'response' => 403 ) );
 		}
 		$existing_options = lsx_wetu_get_options();
 		$data_to_save     = array();

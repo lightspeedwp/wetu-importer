@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/trait-lsx-wetu-importer-ajax.php';
 // Image import helpers shared with the accommodation importer.
 require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
 require_once __DIR__ . '/trait-lsx-wetu-importer-import-steps.php';
@@ -29,6 +30,7 @@ require_once __DIR__ . '/trait-lsx-wetu-importer-locks.php';
  */
 class LSX_WETU_Importer {
 
+	use LSX_WETU_Importer_Ajax;
 	use LSX_WETU_Importer_Images;
 	use LSX_WETU_Importer_Import_Steps;
 	use LSX_WETU_Importer_List_Table;

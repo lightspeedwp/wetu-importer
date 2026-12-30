@@ -48,7 +48,8 @@ Private. Prints one settings row with a checkbox, for every checkbox except **En
 #### `save_options()`
 
 Handles submission of the settings form.
-- Requires `current_user_can( 'manage_options' )` and a valid nonce (`wp_verify_nonce( ..., 'lsx_wetu_importer_save' )`), both read with `wp_unslash()`/sanitisation.
+- Executed on `admin_init` (registered in the constructor).
+- Does nothing without a valid nonce (`wp_verify_nonce( ..., 'lsx_wetu_importer_save' )`), read with `wp_unslash()`/sanitisation. With one, it answers 403 unless the user has the `manage_options` capability.
 - Iterates over every key in `$this->defaults`, sanitizing `wp_unslash( $_POST[ $key ] )` with `sanitize_text_field()` and defaulting missing fields (unchecked checkboxes) to `''`.
 - A blank `api_key` keeps the existing saved key; `sync_removed_tours` is validated with `WETU_Sync_Rules::sanitize_removed_action()` (default `leave`).
 - Clears the `lsx_ti_tours` transient, `lsx_ti_tours_api_options` and the upgrade notice option, then logs a neutral audit line (user ID only, never the API key).

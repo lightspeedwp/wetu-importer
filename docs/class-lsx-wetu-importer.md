@@ -247,7 +247,7 @@ None defined in this file (relies on externally-defined constants: `LSX_WETU_IMP
 
 ### `process_ajax_search()` / `process_ajax_import()`
 
-- AJAX handlers bound to `wp_ajax_lsx_tour_importer` and `wp_ajax_lsx_import_items` (the `wp_ajax_nopriv_*` hooks were removed in 1.5.3); each checks `current_user_can( 'import' )`, rejecting with HTTP 403 otherwise, then delegates to `$this->current_importer->process_ajax_search()`/`process_ajax_import()` and calls `die()`. The subclass handlers still call `check_ajax_referer( 'lsx_wetu_ajax_action', 'security' )` for CSRF protection.
+- AJAX handlers bound to `wp_ajax_lsx_tour_importer` and `wp_ajax_lsx_import_items` (the `wp_ajax_nopriv_*` hooks were removed in 1.5.3); each delegates to `$this->current_importer->process_ajax_search()`/`process_ajax_import()` and calls `die()`. Each importer's handler starts by checking the `lsx_wetu_ajax_action` nonce and, with `require_import_permission()` (`LSX_WETU_Importer_Ajax`), the `import` capability. It answers 403 otherwise.
 
 ### `format_completed_row( $response )` / `format_error( $response )`
 
@@ -337,6 +337,10 @@ This creates the plugin's single global instance immediately when the file is lo
 ## Shared traits
 
 The importers share code through three traits that this class uses. Unit tests can load a trait on its own, but not this class, because it starts the plugin when it is loaded.
+
+### `LSX_WETU_Importer_Ajax` (`trait-lsx-wetu-importer-ajax.php`)
+
+- `require_import_permission()` stops an AJAX request with a 403 unless the user has the `import` capability.
 
 ### `LSX_WETU_Importer_Images` (`trait-lsx-wetu-importer-images.php`)
 

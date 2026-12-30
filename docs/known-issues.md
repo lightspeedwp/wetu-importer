@@ -30,8 +30,8 @@ Observations for maintainers, current at 1.5.3. Verify before relying on any of 
 ## Previously reported items fixed in 1.5.3
 
 - AJAX list rows now escape values (`format_row()` in accommodation, destination and tours).
-- AJAX search/import endpoints are authenticated (`current_user_can( 'import' )`) and the `wp_ajax_nopriv_*` hooks were removed.
-- `LSX_WETU_Importer_Settings::save_options()` now requires `manage_options`, unslashes input, keeps a saved API key when the field is blank, and masks the API key in the form.
+- AJAX search/import endpoints are authenticated (`require_import_permission()`, which needs the `import` capability) and the `wp_ajax_nopriv_*` hooks were removed.
+- `LSX_WETU_Importer_Settings::save_options()` now answers 403 without `manage_options`, unslashes input, keeps a saved API key when the field is blank, and masks the API key in the form.
 - `set_term()` returns `0` instead of indexing a `WP_Error`; `multineedle_stripos()` uses an array accumulator; dynamic destination properties are declared on the base class.
 - `Tours::import_row()` uses `lsx_wetu_get_synced_post_status()`, so private tours stay private; `set_map_data()` no longer reads past the points array; `set_facilities()` guards missing groups.
 - `save_merged_field()` starts connection lists with the new connection instead of an empty element; `set_continent()` assigns a newly created term.
