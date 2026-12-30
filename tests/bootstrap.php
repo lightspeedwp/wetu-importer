@@ -92,6 +92,11 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		 */
 		public function set_variables() {}
 
+		/**
+		 * The accommodation and destination importers save the map with this; it is not tested here.
+		 */
+		public function set_map_data( $data, $id, $zoom = '10' ) {}
+
 	}
 }
 

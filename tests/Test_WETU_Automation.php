@@ -132,6 +132,7 @@ class Test_WETU_Automation extends PHPUnit\Framework\TestCase {
 				array(
 					'name'          => 'Lodge',
 					'last_modified' => '2026-12-01T10:00:00Z',
+					'content'       => array( 'general_description' => 'A lodge.' ),
 				)
 			),
 		);
