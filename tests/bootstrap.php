@@ -142,8 +142,8 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		/**
 		 * Decides the post status to use when importing into an existing or new post.
 		 *
-		 * Editors' chosen statuses are kept. Draft placeholders (never fully imported)
-		 * are published; an imported draft stays draft. Tour drafts are always kept.
+		 * A private post stays private. Draft, pending and scheduled are kept for posts that were already imported. Anything
+		 * else (new posts, placeholders, trash) is published.
 		 *
 		 * @param int $id The post ID, or 0 for a new post.
 		 * @return string
@@ -154,25 +154,20 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 				return 'publish';
 			}
 			$current_status = get_post_status( $id );
-			if ( in_array( $current_status, array( 'private', 'pending', 'future' ), true ) ) {
+			// A private post is never made public by an import, imported before or not.
+			if ( 'private' === $current_status ) {
 				return $current_status;
 			}
-			if ( 'draft' === $current_status ) {
-				// Tours keep an editor's draft on re-import. Accommodation/destination
-				// placeholders (no import date) are published; imported drafts keep their status.
-				if ( 'tour' === get_post_type( $id ) || '' !== (string) get_post_meta( $id, 'lsx_wetu_modified_date', true ) ) {
-					return $current_status;
-				}
+			if ( in_array( $current_status, array( 'draft', 'pending', 'future' ), true ) && '' !== (string) get_post_meta( $id, 'lsx_wetu_modified_date', true ) ) {
+				return $current_status;
 			}
 			return 'publish';
 		}
 
 		/**
-		 * No-op for methods not needed in unit tests.
+		 * The importers call this when constructed; nothing to set up here.
 		 */
-		public function __call( $name, $arguments ) {
-			return null;
-		}
+		public function set_variables() {}
 
 		/**
 		 * Copy of fixed find_current_accommodation() for tests.

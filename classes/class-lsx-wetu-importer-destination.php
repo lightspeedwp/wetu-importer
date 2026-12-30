@@ -402,7 +402,8 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 			if ( false !== $searched_items ) {
 				$return = implode( $searched_items );
 			}
-			echo $return;
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- AJAX response output; no WP JSON API available for raw HTML rows.
+			print_r( $return );
 		} else {
 			echo esc_html__( 'None found', 'lsx-wetu-importer' );
 		}

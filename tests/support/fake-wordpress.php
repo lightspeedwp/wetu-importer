@@ -359,33 +359,59 @@ class WETU_Test_WPDB {
 	}
 
 	/**
-	 * Answers queries that return columns.
+	 * Answers prepared queries that return a single column.
 	 *
-	 * @param string $token Token from prepare().
+	 * @param string $token Token from prepare(), or a raw SQL string.
 	 * @return array
 	 */
 	public function get_col( $token ) {
-		list( $query, $args ) = $this->prepared[ $token ];
-		$store                = $GLOBALS['wetu_test_store'];
+		if ( isset( $this->prepared[ $token ] ) ) {
+			list( $query, $args ) = $this->prepared[ $token ];
+		} else {
+			$query = (string) $token;
+			$args  = array();
+		}
+		$store = $GLOBALS['wetu_test_store'];
 
-		// get_existing_wetu_attachment_ids(): attachment IDs for this parent+fragment.
-		if ( false !== strpos( $query, 'INNER JOIN' ) && false !== strpos( $query, 'lsx_wetu_id' ) ) {
-			list( $parent_id, $fragment ) = $args;
-			$found                       = array();
+		// get_existing_wetu_attachment_ids(): attachment IDs for this parent with this lsx_wetu_id.
+		if ( false !== strpos( $query, 'lsx_wetu_id' ) && false !== strpos( $query, 'attachment' ) && false !== strpos( $query, 'post_parent' ) ) {
+			$parent_id = (int) ( $args[0] ?? 0 );
+			$fragment  = (string) ( $args[1] ?? '' );
+			$ids       = array();
 			foreach ( $store['postmeta'] as $row ) {
-				$post = $store['posts'][ $row['post_id'] ] ?? null;
-				if ( $post && 'attachment' === $post['post_type'] && ( 'trash' !== ( $post['post_status'] ?? '' ) ) && (int) $parent_id === $post['post_parent']
-					&& 'lsx_wetu_id' === $row['meta_key'] && (string) $fragment === $row['meta_value'] ) {
-					$found[] = (int) $post['ID'];
+				if ( 'lsx_wetu_id' !== $row['meta_key'] || (string) $row['meta_value'] !== $fragment || (int) $row['post_id'] <= 0 ) {
+					continue;
 				}
+				$post = $store['posts'][ $row['post_id'] ] ?? null;
+				if ( ! $post || 'attachment' !== $post['post_type'] || ( 'trash' === ( $post['post_status'] ?? '' ) ) || (int) $post['post_parent'] !== $parent_id ) {
+					continue;
+				}
+				$ids[] = (int) $post['ID'];
 			}
-			rsort( $found );
-			return array_values( array_unique( $found ) );
+			rsort( $ids );
+			return array_values( array_unique( $ids ) );
+		}
+
+		// tour_wetu_ref_posts_search(): post IDs whose lsx_wetu_ref matches the search term.
+		if ( false !== strpos( $query, 'lsx_wetu_ref' ) && false !== strpos( $query, 'LIKE' ) ) {
+			$like = (string) ( $args[0] ?? '' );
+			$term = trim( $like, '%' );
+			$ids  = array();
+			foreach ( $store['postmeta'] as $row ) {
+				if ( 'lsx_wetu_ref' !== $row['meta_key'] ) {
+					continue;
+				}
+				if ( '' !== $term && false === strpos( (string) $row['meta_value'], $term ) ) {
+					continue;
+				}
+				$ids[] = (int) $row['post_id'];
+			}
+			return array_values( array_unique( $ids ) );
 		}
 
 		// lsx_wetu_get_post_count(): post IDs of a type with a status.
 		if ( 0 === strpos( $query, 'SELECT `ID` FROM ' ) ) {
-			$rows = $this->get_posts_by_status( $args[0], $args[1] );
+			$rows = $this->get_posts_by_status( $args[0] ?? '', $args[1] ?? '' );
 			return array_map(
 				function ( $row ) {
 					return $row->ID;
@@ -396,7 +422,6 @@ class WETU_Test_WPDB {
 
 		throw new RuntimeException( 'The fake $wpdb does not understand this query: ' . $query );
 	}
-
 	/**
 	 * Answers prepared queries that return rows.
 	 *
@@ -460,6 +485,7 @@ class WETU_Test_WPDB {
 		throw new RuntimeException( 'The fake $wpdb does not understand this query: ' . $query );
 	}
 
+
 	/**
 	 * The posts of a type with a status, as objects with an ID.
 	 *
@@ -483,8 +509,16 @@ if ( ! class_exists( 'WP_Error' ) ) {
 		/** @var string */
 		public $code;
 
+		/** @var string */
+		public $message;
+
 		public function __construct( $code = '', $message = '' ) {
-			$this->code = $code;
+			$this->code    = $code;
+			$this->message = $message;
+		}
+
+		public function get_error_message( $code = '' ) {
+			return $this->message;
 		}
 	}
 }
@@ -771,13 +805,19 @@ if ( ! function_exists( 'wp_remote_get' ) ) {
 
 if ( ! function_exists( 'wp_remote_retrieve_response_code' ) ) {
 	function wp_remote_retrieve_response_code( $response ) {
-		return is_array( $response ) && isset( $response['response']['code'] ) ? $response['response']['code'] : ( $response['response']['code'] ?? 0 );
+		if ( is_array( $response ) && isset( $response['response']['code'] ) ) {
+			return $response['response']['code'];
+		}
+		return 0;
 	}
 }
 
 if ( ! function_exists( 'wp_remote_retrieve_body' ) ) {
 	function wp_remote_retrieve_body( $response ) {
-		return is_array( $response ) && isset( $response['body'] ) ? $response['body'] : ( $response['body'] ?? '' );
+		if ( is_array( $response ) && isset( $response['body'] ) ) {
+			return $response['body'];
+		}
+		return '';
 	}
 }
 

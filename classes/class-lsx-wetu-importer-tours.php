@@ -517,7 +517,6 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 					$return = $this->import_row( $jdata, $wetu_id, $post_id, $team_members, $content );
 					$this->format_completed_row( $return );
 					$this->save_queue();
-					$this->cleanup_posts();
 					$this->attach_destination_images( $content );
 					$this->clean_attached_destinations( $return );
 				}
@@ -572,8 +571,11 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 
 		// Create or update the post.
 		if ( false !== $id && '0' !== $id ) {
-			$post['ID']          = $id;
-			$post['post_status'] = $this->get_import_post_status( $id );
+			$post['ID'] = $id;
+			// Keep the status an editor chose. Anything else, such as a tour in the trash, is published.
+			if ( ! in_array( get_post_status( $id ), array( 'draft', 'pending', 'private', 'future' ), true ) ) {
+				$post['post_status'] = 'publish';
+			}
 			$custom_titles_enabled        = isset( $this->options ) && isset( $this->options['disable_tour_title'] ) && 'on' === $this->options['disable_tour_title'];
 			$current_title_is_placeholder = ( (string) get_the_title( $id ) === (string) $wetu_id );
 			if ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) || $current_title_is_placeholder ) {

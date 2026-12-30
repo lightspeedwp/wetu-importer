@@ -343,7 +343,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 			if ( false !== $searched_items ) {
 				$return = implode( $searched_items );
 			}
-			echo $return;
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- AJAX response output; no WP JSON API available for raw HTML rows.
+			print_r( $return );
 		}
 
 		wp_die();
@@ -472,7 +473,6 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 					$return = $this->import_row( $adata, $wetu_id, $post_id, $team_members, $content, $safari_brands );
 					$this->format_completed_row( $return );
 					$this->remove_from_queue( $return );
-					$this->cleanup_posts();
 				}
 			} else {
 				$this->format_error( esc_html__( 'There was a problem importing your accommodation, please try refreshing the page.', 'lsx-wetu-importer' ) );

@@ -154,13 +154,6 @@ class LSX_WETU_Importer {
 	public $gallery_meta = array();
 
 	/**
-	 * The post ids to clean up (make sure the connected items are only singular)
-	 *
-	 * @var      array()
-	 */
-	public $cleanup_posts = array();
-
-	/**
 	 * Image Limit
 	 *
 	 * @var      int
@@ -296,13 +289,6 @@ class LSX_WETU_Importer {
 
 		// Set the options.
 		$this->options = $options;
-
-		$temp_options = get_option( '_lsx-to_settings', false );
-		if ( is_array( $temp_options ) ) {
-			$this->accommodation_settings = isset( $temp_options['accommodation'] ) ? $temp_options['accommodation'] : false;
-			$this->tour_settings          = isset( $temp_options['tour'] ) ? $temp_options['tour'] : false;
-			$this->destination_settings   = isset( $temp_options['destination'] ) ? $temp_options['destination'] : false;
-		}
 
 		$this->api_key = false;
 
@@ -1428,9 +1414,6 @@ class LSX_WETU_Importer {
 
 			// Save the item to display in the queue
 			$this->queue_item( $dest_id );
-
-			// Save the item to clean up the amount of connections.
-			//$this->cleanup_posts[ $dest_id ] = 'tour_to_destination';
 		}
 
 		return $dest_id;
@@ -1511,8 +1494,8 @@ class LSX_WETU_Importer {
 	/**
 	 * Decides the post status to use when importing into an existing or new post.
 	 *
-	 * Editors' chosen statuses are kept. Draft placeholders (never fully imported)
-	 * are published; an imported draft stays draft. Tour drafts are always kept.
+	 * A private post stays private. Draft, pending and scheduled are kept for posts that were already imported. Anything
+	 * else (new posts, placeholders, trash) is published.
 	 *
 	 * @param int $id The post ID, or 0 for a new post.
 	 * @return string
@@ -1523,15 +1506,12 @@ class LSX_WETU_Importer {
 			return 'publish';
 		}
 		$current_status = get_post_status( $id );
-		if ( in_array( $current_status, array( 'private', 'pending', 'future' ), true ) ) {
+		// A private post is never made public by an import, imported before or not.
+		if ( 'private' === $current_status ) {
 			return $current_status;
 		}
-		if ( 'draft' === $current_status ) {
-			// Tours keep an editor's draft on re-import. Accommodation/destination
-			// placeholders (no import date) are published; imported drafts keep their status.
-			if ( 'tour' === get_post_type( $id ) || '' !== (string) get_post_meta( $id, 'lsx_wetu_modified_date', true ) ) {
-				return $current_status;
-			}
+		if ( in_array( $current_status, array( 'draft', 'pending', 'future' ), true ) && '' !== (string) get_post_meta( $id, 'lsx_wetu_modified_date', true ) ) {
+			return $current_status;
 		}
 		return 'publish';
 	}
