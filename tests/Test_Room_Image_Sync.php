@@ -374,4 +374,34 @@ class Test_Room_Image_Sync extends PHPUnit\Framework\TestCase {
 		$this->assertSame( $before_ids, $this->saved_room_image_ids() );
 		$this->assertCount( 2, wetu_test_attachment_ids() );
 	}
+
+	/**
+	 * Two Wetu rooms with the same name do not both take the same previous room's gallery.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_duplicate_named_rooms_do_not_share_previous_gallery() {
+		$this->importer()->set_room_data( $this->wetu_data( array( 'Suite' => array( '1/suite_a.jpg' ) ) ), $this->post_id );
+		$before = $this->saved_room_image_ids();
+
+		$importer = $this->importer();
+		$importer->set_room_data(
+			array(
+				array(
+					'rooms' => array(
+						array( 'name' => 'Suite', 'description' => 'A room.' ),
+						array( 'name' => 'Suite', 'description' => 'A room.' ),
+					),
+				),
+			),
+			$this->post_id
+		);
+
+		$units = get_post_meta( $this->post_id, 'units', true );
+		$this->assertCount( 2, $units );
+		$first  = isset( $units[0]['gallery'] ) ? array_keys( $units[0]['gallery'] ) : array();
+		$second = isset( $units[1]['gallery'] ) ? array_keys( $units[1]['gallery'] ) : array();
+		$this->assertSame( $before, $first );
+		$this->assertSame( array(), $second );
+	}
 }

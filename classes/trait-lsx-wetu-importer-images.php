@@ -97,19 +97,6 @@ trait LSX_WETU_Importer_Images {
 	/**
 	 * Checks whether an image is still used anywhere on the site, so it is safe to delete.
 	 *
-	 * Looks for the attachment ID in:
-	 * - post meta on any post, as a plain value (featured images, image fields) or inside a
-	 *   serialized array (galleries, room "units", banners);
-	 * - term meta, as a plain value or inside a serialized array;
-	 * - options, as a plain value or inside a serialized array;
-	 * - post content, as a block/classic-editor image ID, gallery shortcode ID, or as the
-	 *   attachment file URL (including resized variants like -300x200.jpg / -scaled.jpg).
-	 *
-	 * The attachment's own meta is ignored. Pass $ignore_meta_key to also ignore one meta key on
-	 * $post_id, for the meta a sync has just replaced (for example "gallery" or "units").
-	 *
-	 * A false match only keeps an image that could have been deleted, so the checks lean towards "in use".
-	 *
 	 * @since 1.5.5
 	 *
 	 * @param int|string $image_id        The attachment ID.
@@ -125,113 +112,218 @@ trait LSX_WETU_Importer_Images {
 			return false;
 		}
 
-		$value      = (string) $image_id;
-		$int_match  = '%' . $wpdb->esc_like( 'i:' . $image_id . ';' ) . '%';
-		$text_match = '%' . $wpdb->esc_like( '"' . $image_id . '"' ) . '%';
+		$id_patterns  = $this->get_attachment_id_reference_patterns( $image_id );
+		$file_pattern = $this->get_attachment_file_reference_pattern( $image_id );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$post_meta = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(*) FROM `{$wpdb->postmeta}`
-				WHERE `post_id` != %d
-				AND NOT ( `post_id` = %d AND `meta_key` = %s )
-				AND ( `meta_value` = %s OR `meta_value` LIKE %s OR `meta_value` LIKE %s )",
-				$image_id,
-				(int) $post_id,
-				(string) $ignore_meta_key,
-				$value,
-				$int_match,
-				$text_match
-			)
-		);
-
-		if ( 0 < $post_meta ) {
+		if ( $this->meta_value_has_reference( $wpdb->postmeta, 'post_id', $image_id, (int) $post_id, (string) $ignore_meta_key, $id_patterns, $file_pattern ) ) {
 			return true;
 		}
 
-		$term_meta = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(*) FROM `{$wpdb->termmeta}`
-				WHERE `meta_value` = %s OR `meta_value` LIKE %s OR `meta_value` LIKE %s",
-				$value,
-				$int_match,
-				$text_match
-			)
-		);
-
-		if ( 0 < $term_meta ) {
+		if ( $this->meta_value_has_reference( $wpdb->termmeta, 'term_id', 0, 0, '', $id_patterns, $file_pattern ) ) {
 			return true;
 		}
 
-		if ( isset( $wpdb->options ) ) {
-			$options = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM `{$wpdb->options}`
-					WHERE `option_value` = %s OR `option_value` LIKE %s OR `option_value` LIKE %s",
-					$value,
-					$int_match,
-					$text_match
-				)
-			);
+		if ( isset( $wpdb->options ) && $this->meta_value_has_reference( $wpdb->options, 'option_id', 0, 0, '', $id_patterns, $file_pattern ) ) {
+			return true;
+		}
 
-			if ( 0 < $options ) {
+		if ( '' !== $file_pattern && isset( $wpdb->term_taxonomy ) ) {
+			$term_description = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$wpdb->term_taxonomy}` WHERE `description` REGEXP %s", $file_pattern ) );
+			if ( 0 < $term_description ) {
 				return true;
 			}
 		}
 
-		// Block images ("id":123, with any JSON whitespace) and classic-editor images (wp-image-123).
-		// Any non-digit may follow the ID, so either quote style and any whitespace match, but 1234 does not.
-		$content = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(*) FROM `{$wpdb->posts}`
-				WHERE `post_type` != 'revision'
-				AND `post_content` REGEXP %s",
-				'(wp-image-|"id"[[:space:]]*:[[:space:]]*)' . $image_id . '([^0-9]|$)'
-			)
-		);
-
-		if ( 0 < $content ) {
-			return true;
-		}
-
-		// Classic [gallery ids="1,2,3"] shortcodes.
-		$gallery = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(*) FROM `{$wpdb->posts}`
-				WHERE `post_type` != 'revision'
-				AND `post_content` REGEXP %s",
-				'\\[gallery[^\\]]*ids[[:space:]]*=[[:space:]]*[\'"]?([0-9]+[[:space:]]*,[[:space:]]*)*' . $image_id . '([^0-9]|$)'
-			)
-		);
-
-		if ( 0 < $gallery ) {
-			return true;
-		}
-
-		$attachment_url = function_exists( 'wp_get_attachment_url' ) ? wp_get_attachment_url( $image_id ) : false;
-		if ( ! empty( $attachment_url ) ) {
-			$pathinfo = pathinfo( $attachment_url );
-			$base     = ( isset( $pathinfo['dirname'] ) ? $pathinfo['dirname'] : '' ) . '/' . ( isset( $pathinfo['filename'] ) ? $pathinfo['filename'] : '' );
-			$ext      = isset( $pathinfo['extension'] ) && '' !== $pathinfo['extension'] ? $pathinfo['extension'] : '';
-
-			$url_content = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM `{$wpdb->posts}`
-					WHERE `post_type` != 'revision'
-					AND ( `post_content` LIKE %s OR `post_content` LIKE %s OR `post_content` LIKE %s )",
-					'%' . $wpdb->esc_like( $attachment_url ) . '%',
-					'%' . $wpdb->esc_like( $base . '-scaled.' . $ext ) . '%',
-					'%' . $wpdb->esc_like( $base . '-' ) . '%x%.' . $wpdb->esc_like( $ext ) . '%'
-				)
-			);
-
-			if ( 0 < $url_content ) {
+		if ( '' !== $file_pattern ) {
+			$post_excerpt = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$wpdb->posts}` WHERE `ID` != %d AND `post_type` != 'revision' AND `post_excerpt` REGEXP %s", $image_id, $file_pattern ) );
+			if ( 0 < $post_excerpt ) {
 				return true;
 			}
+		}
+
+		if ( $this->post_content_has_reference( $image_id, $file_pattern ) ) {
+			return true;
 		}
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		return false;
+	}
+
+	/**
+	 * ID reference patterns for meta/options values.
+	 *
+	 * @since 1.5.5
+	 *
+	 * @param int $image_id Attachment ID.
+	 * @return array
+	 */
+	public function get_attachment_id_reference_patterns( $image_id ) {
+		return array(
+			'%i:' . (int) $image_id . ';%',
+			'%"' . (int) $image_id . '"%',
+			'(^|,)[[:space:]]*' . (int) $image_id . '[[:space:]]*(,|$)',
+			'"id"[[:space:]]*:[[:space:]]*' . (int) $image_id . '([^0-9]|$)',
+			'"ids"[[:space:]]*:[[:space:]]*\\[[^]]*([^0-9]|^)' . (int) $image_id . '([^0-9]|$)',
+		);
+	}
+
+	/**
+	 * Builds one REGEXP matching attachment file references.
+	 *
+	 * @since 1.5.5
+	 *
+	 * @param int $image_id Attachment ID.
+	 * @return string
+	 */
+	public function get_attachment_file_reference_pattern( $image_id ) {
+		$relative_base = $this->get_attachment_relative_base( $image_id );
+		if ( '' === $relative_base ) {
+			return '';
+		}
+
+		$ext = '';
+		$attachment_meta = function_exists( 'wp_get_attachment_metadata' ) ? wp_get_attachment_metadata( $image_id ) : array();
+		if ( is_array( $attachment_meta ) && ! empty( $attachment_meta['file'] ) ) {
+			$ext = pathinfo( (string) $attachment_meta['file'], PATHINFO_EXTENSION );
+		}
+		if ( '' === $ext ) {
+			$attachment_url = function_exists( 'wp_get_attachment_url' ) ? wp_get_attachment_url( $image_id ) : '';
+			if ( ! empty( $attachment_url ) ) {
+				$path = (string) wp_parse_url( $attachment_url, PHP_URL_PATH );
+				$ext  = pathinfo( $path, PATHINFO_EXTENSION );
+			}
+		}
+		if ( '' === $ext ) {
+			return '';
+		}
+
+		$bases = array( $relative_base );
+		if ( substr( $relative_base, -7 ) === '-scaled' ) {
+			$bases[] = substr( $relative_base, 0, -7 );
+		}
+
+		$quoted = array();
+		foreach ( $bases as $base ) {
+			$parts = array();
+			foreach ( explode( '/', $base ) as $part ) {
+				$parts[] = preg_quote( $part, '~' );
+			}
+			$quoted[] = implode( '(/|\\\\/)', $parts );
+		}
+
+		return '(' . implode( '|', $quoted ) . ')(-scaled)?(-[0-9]+x[0-9]+)?\\.' . preg_quote( $ext, '~' );
+	}
+
+	/**
+	 * Checks a meta/options table for ID or file references.
+	 *
+	 * @since 1.5.5
+	 *
+	 * @param string $table           Table name.
+	 * @param string $id_column       ID column name.
+	 * @param int    $attachment_id   Attachment ID.
+	 * @param int    $post_id         Post ID to ignore.
+	 * @param string $ignore_meta_key Meta key to ignore on the post.
+	 * @param array  $id_patterns     ID patterns.
+	 * @param string $file_pattern    File REGEXP pattern.
+	 * @return bool
+	 */
+	public function meta_value_has_reference( $table, $id_column, $attachment_id, $post_id, $ignore_meta_key, $id_patterns, $file_pattern ) {
+		global $wpdb;
+
+		$conditions = array();
+		$args       = array();
+
+		if ( $attachment_id > 0 && $post_id >= 0 && 'post_id' === $id_column ) {
+			$args[] = (int) $attachment_id;
+			$args[] = (int) $post_id;
+			$args[] = (string) $ignore_meta_key;
+			$where  = "`{$id_column}` != %d AND NOT ( `post_id` = %d AND `meta_key` = %s )";
+		} else {
+			$where = '1=1';
+		}
+
+		$column = ( 'option_id' === $id_column ) ? 'option_value' : 'meta_value';
+		foreach ( $id_patterns as $pattern ) {
+			if ( false !== strpos( $pattern, '%' ) ) {
+				$conditions[] = "`{$column}` LIKE %s";
+			} else {
+				$conditions[] = "`{$column}` REGEXP %s";
+			}
+			$args[] = $pattern;
+		}
+		if ( '' !== $file_pattern ) {
+			$conditions[] = "`{$column}` REGEXP %s";
+			$args[]       = $file_pattern;
+		}
+
+		if ( empty( $conditions ) ) {
+			return false;
+		}
+
+		$sql = "SELECT COUNT(*) FROM `{$table}` WHERE {$where} AND ( " . implode( ' OR ', $conditions ) . ' )';
+		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) ) > 0;
+	}
+
+	/**
+	 * Checks post content for image ID or file references.
+	 *
+	 * @since 1.5.5
+	 *
+	 * @param int    $image_id     Attachment ID.
+	 * @param string $file_pattern File REGEXP pattern.
+	 * @return bool
+	 */
+	public function post_content_has_reference( $image_id, $file_pattern ) {
+		global $wpdb;
+
+		$patterns = array(
+			'(wp-image-|"id"[[:space:]]*:[[:space:]]*)' . (int) $image_id . '([^0-9]|$)',
+			'"ids"[[:space:]]*:[[:space:]]*\\[[^]]*([^0-9]|^)' . (int) $image_id . '([^0-9]|$)',
+			'\\[gallery[^\\]]*(ids|include)[[:space:]]*=[[:space:]]*[\'"]?([0-9]+[[:space:]]*,[[:space:]]*)*' . (int) $image_id . '([^0-9]|$)',
+		);
+		if ( '' !== $file_pattern ) {
+			$patterns[] = $file_pattern;
+		}
+
+		$conditions = array();
+		foreach ( $patterns as $pattern ) {
+			$conditions[] = '`post_content` REGEXP %s';
+		}
+
+		$sql = "SELECT COUNT(*) FROM `{$wpdb->posts}` WHERE `post_type` != 'revision' AND ( " . implode( ' OR ', $conditions ) . ' )';
+		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $patterns ) ) > 0;
+	}
+
+	/**
+	 * Gets the upload-relative file path without extension for an attachment.
+	 *
+	 * @since 1.5.5
+	 *
+	 * @param int $image_id Attachment ID.
+	 * @return string
+	 */
+	public function get_attachment_relative_base( $image_id ) {
+		$attachment_meta = function_exists( 'wp_get_attachment_metadata' ) ? wp_get_attachment_metadata( $image_id ) : array();
+		$relative_path   = '';
+
+		if ( is_array( $attachment_meta ) && ! empty( $attachment_meta['file'] ) ) {
+			$relative_path = (string) $attachment_meta['file'];
+		} else {
+			$attachment_url = function_exists( 'wp_get_attachment_url' ) ? wp_get_attachment_url( $image_id ) : '';
+			if ( ! empty( $attachment_url ) ) {
+				$url_path      = (string) wp_parse_url( $attachment_url, PHP_URL_PATH );
+				$relative_path = ltrim( $url_path, '/' );
+				$relative_path = (string) preg_replace( '#^.*/uploads/#', '', $relative_path );
+			}
+		}
+
+		if ( '' === $relative_path ) {
+			return '';
+		}
+
+		return (string) preg_replace( '/\.[^.]+$/', '', $relative_path );
 	}
 
 	/**
@@ -331,8 +423,21 @@ trait LSX_WETU_Importer_Images {
 				continue;
 			}
 
-			// Default-size request: reuse any that is not banner-sized (1920x600).
+			// Default-size request: reuse non-banner attachments that are not too small for the requested mode.
 			if ( 1920 === $width && 600 === $height ) {
+				continue;
+			}
+			$too_small = false;
+			if ( $width > 0 && $height > 0 ) {
+				if ( 'h' === $requested['cropping'] ) {
+					$too_small = $height < ( (int) $requested['height'] / 2 );
+				} elseif ( 'w' === $requested['cropping'] ) {
+					$too_small = $width < ( (int) $requested['width'] / 2 );
+				} else {
+					$too_small = ( $width < ( (int) $requested['width'] / 2 ) || $height < ( (int) $requested['height'] / 2 ) );
+				}
+			}
+			if ( $too_small ) {
 				continue;
 			}
 			return $attach_id;

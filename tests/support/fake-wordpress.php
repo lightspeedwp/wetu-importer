@@ -18,12 +18,13 @@
  */
 function wetu_test_reset_store() {
 	$GLOBALS['wetu_test_store'] = array(
-		'posts'    => array(),
-		'postmeta' => array(),
-		'termmeta' => array(),
-		'options'  => array(),
-		'next_id'  => 100,
-		'next_mid' => 1,
+		'posts'         => array(),
+		'postmeta'      => array(),
+		'termmeta'      => array(),
+		'term_taxonomy' => array(),
+		'options'       => array(),
+		'next_id'       => 100,
+		'next_mid'      => 1,
 	);
 	$GLOBALS['wpdb'] = new WETU_Test_WPDB();
 }
@@ -44,6 +45,7 @@ function wetu_test_insert_post( $post_type = 'post', $post_parent = 0, $post_con
 		'post_status'  => ( 'attachment' === $post_type ) ? 'inherit' : 'publish',
 		'post_parent'  => (int) $post_parent,
 		'post_content' => $post_content,
+		'post_excerpt' => '',
 	);
 	return $id;
 }
@@ -60,6 +62,21 @@ function wetu_test_add_term_meta( $term_id, $key, $value ) {
 		'term_id'    => (int) $term_id,
 		'meta_key'   => $key,
 		'meta_value' => wetu_test_db_value( $value ),
+	);
+}
+
+/**
+ * Adds a term taxonomy row (for description matching).
+ *
+ * @param int    $term_id     Term ID.
+ * @param string $taxonomy    Taxonomy.
+ * @param string $description Description.
+ */
+function wetu_test_add_term_taxonomy( $term_id, $taxonomy, $description ) {
+	$GLOBALS['wetu_test_store']['term_taxonomy'][] = array(
+		'term_id'     => (int) $term_id,
+		'taxonomy'    => $taxonomy,
+		'description' => $description,
 	);
 }
 
@@ -130,6 +147,9 @@ class WETU_Test_WPDB {
 	/** @var string */
 	public $options = 'wp_options';
 
+	/** @var string */
+	public $term_taxonomy = 'wp_term_taxonomy';
+
 	/**
 	 * Prepared queries, by token.
 	 *
@@ -190,17 +210,23 @@ class WETU_Test_WPDB {
 
 		// is_image_being_used(): post meta.
 		if ( false !== strpos( $query, '`' . $this->postmeta . '`' ) && false !== strpos( $query, 'COUNT(*)' ) ) {
-			list( $image_id, $post_id, $ignore_key, $value, $like_a, $like_b ) = $args;
-			$count = 0;
+			$image_id   = (int) $args[0];
+			$post_id    = (int) $args[1];
+			$ignore_key = (string) $args[2];
+			$patterns   = array_slice( $args, 3 );
+			$count      = 0;
 			foreach ( $store['postmeta'] as $row ) {
-				if ( (int) $image_id === $row['post_id'] ) {
+				if ( $image_id === $row['post_id'] ) {
 					continue;
 				}
-				if ( (int) $post_id === $row['post_id'] && (string) $ignore_key === $row['meta_key'] ) {
+				if ( $post_id === $row['post_id'] && $ignore_key === $row['meta_key'] ) {
 					continue;
 				}
-				if ( $value === $row['meta_value'] || wetu_test_like( $row['meta_value'], $like_a ) || wetu_test_like( $row['meta_value'], $like_b ) ) {
-					$count++;
+				foreach ( $patterns as $pattern ) {
+					if ( $this->pattern_matches( $row['meta_value'], $pattern ) ) {
+						$count++;
+						break;
+					}
 				}
 			}
 			return (string) $count;
@@ -208,11 +234,13 @@ class WETU_Test_WPDB {
 
 		// is_image_being_used(): term meta.
 		if ( false !== strpos( $query, '`' . $this->termmeta . '`' ) ) {
-			list( $value, $like_a, $like_b ) = $args;
-			$count                           = 0;
+			$count = 0;
 			foreach ( $store['termmeta'] as $row ) {
-				if ( $value === $row['meta_value'] || wetu_test_like( $row['meta_value'], $like_a ) || wetu_test_like( $row['meta_value'], $like_b ) ) {
-					$count++;
+				foreach ( $args as $pattern ) {
+					if ( $this->pattern_matches( $row['meta_value'], $pattern ) ) {
+						$count++;
+						break;
+					}
 				}
 			}
 			return (string) $count;
@@ -220,18 +248,54 @@ class WETU_Test_WPDB {
 
 		// is_image_being_used(): options.
 		if ( false !== strpos( $query, '`' . $this->options . '`' ) ) {
-			list( $value, $like_a, $like_b ) = $args;
-			$count                           = 0;
+			$count = 0;
 			foreach ( $store['options'] as $opt_value ) {
 				$opt_value = wetu_test_db_value( $opt_value );
-				if ( $value === $opt_value || wetu_test_like( $opt_value, $like_a ) || wetu_test_like( $opt_value, $like_b ) ) {
-					$count++;
+				foreach ( $args as $pattern ) {
+					if ( $this->pattern_matches( $opt_value, $pattern ) ) {
+						$count++;
+						break;
+					}
 				}
 			}
 			return (string) $count;
 		}
 
-		// is_image_being_used(): post content file URL (LIKE/LIKE/LIKE).
+		// is_image_being_used(): term descriptions.
+		if ( false !== strpos( $query, '`' . $this->term_taxonomy . '`' ) ) {
+			$count = 0;
+			foreach ( $store['term_taxonomy'] as $row ) {
+				foreach ( $args as $pattern ) {
+					if ( $this->pattern_matches( $row['description'], $pattern ) ) {
+						$count++;
+						break;
+					}
+				}
+			}
+			return (string) $count;
+		}
+
+		// is_image_being_used(): post excerpt.
+		if ( false !== strpos( $query, '`' . $this->posts . '`' ) && false !== strpos( $query, 'post_excerpt' ) ) {
+			$image_id = (int) $args[0];
+			$patterns = array_slice( $args, 1 );
+			$count    = 0;
+			foreach ( $store['posts'] as $post ) {
+				if ( $image_id === (int) $post['ID'] || 'revision' === $post['post_type'] ) {
+					continue;
+				}
+				$excerpt = isset( $post['post_excerpt'] ) ? $post['post_excerpt'] : '';
+				foreach ( $patterns as $pattern ) {
+					if ( $this->pattern_matches( $excerpt, $pattern ) ) {
+						$count++;
+						break;
+					}
+				}
+			}
+			return (string) $count;
+		}
+
+		// is_image_being_used(): post content file/path LIKE.
 		if ( false !== strpos( $query, '`' . $this->posts . '`' ) && false !== strpos( $query, 'post_content' ) && false !== strpos( $query, 'LIKE' ) ) {
 			$count = 0;
 			foreach ( $store['posts'] as $post ) {
@@ -255,14 +319,32 @@ class WETU_Test_WPDB {
 				if ( 'revision' === $post['post_type'] ) {
 					continue;
 				}
-				if ( 1 === preg_match( '/' . $args[0] . '/i', $post['post_content'] ) ) {
-					$count++;
+				foreach ( $args as $pattern ) {
+					if ( 1 === preg_match( '~' . $pattern . '~i', $post['post_content'] ) ) {
+						$count++;
+						break;
+					}
 				}
 			}
 			return (string) $count;
 		}
 
 		throw new RuntimeException( 'The fake $wpdb does not understand this query: ' . $query );
+	}
+
+
+	/**
+	 * Matches a pattern as LIKE or REGEXP depending on shape.
+	 *
+	 * @param string $value   Value.
+	 * @param string $pattern Pattern.
+	 * @return bool
+	 */
+	private function pattern_matches( $value, $pattern ) {
+		if ( false !== strpos( $pattern, '%' ) ) {
+			return wetu_test_like( $value, $pattern );
+		}
+		return 1 === preg_match( '~' . $pattern . '~i', (string) $value );
 	}
 
 	/**

@@ -121,6 +121,10 @@ class Test_Gallery_Replace extends PHPUnit\Framework\TestCase {
 
 		$this->importer->create_main_gallery( $this->data( array( 'a/two.jpg' ) ), $this->post_id );
 
+		$gallery = get_post_meta( $this->post_id, 'gallery', true );
 		$this->assertSame( 'attachment', get_post_type( $old_id ), 'in-use attachment was deleted' );
+		$this->assertArrayNotHasKey( $old_id, $gallery );
+		$this->assertCount( 1, $gallery );
+		$this->assertNotSame( $old_id, array_key_first( $gallery ) );
 	}
 }

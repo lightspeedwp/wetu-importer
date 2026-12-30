@@ -694,7 +694,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				$previous_room_images = $this->get_room_image_ids( $previous_units );
 			}
 
-			$room_names = array_column( $data[0]['rooms'], 'name' );
+			$room_names   = array_column( $data[0]['rooms'], 'name' );
+			$used_indices = array();
 
 			foreach ( array_values( $data[0]['rooms'] ) as $room_index => $room ) {
 				$temp_room         = array();
@@ -734,12 +735,12 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 					// Keep the room's previous images until every new one can be attached.
 					if ( $room_image_failed ) {
-						$previous_room         = $this->find_previous_room( $previous_rooms, isset( $room['name'] ) ? $room['name'] : '', $room_index, $room_names );
+						$previous_room         = $this->find_previous_room( $previous_rooms, isset( $room['name'] ) ? $room['name'] : '', $room_index, $room_names, $used_indices );
 						$temp_room['gallery'] += $this->get_room_gallery( $previous_room );
 					}
 				} else {
 					// Wetu sent no images for this room; keep its previous gallery.
-					$previous_room = $this->find_previous_room( $previous_rooms, isset( $room['name'] ) ? $room['name'] : '', $room_index, $room_names );
+					$previous_room = $this->find_previous_room( $previous_rooms, isset( $room['name'] ) ? $room['name'] : '', $room_index, $room_names, $used_indices );
 					$gallery       = $this->get_room_gallery( $previous_room );
 					if ( ! empty( $gallery ) ) {
 						$temp_room['gallery'] = $gallery;
@@ -810,9 +811,14 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * @param string   $name           The room's name now.
 	 * @param int      $index          The room's position now.
 	 * @param string[] $current_names  Names of all the rooms now.
+	 * @param array    $used_indices   Previous room indices already matched.
 	 * @return array The room, or an empty array when there is none.
 	 */
-	public function find_previous_room( $previous_rooms, $name, $index, $current_names ) {
+	public function find_previous_room( $previous_rooms, $name, $index, $current_names, &$used_indices = array() ) {
+		if ( ! is_array( $used_indices ) ) {
+			$used_indices = array();
+		}
+
 		$titles     = array_map(
 			function ( $room ) {
 				return isset( $room['title'] ) ? $room['title'] : '';
@@ -822,18 +828,30 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 		$same_place = isset( $titles[ $index ] ) ? $titles[ $index ] : null;
 
 		// Rooms can share a name, so the one in the same position comes first.
-		if ( $name !== $same_place ) {
-			$found = array_search( $name, $titles, true );
+		if ( $name !== $same_place || in_array( $index, $used_indices, true ) ) {
+			$found = false;
+			foreach ( $titles as $i => $title ) {
+				if ( $title === $name && ! in_array( $i, $used_indices, true ) ) {
+					$found = $i;
+					break;
+				}
+			}
 			if ( false !== $found ) {
+				$used_indices[] = $found;
 				return $previous_rooms[ $found ];
 			}
 			// The room in this position is a different one that still exists, so this room is new.
-			if ( null === $same_place || in_array( $same_place, $current_names, true ) ) {
+			if ( null === $same_place || in_array( $same_place, $current_names, true ) || in_array( $index, $used_indices, true ) ) {
 				return array();
 			}
 		}
 
-		return isset( $previous_rooms[ $index ] ) ? $previous_rooms[ $index ] : array();
+		if ( isset( $previous_rooms[ $index ] ) && ! in_array( $index, $used_indices, true ) ) {
+			$used_indices[] = $index;
+			return $previous_rooms[ $index ];
+		}
+
+		return array();
 	}
 
 	/**

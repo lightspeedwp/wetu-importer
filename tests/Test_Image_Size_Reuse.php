@@ -223,4 +223,42 @@ class Test_Image_Size_Reuse extends PHPUnit\Framework\TestCase {
 
 		$this->assertSame( 0, $matched );
 	}
+
+	/**
+	 * Default-size requests reuse a slightly different older non-banner attachment.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_default_size_reuses_slightly_different_older_attachment() {
+		$importer = $this->importer();
+		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
+
+		$old = wetu_test_insert_post( 'attachment', $this->post_id );
+		add_post_meta( $old, 'lsx_wetu_id', 'A/1/photo.jpg' );
+		update_post_meta( $old, '_wp_attachment_metadata', array( 'width' => 1100, 'height' => 750 ) );
+
+		$matched = $importer->attach_image( $image, $this->post_id );
+
+		$this->assertSame( $old, $matched );
+		$this->assertSame( 0, $importer->downloads );
+	}
+
+	/**
+	 * Default-size requests skip an older attachment smaller than half the mode dimension.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_default_size_skips_older_attachment_smaller_than_half() {
+		$importer = $this->importer();
+		$image    = array( 'url_fragment' => 'A/1/photo.jpg' );
+
+		$old = wetu_test_insert_post( 'attachment', $this->post_id );
+		add_post_meta( $old, 'lsx_wetu_id', 'A/1/photo.jpg' );
+		update_post_meta( $old, '_wp_attachment_metadata', array( 'width' => 400, 'height' => 300 ) );
+
+		$matched = $importer->attach_image( $image, $this->post_id );
+
+		$this->assertNotSame( $old, $matched );
+		$this->assertSame( 1, $importer->downloads );
+	}
 }

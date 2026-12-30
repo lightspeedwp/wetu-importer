@@ -366,4 +366,198 @@ class Test_Image_Usage extends PHPUnit\Framework\TestCase {
 
 		$this->assertFalse( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
 	}
+
+	/**
+	 * A comma-separated ID list in post meta counts as in use.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_comma_separated_id_list_in_post_meta_is_in_use() {
+		$other = wetu_test_insert_post( 'tour' );
+		add_post_meta( $other, 'some_ids', '12, ' . $this->image_id . ', 45' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A longer ID in a comma-separated list does not match.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_longer_id_in_comma_list_does_not_match() {
+		$other = wetu_test_insert_post( 'tour' );
+		add_post_meta( $other, 'some_ids', '12,' . $this->image_id . '4,45' );
+
+		$this->assertFalse( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * An unquoted JSON id in post meta counts as in use.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_unquoted_json_id_in_post_meta_is_in_use() {
+		$other = wetu_test_insert_post( 'tour' );
+		add_post_meta( $other, 'image_data', '{"id":' . $this->image_id . ',"size":"large"}' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * An unquoted JSON ids list in post content counts as in use.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_json_ids_list_in_post_content_is_in_use() {
+		wetu_test_insert_post( 'page', 0, '{"ids":[11,' . $this->image_id . ',99]}' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A relative file path reference in post meta counts as in use.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_relative_file_path_in_post_meta_is_in_use() {
+		update_post_meta( $this->image_id, '_wp_attachment_metadata', array( 'file' => '2026/01/name.jpg', 'width' => 100, 'height' => 100 ) );
+		$other = wetu_test_insert_post( 'tour' );
+		add_post_meta( $other, 'some_field', 'https://example.test/uploads/2026/01/name-300x200.jpg' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A JSON-escaped relative file path in an option counts as in use.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_json_escaped_relative_file_path_in_option_is_in_use() {
+		update_post_meta( $this->image_id, '_wp_attachment_metadata', array( 'file' => '2026/01/name.jpg', 'width' => 100, 'height' => 100 ) );
+		update_option( 'my_option', 'https:\/\/example.test\/uploads\/2026\/01\/name-scaled.jpg' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A relative file path reference in a post excerpt counts as in use.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_relative_file_path_in_post_excerpt_is_in_use() {
+		update_post_meta( $this->image_id, '_wp_attachment_metadata', array( 'file' => '2026/01/name.jpg', 'width' => 100, 'height' => 100 ) );
+		$other = wetu_test_insert_post( 'tour', 0, '' );
+		$GLOBALS['wetu_test_store']['posts'][ $other ]['post_excerpt'] = 'See https://example.test/uploads/2026/01/name.jpg';
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A relative file path reference in a term description counts as in use.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_relative_file_path_in_term_description_is_in_use() {
+		update_post_meta( $this->image_id, '_wp_attachment_metadata', array( 'file' => '2026/01/name.jpg', 'width' => 100, 'height' => 100 ) );
+		wetu_test_add_term_taxonomy( 5, 'destination', 'Image: 2026/01/name.jpg' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A different file with the same prefix does not match.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_different_file_with_same_prefix_does_not_match() {
+		update_post_meta( $this->image_id, '_wp_attachment_metadata', array( 'file' => '2026/01/name.jpg', 'width' => 100, 'height' => 100 ) );
+		$other = wetu_test_insert_post( 'tour' );
+		add_post_meta( $other, 'some_field', 'https://example.test/uploads/2026/01/name-2.jpg' );
+
+		$this->assertFalse( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A scaled original matches a resized URL without -scaled in post content.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_scaled_original_matches_resized_url_without_scaled() {
+		update_post_meta( $this->image_id, '_wp_attachment_metadata', array( 'file' => '2026/01/name-scaled.jpg', 'width' => 100, 'height' => 100 ) );
+		wetu_test_insert_post( 'page', 0, '<img src="https://example.test/uploads/2026/01/name-300x200.jpg">' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A different file name2.jpg does not match name.jpg.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_different_file_without_separator_does_not_match() {
+		update_post_meta( $this->image_id, '_wp_attachment_metadata', array( 'file' => '2026/01/name.jpg', 'width' => 100, 'height' => 100 ) );
+		$other = wetu_test_insert_post( 'tour' );
+		add_post_meta( $other, 'some_field', 'https://example.test/uploads/2026/01/name2.jpg' );
+
+		$this->assertFalse( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A whole number inside unrelated text does not match.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_whole_number_inside_text_does_not_match() {
+		$other = wetu_test_insert_post( 'tour' );
+		add_post_meta( $other, 'note', 'see image ' . $this->image_id . ' here' );
+
+		$this->assertFalse( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A JSON "id":ID reference in post meta counts as in use.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_json_id_reference_in_post_meta_is_in_use() {
+		$other = wetu_test_insert_post( 'tour' );
+		add_post_meta( $other, 'image_data', '{"id": ' . $this->image_id . '}' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A JSON "ids":[...] reference in post meta counts as in use.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_json_ids_reference_in_post_meta_is_in_use() {
+		$other = wetu_test_insert_post( 'tour' );
+		add_post_meta( $other, 'image_data', '{"ids": [11, ' . $this->image_id . ']}' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A gallery shortcode include= reference counts as in use.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_gallery_shortcode_include_is_in_use() {
+		wetu_test_insert_post( 'page', 0, '[gallery include="' . $this->image_id . ',22"]' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
+
+	/**
+	 * A relative file path reference in post content counts as in use.
+	 *
+	 * @since 1.5.5
+	 */
+	public function test_relative_file_path_in_post_content_is_in_use() {
+		update_post_meta( $this->image_id, '_wp_attachment_metadata', array( 'file' => '2026/01/name.jpg', 'width' => 100, 'height' => 100 ) );
+		wetu_test_insert_post( 'page', 0, '<img src="https://example.test/uploads/2026/01/name-scaled.jpg">' );
+
+		$this->assertTrue( $this->importer->is_image_being_used( $this->image_id, $this->post_id ) );
+	}
 }
