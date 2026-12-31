@@ -1102,7 +1102,10 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				$arrival_day   = (int) $stop['arrival_day'];
 				$departure_day = (int) $stop['departure_day'];
 				if ( $arrival_day <= $current_day && $current_day <= $departure_day ) {
-					$current_destination = $this->set_destination( $stop, $id, 0 );
+					$result = $this->set_destination( $stop, $id, 0 );
+					if ( ! empty( $result ) || empty( $current_destination ) ) {
+						$current_destination = $result;
+					}
 				}
 			}
 		}
@@ -1124,7 +1127,10 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				$arrival_day   = (int) $stop['arrival_day'];
 				$departure_day = (int) $stop['departure_day'];
 				if ( $arrival_day <= $current_day && $current_day < $departure_day ) {
-					$current_accommodation = $this->set_accommodation( $stop, $id, 0 );
+					$result = $this->set_accommodation( $stop, $id, 0 );
+					if ( ! empty( $result ) || empty( $current_accommodation ) ) {
+						$current_accommodation = $result;
+					}
 				}
 			}
 		}
