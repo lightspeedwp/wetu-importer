@@ -37,6 +37,11 @@ register_deactivation_hook( LSX_WETU_IMPORTER_CORE, 'lsx_wetu_importer_deactivat
  */
 function lsx_wetu_importer_deactivate() {
 	delete_option( 'lsx_wetu_sync_schedule' );
+	wp_clear_scheduled_hook( 'lsx_wetu_master_sync' );
+	if ( function_exists( 'as_unschedule_all_actions' ) ) {
+		as_unschedule_all_actions( null, null, 'lsx_wetu_sync' );
+		as_unschedule_all_actions( null, null, 'lsx_wetu_titles' );
+	}
 }
 
 /* ======================= Below is the Plugin Class init ========================= */

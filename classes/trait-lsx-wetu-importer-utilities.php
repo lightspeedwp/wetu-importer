@@ -151,9 +151,11 @@ trait LSX_WETU_Importer_Utilities {
 			$queued_imports = array();
 		}
 		$saved_imports         = array_values( array_unique( array_merge( $queued_imports, $this->import_queue ) ) );
-		update_option( 'lsx_wetu_importer_que', $saved_imports, false );
-		$this->queued_imports  = $saved_imports;
-		$this->import_queue    = array();
+		$updated = update_option( 'lsx_wetu_importer_que', $saved_imports, false );
+		if ( $updated || get_option( 'lsx_wetu_importer_que', array() ) === $saved_imports ) {
+			$this->queued_imports = $saved_imports;
+			$this->import_queue   = array();
+		}
 	}
 
 	/**
