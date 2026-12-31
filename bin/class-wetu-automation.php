@@ -268,6 +268,12 @@ class WETU_Automation {
 		return $items;
 	}
 
+	/**
+	 * Returns the WETU API error message when the response is an error payload.
+	 *
+	 * @param mixed $data Decoded response.
+	 * @return string
+	 */
 	private function get_wetu_error_message( $data ) {
 		if ( is_array( $data ) ) {
 			if ( isset( $data['error'] ) && '' !== trim( (string) $data['error'] ) ) {
@@ -280,6 +286,12 @@ class WETU_Automation {
 		return '';
 	}
 
+	/**
+	 * Logs a WETU automation error without exposing the API key.
+	 *
+	 * @param string $message Error message.
+	 * @return void
+	 */
 	private function log_error( $message ) {
 		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		error_log( 'Wetu Content Importer: ' . preg_replace( '#https?://[^\s"\']+#i', '[url removed]', $message ) );

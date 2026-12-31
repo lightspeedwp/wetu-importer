@@ -535,6 +535,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				if ( is_wp_error( $jdata ) ) {
 					$message = $jdata->get_error_message();
 				} elseif ( ! empty( $jdata ) && isset( $jdata['response']['code'] ) ) {
+					/* translators: %d: HTTP response status code. */
 					$message = sprintf( esc_html__( 'WETU API request failed with HTTP %d.', 'lsx-wetu-importer' ), (int) $jdata['response']['code'] );
 				}
 				$this->format_error( $this->report_wetu_error( $message ) );

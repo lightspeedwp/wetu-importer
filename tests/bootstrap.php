@@ -66,6 +66,12 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		/** @var int|false */
 		public $image_limit = false;
 
+		/**
+		 * Returns a WETU error message from a decoded response.
+		 *
+		 * @param mixed $data Decoded response.
+		 * @return string
+		 */
 		public function get_wetu_error_message( $data ) {
 			if ( is_array( $data ) ) {
 				if ( isset( $data['error'] ) && '' !== trim( (string) $data['error'] ) ) {
@@ -78,6 +84,12 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 			return '';
 		}
 
+		/**
+		 * Builds a user-facing WETU error message.
+		 *
+		 * @param string $reason Error reason.
+		 * @return string
+		 */
 		public function get_wetu_error_user_message( $reason = '' ) {
 			$reason = trim( (string) $reason );
 			if ( '' === $reason ) {
@@ -86,12 +98,24 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 			return 'WETU API error: ' . $reason . '. The API key may not have access to this content.';
 		}
 
+		/**
+		 * Records a WETU error in the fake store.
+		 *
+		 * @param string $reason Error reason.
+		 * @return string
+		 */
 		public function report_wetu_error( $reason = '' ) {
 			$message = $this->get_wetu_error_user_message( $reason );
 			$GLOBALS['wetu_test_store']['last_wetu_error'] = $message;
 			return $message;
 		}
 
+		/**
+		 * Normalises a WETU pin response to a single record.
+		 *
+		 * @param mixed $data Decoded response.
+		 * @return array|false
+		 */
 		public function normalize_wetu_pin_record( $data ) {
 			if ( ! is_array( $data ) || empty( $data ) ) {
 				return false;
@@ -112,6 +136,12 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 			return $record;
 		}
 
+		/**
+		 * Normalises a WETU tour response to a single record.
+		 *
+		 * @param mixed $data Decoded response.
+		 * @return array|false
+		 */
 		public function normalize_wetu_tour_record( $data ) {
 			if ( ! is_array( $data ) || empty( $data ) ) {
 				return false;

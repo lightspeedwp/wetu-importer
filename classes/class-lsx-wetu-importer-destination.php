@@ -390,7 +390,8 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 						wp_die();
 					}
 					if ( ! is_array( $search_data ) ) {
-						$search_data = array();
+						$this->format_error( $this->report_wetu_error( esc_html__( 'The WETU API returned an invalid response.', 'lsx-wetu-importer' ) ) );
+						wp_die();
 					}
 					$current_destinations = $this->find_current_accommodation( 'destination' );
 					if ( ! is_array( $current_destinations ) ) {
@@ -415,6 +416,13 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 						}
 						$searched_items[ sanitize_title( $sdata['name'] ) . '-' . $sdata['id'] ] = $this->format_row( $sdata, $sdata_key );
 					}
+				} elseif ( is_wp_error( $search_data ) ) {
+					$this->format_error( $this->report_wetu_error( $search_data->get_error_message() ) );
+					wp_die();
+				} else {
+					/* translators: %d: HTTP response status code. */
+					$this->format_error( $this->report_wetu_error( sprintf( esc_html__( 'WETU API request failed with HTTP %d.', 'lsx-wetu-importer' ), (int) wp_remote_retrieve_response_code( $search_data ) ) ) );
+					wp_die();
 				}
 			}
 
@@ -540,6 +548,7 @@ class LSX_WETU_Importer_Destination extends LSX_WETU_Importer {
 				if ( is_wp_error( $jdata ) ) {
 					$message = $jdata->get_error_message();
 				} elseif ( ! empty( $jdata ) && isset( $jdata['response']['code'] ) ) {
+					/* translators: %d: HTTP response status code. */
 					$message = sprintf( esc_html__( 'WETU API request failed with HTTP %d.', 'lsx-wetu-importer' ), (int) $jdata['response']['code'] );
 				}
 				$this->format_error( $this->report_wetu_error( $message ) );
