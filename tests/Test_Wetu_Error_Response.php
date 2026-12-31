@@ -147,9 +147,10 @@ class Test_Wetu_Error_Response extends PHPUnit\Framework\TestCase {
 		$id       = $this->accommodation_with_content();
 		$importer = new LSX_WETU_Importer_Accommodation();
 		// Record exists but content fields are empty/missing.
-		$data = array( array( 'name' => '', 'last_modified' => '', 'content' => array() ) );
-		$importer->import_row( $data, 'PIN-1', $id, false, array( 'description', 'excerpt', 'title' ) );
+		$data   = array( array( 'name' => '', 'last_modified' => '', 'content' => array() ) );
+		$result = $importer->import_row( $data, 'PIN-1', $id, false, array( 'description', 'excerpt', 'title' ) );
 
+		$this->assertSame( $id, $result );
 		$this->assertSame( 'Original content', $GLOBALS['wetu_test_store']['posts'][ $id ]['post_content'] );
 		$this->assertSame( 'Original excerpt', $GLOBALS['wetu_test_store']['posts'][ $id ]['post_excerpt'] );
 		$this->assertSame( 'Original Lodge', $GLOBALS['wetu_test_store']['posts'][ $id ]['post_title'] );

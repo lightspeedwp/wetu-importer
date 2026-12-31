@@ -220,9 +220,6 @@ class WETU_Automation {
 							// Skip the tour import if it is 
 							continue;
 						}
-						update_post_meta( $tour, 'lsx_wetu_modified_date', $wetu_tours[ $wetu_id ]['last_modified'] );
-					} else {
-						update_post_meta( $tour, 'lsx_wetu_modified_date', $wetu_tours[ $wetu_id ]['last_modified'] );
 					}
 					
 					unset( $wetu_tours[ $wetu_id ] );

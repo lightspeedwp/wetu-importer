@@ -38,8 +38,34 @@ if ( ! function_exists( 'attachment_url_to_postid' ) ) {
 }
 
 require_once __DIR__ . '/support/fake-wordpress.php';
+
+if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
+	define( 'MINUTE_IN_SECONDS', 60 );
+}
+
+if ( ! function_exists( 'set_transient' ) ) {
+	function set_transient( $transient, $value, $expiration = 0 ) {
+		$GLOBALS['wetu_test_store']['transients'][ $transient ] = $value;
+		return true;
+	}
+}
+
+if ( ! function_exists( 'get_transient' ) ) {
+	function get_transient( $transient ) {
+		return isset( $GLOBALS['wetu_test_store']['transients'][ $transient ] ) ? $GLOBALS['wetu_test_store']['transients'][ $transient ] : false;
+	}
+}
+
+if ( ! function_exists( 'delete_transient' ) ) {
+	function delete_transient( $transient ) {
+		unset( $GLOBALS['wetu_test_store']['transients'][ $transient ] );
+		return true;
+	}
+}
+
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-team.php';
+require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-validation.php';
 
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 	#[\AllowDynamicProperties]
@@ -47,6 +73,7 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		use LSX_WETU_Importer_Images;
 		public $api_key = false;
 		use LSX_WETU_Importer_Team;
+		use LSX_WETU_Importer_Validation;
 
 		/** @var array|false */
 		public $options = false;
@@ -65,102 +92,6 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 
 		/** @var int|false */
 		public $image_limit = false;
-
-		/**
-		 * Returns a WETU error message from a decoded response.
-		 *
-		 * @param mixed $data Decoded response.
-		 * @return string
-		 */
-		public function get_wetu_error_message( $data ) {
-			if ( is_array( $data ) ) {
-				if ( isset( $data['error'] ) && '' !== trim( (string) $data['error'] ) ) {
-					return (string) $data['error'];
-				}
-				if ( isset( $data[0] ) && is_array( $data[0] ) && isset( $data[0]['error'] ) && '' !== trim( (string) $data[0]['error'] ) ) {
-					return (string) $data[0]['error'];
-				}
-			}
-			return '';
-		}
-
-		/**
-		 * Builds a user-facing WETU error message.
-		 *
-		 * @param string $reason Error reason.
-		 * @return string
-		 */
-		public function get_wetu_error_user_message( $reason = '' ) {
-			$reason = trim( (string) $reason );
-			if ( '' === $reason ) {
-				$reason = 'The WETU API returned an invalid response.';
-			}
-			return 'WETU API error: ' . $reason . '. The API key may not have access to this content.';
-		}
-
-		/**
-		 * Records a WETU error in the fake store.
-		 *
-		 * @param string $reason Error reason.
-		 * @return string
-		 */
-		public function report_wetu_error( $reason = '' ) {
-			$message = $this->get_wetu_error_user_message( $reason );
-			$GLOBALS['wetu_test_store']['last_wetu_error'] = $message;
-			return $message;
-		}
-
-		/**
-		 * Normalises a WETU pin response to a single record.
-		 *
-		 * @param mixed $data Decoded response.
-		 * @return array|false
-		 */
-		public function normalize_wetu_pin_record( $data ) {
-			if ( ! is_array( $data ) || empty( $data ) ) {
-				return false;
-			}
-			if ( '' !== $this->get_wetu_error_message( $data ) ) {
-				return false;
-			}
-			$record = $data;
-			if ( isset( $data[0] ) && is_array( $data[0] ) ) {
-				$record = $data[0];
-			}
-			if ( ! is_array( $record ) || empty( $record ) ) {
-				return false;
-			}
-			if ( ! isset( $record['name'] ) && ! isset( $record['id'] ) && ! isset( $record['content'] ) && ! isset( $record['type'] ) ) {
-				return false;
-			}
-			return $record;
-		}
-
-		/**
-		 * Normalises a WETU tour response to a single record.
-		 *
-		 * @param mixed $data Decoded response.
-		 * @return array|false
-		 */
-		public function normalize_wetu_tour_record( $data ) {
-			if ( ! is_array( $data ) || empty( $data ) ) {
-				return false;
-			}
-			if ( '' !== $this->get_wetu_error_message( $data ) ) {
-				return false;
-			}
-			$record = $data;
-			if ( isset( $data[0] ) && is_array( $data[0] ) && ( isset( $data[0]['name'] ) || isset( $data[0]['identifier'] ) ) ) {
-				$record = $data[0];
-			}
-			if ( ! is_array( $record ) || empty( $record ) ) {
-				return false;
-			}
-			if ( ! isset( $record['name'] ) && ! isset( $record['identifier'] ) && ! isset( $record['legs'] ) ) {
-				return false;
-			}
-			return $record;
-		}
 
 		/**
 		 * Minimal save_custom_field for tests (mirrors real behaviour enough for unit tests).
