@@ -64,6 +64,14 @@ if ( ! function_exists( 'delete_transient' ) ) {
 }
 
 if ( ! function_exists( 'wp_json_encode' ) ) {
+	/**
+	 * Encodes a value as JSON (test stub).
+	 *
+	 * @param mixed $data    Data to encode.
+	 * @param int   $options Optional. JSON encode options. Default 0.
+	 * @param int   $depth   Optional. Maximum depth. Default 512.
+	 * @return string|false
+	 */
 	function wp_json_encode( $data, $options = 0, $depth = 512 ) {
 		return json_encode( $data, $options, $depth );
 	}
