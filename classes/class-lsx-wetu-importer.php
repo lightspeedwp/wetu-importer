@@ -1288,9 +1288,10 @@ class LSX_WETU_Importer {
 	 */
 	public function report_wetu_error( $reason = '' ) {
 		$message = $this->get_wetu_error_user_message( $reason );
-		error_log( 'LSX WETU Importer: ' . wp_strip_all_tags( $message ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-		set_transient( 'lsx_wetu_importer_last_error', $message, 5 * MINUTE_IN_SECONDS );
-		return $message;
+		$sanitized = preg_replace( '#https?://[^\s"\']+#i', '[url removed]', wp_strip_all_tags( $message ) );
+		error_log( 'LSX WETU Importer: ' . $sanitized ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		set_transient( 'lsx_wetu_importer_last_error', $sanitized, 5 * MINUTE_IN_SECONDS );
+		return $sanitized;
 	}
 
 	/**
@@ -1544,6 +1545,7 @@ class LSX_WETU_Importer {
 				} elseif ( is_wp_error( $destination_json ) ) {
 					$this->report_wetu_error( $destination_json->get_error_message() );
 				} else {
+					/* translators: %d: HTTP response status code. */
 					$this->report_wetu_error( sprintf( esc_html__( 'WETU API request failed with HTTP %d.', 'lsx-wetu-importer' ), (int) wp_remote_retrieve_response_code( $destination_json ) ) );
 				}
 			}
@@ -1633,6 +1635,7 @@ class LSX_WETU_Importer {
 			} elseif ( is_wp_error( $country_json ) ) {
 				$this->report_wetu_error( $country_json->get_error_message() );
 			} else {
+				/* translators: %d: HTTP response status code. */
 				$this->report_wetu_error( sprintf( esc_html__( 'WETU API request failed with HTTP %d.', 'lsx-wetu-importer' ), (int) wp_remote_retrieve_response_code( $country_json ) ) );
 			}
 		}
