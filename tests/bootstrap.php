@@ -1,11 +1,7 @@
 <?php
 /**
- * Minimal, hermetic bootstrap for unit-testing the WETU importer logic
+ * Minimal, hermetic bootstrap for unit-testing the WETU importer image logic
  * without a full WordPress installation.
- *
- * This is intentionally NOT a WordPress test suite (no wp-phpunit, no DB). It
- * stubs only the handful of WordPress functions the importer classes call,
- * backed by an in-memory fake store the tests populate directly.
  *
  * @package LSX_WETU_Importer
  */
@@ -42,36 +38,62 @@ if ( ! function_exists( 'attachment_url_to_postid' ) ) {
 }
 
 require_once __DIR__ . '/support/fake-wordpress.php';
-require_once __DIR__ . '/support/baselines.php';
-require_once dirname( __DIR__ ) . '/includes/helpers.php';
-require_once dirname( __DIR__ ) . '/classes/class-wetu-placeholder-titles.php';
+
+if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
+	define( 'MINUTE_IN_SECONDS', 60 );
+}
+
+if ( ! function_exists( 'set_transient' ) ) {
+	function set_transient( $transient, $value, $expiration = 0 ) {
+		$GLOBALS['wetu_test_store']['transients'][ $transient ] = $value;
+		return true;
+	}
+}
+
+if ( ! function_exists( 'get_transient' ) ) {
+	function get_transient( $transient ) {
+		return isset( $GLOBALS['wetu_test_store']['transients'][ $transient ] ) ? $GLOBALS['wetu_test_store']['transients'][ $transient ] : false;
+	}
+}
+
+if ( ! function_exists( 'delete_transient' ) ) {
+	function delete_transient( $transient ) {
+		unset( $GLOBALS['wetu_test_store']['transients'][ $transient ] );
+		return true;
+	}
+}
+
+if ( ! function_exists( 'wp_json_encode' ) ) {
+	/**
+	 * Encodes a value as JSON (test stub).
+	 *
+	 * @param mixed $data    Data to encode.
+	 * @param int   $options Optional. JSON encode options. Default 0.
+	 * @param int   $depth   Optional. Maximum depth. Default 512.
+	 * @return string|false
+	 */
+	function wp_json_encode( $data, $options = 0, $depth = 512 ) {
+		return json_encode( $data, $options, $depth );
+	}
+}
+
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-team.php';
-require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-utilities.php';
-require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-locks.php';
+require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-validation.php';
 
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 	#[\AllowDynamicProperties]
 	class LSX_WETU_Importer {
 		use LSX_WETU_Importer_Images;
-		use LSX_WETU_Importer_Team;
-		use LSX_WETU_Importer_Utilities;
-		use LSX_WETU_Importer_Locks;
-
-		/** @var string|false */
 		public $api_key = false;
+		use LSX_WETU_Importer_Team;
+		use LSX_WETU_Importer_Validation;
 
 		/** @var array|false */
 		public $options = false;
 
 		/** @var array */
 		public $found_attachments = array();
-
-		/** @var array */
-		public $queued_imports = array();
-
-		/** @var array */
-		public $import_queue = array();
 
 		/** @var int|false */
 		public $featured_image = false;
@@ -86,26 +108,128 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		public $image_limit = false;
 
 		/**
-		 * The importers call this when constructed; nothing to set up here.
+		 * Minimal save_custom_field for tests (mirrors real behaviour enough for unit tests).
 		 */
-		public function set_variables() {}
+		public function save_custom_field( $value = false, $meta_key = '', $id = 0, $decrease = false, $unique = true ) {
+			if ( false !== $value ) {
+				if ( false !== $decrease ) {
+					$value = intval( $value );
+					$value--;
+				}
+				$prev = get_post_meta( $id, $meta_key, true );
+				if ( false !== $id && '0' !== $id && false !== $prev ) {
+					if ( true === $unique ) {
+						update_post_meta( $id, $meta_key, $value, $prev );
+					} else {
+						add_post_meta( $id, $meta_key, $value, $unique );
+					}
+				}
+			}
+		}
 
 		/**
-		 * Stub for map data import in tests.
+		 * Inserts a term while satisfying Tour Operator's term-thumbnail nonce check.
 		 *
-		 * @param mixed  $data Map data.
-		 * @param int    $id   Post ID.
-		 * @param string $zoom Zoom level.
-		 * @return void
+		 * @param string      $name     Term name.
+		 * @param string      $taxonomy Taxonomy.
+		 * @param array|false $args     Optional. Term args.
+		 * @return array|WP_Error
 		 */
-		public function set_map_data( $data, $id, $zoom = '10' ) {}
+		public function insert_term_with_nonce( $name, $taxonomy, $args = array() ) {
+			$previous = isset( $_REQUEST['lsx_to_term_thumbnail_nonce'] ) ? $_REQUEST['lsx_to_term_thumbnail_nonce'] : null;
+			$_REQUEST['lsx_to_term_thumbnail_nonce'] = wp_create_nonce( 'lsx_to_save_term_thumbnail' );
+			$term = wp_insert_term( trim( $name ), $taxonomy, $args );
+			if ( null === $previous ) {
+				unset( $_REQUEST['lsx_to_term_thumbnail_nonce'] );
+			} else {
+				$_REQUEST['lsx_to_term_thumbnail_nonce'] = $previous;
+			}
+			return $term;
+		}
 
+		/**
+		 * Minimal set_term for tests.
+		 */
+		public function set_term( $id = false, $name = false, $taxonomy = false, $parent = false ) {
+			$term = term_exists( $name, $taxonomy );
+			if ( ! $term ) {
+				$parent_arg = array();
+				if ( false !== $parent ) {
+					$parent_arg = array( 'parent' => $parent );
+				}
+				$term = $this->insert_term_with_nonce( $name, $taxonomy, $parent_arg );
+				if ( is_wp_error( $term ) ) {
+					return false;
+				}
+				wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
+			} else {
+				wp_set_object_terms( $id, intval( $term['term_id'] ), $taxonomy, true );
+			}
+			return $term['term_id'];
+		}
+
+		/**
+		 * Decides the post status to use when importing into an existing or new post.
+		 *
+		 * @param int $id The post ID, or 0 for a new post.
+		 * @return string
+		 */
+		public function get_import_post_status( $id = 0 ) {
+			$id = (int) $id;
+			if ( 0 >= $id ) {
+				return 'publish';
+			}
+			$current_status = get_post_status( $id );
+			if ( in_array( $current_status, array( 'draft', 'pending', 'private', 'future' ), true ) && '' !== (string) get_post_meta( $id, 'lsx_wetu_modified_date', true ) ) {
+				return $current_status;
+			}
+			return 'publish';
+		}
+
+		/**
+		 * No-op for methods not needed in unit tests.
+		 */
+		public function __call( $name, $arguments ) {
+			return null;
+		}
+
+		/**
+		 * Copy of fixed find_current_accommodation() for tests.
+		 */
+		public function find_current_accommodation( $post_type = 'accommodation' ) {
+			global $wpdb;
+			$return = array();
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$current_accommodation = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT key1.post_id,key1.meta_value
+					FROM {$wpdb->postmeta} key1
+
+					INNER JOIN  {$wpdb->posts} key2
+					ON key1.post_id = key2.ID
+
+					WHERE key1.meta_key = 'lsx_wetu_id'
+					AND key2.post_type = %s
+					AND key2.post_status IN ('publish','draft','pending','private','future')
+
+					ORDER BY ( key2.post_status = 'publish' ) DESC, key1.post_id DESC
+					LIMIT 0,5000",
+					$post_type
+				)
+			);
+
+			if ( null !== $current_accommodation && ! empty( $current_accommodation ) ) {
+				foreach ( $current_accommodation as $accom ) {
+					if ( ! isset( $return[ $accom->meta_value ] ) ) {
+						$return[ $accom->meta_value ] = $accom->post_id;
+					}
+				}
+			}
+
+			return $return;
+		}
 	}
 }
 
-require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-tours.php';
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-accommodation.php';
-require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-destination.php';
-require_once dirname( __DIR__ ) . '/classes/class-wetu-sync-rules.php';
-require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-settings.php';
-require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-welcome.php';

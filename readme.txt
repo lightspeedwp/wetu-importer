@@ -5,7 +5,7 @@ Tags: lsx, tour operator, travel, tourism, itinerary
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.5.5
+Stable tag: 1.5.6
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -53,6 +53,10 @@ The plugin uses Action Scheduler background processing to manage large imports e
 3. **Itinerary Blocks:** Display your itineraries in beautiful, Gutenberg-compatible layouts.
 
 == Changelog ==
+= 1.5.6 =
+* Fixed: WETU API error responses, non-200 responses, invalid JSON and records missing expected fields are treated as failures during automated syncs, manual imports, destination and country lookups, image requests and search requests.
+* Fixed: import updates never replace non-empty content, excerpt, title or meta with an empty value, and failed items do not have their post status changed.
+
 = 1.5.5 =
 * Fixed: image imports no longer request Wetu's "raw" ImageHandler mode (which returns HTTP 500). When "raw" is selected, the importer uses the height-scaled mode (h) at the configured width/height, as releases before 1.5.4 did.
 * Fixed: existing gallery, room, featured and banner images are kept when a replacement download fails.

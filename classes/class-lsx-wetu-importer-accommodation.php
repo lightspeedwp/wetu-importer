@@ -14,13 +14,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 	/**
-	 * Seconds after which a room sync lock is treated as abandoned.
-	 *
-	 * @var int
-	 */
-	const ROOM_SYNC_LOCK_TIMEOUT = 600;
-
-	/**
 	 * The url to list items from WETU
 	 *
 	 * @since 0.0.1
@@ -82,13 +75,19 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	public function set_variables() {
 		parent::set_variables();
 
-		$this->url    = 'https://wetu.com/API/Pins/' . rawurlencode( $this->api_key );
-		$this->url_qs = 'all=include';
+		// ** This request only works with API KEY **
+		// if ( false !== $this->api_username && false !== $this->api_password ) {
+		// $this->url    = 'https://wetu.com/API/Pins/';
+		// $this->url_qs = 'username=' . $this->api_username . '&password=' . $this->api_password;
+		// } elseif ( false !== $this->api_key ) {
+			$this->url    = 'https://wetu.com/API/Pins/' . rawurlencode( $this->api_key );
+			$this->url_qs = 'all=include';
+		// }
 
 		$temp_options = get_option( '_lsx-to_settings', false );
 
-		if ( false !== $temp_options && isset( $temp_options[ $this->plugin_slug ] ) ) {
-			$this->options = lsx_wetu_merge_legacy_options( $this->options, $temp_options[ $this->plugin_slug ] );
+		if ( empty( $this->options ) && false !== $temp_options && isset( $temp_options[ $this->plugin_slug ] ) && ! empty( $temp_options[ $this->plugin_slug ] ) ) {
+			$this->options = $temp_options[ $this->plugin_slug ];
 		}
 
 		$accommodation_options = get_option( 'lsx_wetu_importer_accommodation_settings', false );
@@ -311,8 +310,14 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				if ( ! is_wp_error( $search_data ) && ! empty( $search_data ) && isset( $search_data['response'] ) && isset( $search_data['response']['code'] ) && 200 === $search_data['response']['code'] ) {
 
 					$search_data = json_decode( $search_data['body'], true );
+					$error_message = $this->get_wetu_error_message( $search_data );
+					if ( '' !== $error_message ) {
+						$this->format_error( $this->report_wetu_error( $error_message ) );
+						wp_die();
+					}
 					if ( ! is_array( $search_data ) ) {
-						$search_data = array();
+						$this->format_error( $this->report_wetu_error( esc_html__( 'The WETU API returned an invalid response.', 'lsx-wetu-importer' ) ) );
+						wp_die();
 					}
 					$current_accommodation = $this->find_current_accommodation();
 					if ( ! is_array( $current_accommodation ) ) {
@@ -337,14 +342,20 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 						}
 						$searched_items[ sanitize_title( $sdata['name'] ) . '-' . $sdata['id'] ] = $this->format_row( $sdata, $sdata_key );
 					}
+				} elseif ( is_wp_error( $search_data ) ) {
+					$this->format_error( $this->report_wetu_error( $search_data->get_error_message() ) );
+					wp_die();
+				} else {
+					/* translators: %d: HTTP response status code. */
+					$this->format_error( $this->report_wetu_error( sprintf( esc_html__( 'WETU API request failed with HTTP %d.', 'lsx-wetu-importer' ), (int) wp_remote_retrieve_response_code( $search_data ) ) ) );
+					wp_die();
 				}
 			}
 
 			if ( false !== $searched_items ) {
 				$return = implode( $searched_items );
 			}
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- AJAX response output; no WP JSON API available for raw HTML rows.
-			print_r( $return );
+			echo $return;
 		}
 
 		wp_die();
@@ -409,30 +420,15 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * Saves the queue to the option.
 	 */
 	public function remove_from_queue( $id ) {
-		$lock     = $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' );
-		$attempts = 0;
-		while ( false === $lock && $attempts < 2 ) {
-			usleep( 200000 );
-			$lock = $this->acquire_import_lock( 'lsx_wetu_import_queue_lock' );
-			$attempts++;
-		}
-		if ( false === $lock ) {
-			error_log( '[lsx-wetu-importer] Queue removal skipped because the queue lock is busy.' );
-			return;
-		}
-
-		try {
-			$queued_imports = get_option( 'lsx_wetu_importer_que', array() );
-			if ( is_array( $queued_imports ) && ! empty( $queued_imports ) ) {
-				$key = array_search( $id, $queued_imports );
-				if ( false !== $key ) {
-					unset( $queued_imports[ $key ] );
-					update_option( 'lsx_wetu_importer_que', $queued_imports, false );
-					$this->queued_imports = $queued_imports;
-				}
+		$queued_imports = get_option( 'lsx_wetu_importer_que', array() );
+		if ( is_array( $queued_imports ) && ! empty( $queued_imports ) ) {
+			$key = array_search( $id, $queued_imports );
+			if ( false !== $key ) {
+				unset( $queued_imports[ $key ] );
+				$queued_imports = array_values( $queued_imports );
+				update_option( 'lsx_wetu_importer_que', $queued_imports, false );
+				$this->queued_imports = $queued_imports;
 			}
-		} finally {
-			$this->release_import_lock( 'lsx_wetu_import_queue_lock', $lock );
 		}
 	}
 
@@ -483,49 +479,47 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 			if ( ! is_wp_error( $jdata ) && ! empty( $jdata ) && isset( $jdata['response'] ) && isset( $jdata['response']['code'] ) && 200 === $jdata['response']['code'] ) {
 				$adata = json_decode( $jdata['body'], true );
-				if ( ! is_array( $adata ) || empty( $adata ) ) {
-					$this->format_error( esc_html__( 'There was a problem importing your accommodation, please try refreshing the page.', 'lsx-wetu-importer' ) );
+				$error_message = $this->get_wetu_error_message( $adata );
+				if ( ! is_array( $adata ) || empty( $adata ) || '' !== $error_message || false === $this->normalize_wetu_pin_record( $adata ) ) {
+					$this->format_error( $this->report_wetu_error( $error_message ) );
 				} else {
 					$return = $this->import_row( $adata, $wetu_id, $post_id, $team_members, $content, $safari_brands );
-					$this->format_completed_row( $return );
-					$this->remove_from_queue( $return );
+					if ( false !== $return && 0 !== (int) $return ) {
+						$this->format_completed_row( $return );
+						$this->remove_from_queue( $return );
+						$this->cleanup_posts();
+					} else {
+						$this->format_error( $this->report_wetu_error( $error_message ) );
+					}
 				}
 			} else {
-				$this->format_error( esc_html__( 'There was a problem importing your accommodation, please try refreshing the page.', 'lsx-wetu-importer' ) );
+				$message = esc_html__( 'There was a problem importing your accommodation, please try refreshing the page.', 'lsx-wetu-importer' );
+				if ( is_wp_error( $jdata ) ) {
+					$message = $jdata->get_error_message();
+				} elseif ( ! empty( $jdata ) && isset( $jdata['response']['code'] ) ) {
+					/* translators: %d: HTTP response status code. */
+					$message = sprintf( esc_html__( 'WETU API request failed with HTTP %d.', 'lsx-wetu-importer' ), (int) $jdata['response']['code'] );
+				}
+				$this->format_error( $this->report_wetu_error( $message ) );
 			}
 		}
-	}
-
-	/**
-	 * Whether a sync may overwrite the title of an existing accommodation.
-	 *
-	 * With "Enable Custom Titles" on, an editor's title is kept. A placeholder
-	 * the tour importer made (an empty title, or one that is only the Wetu ID)
-	 * is never protected, so it is always replaced with the Wetu name.
-	 *
-	 * @param int    $id                 Accommodation post ID.
-	 * @param string $wetu_id            Wetu ID of the accommodation.
-	 * @param array  $importable_content Content types ticked for this import.
-	 * @return bool
-	 */
-	public function should_import_title( $id, $wetu_id, $importable_content = array() ) {
-		$custom_titles_enabled = is_array( $this->options ) && isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'];
-		if ( ! $custom_titles_enabled ) {
-			return true;
-		}
-		if ( ! empty( $importable_content ) && in_array( 'title', $importable_content, true ) ) {
-			return true;
-		}
-		return \lsx\wetu_importer\classes\WETU_Placeholder_Titles::is_placeholder( get_post_field( 'post_title', $id ), $wetu_id );
 	}
 
 	/**
 	 * Connect to wetu
 	 */
 	public function import_row( $data, $wetu_id, $id = 0, $team_members = false, $importable_content = array(), $safari_brands = false ) {
+		$record = $this->normalize_wetu_pin_record( $data );
+		if ( false === $record ) {
+			$this->report_wetu_error( $this->get_wetu_error_message( $data ) );
+			return false;
+		}
+		$data = array( $record );
+
 		$post_name         = '';
 		$data_post_content = '';
 		$data_post_excerpt = '';
+		$existing_post     = ( false !== $id && 0 !== (int) $id ) ? get_post( (int) $id ) : false;
 
 		$post                             = array(
 			'post_type' => 'accommodation',
@@ -544,9 +538,14 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 			}
 
 			if ( isset( $this->options['disable_accommodation_filtering'] ) && 'on' === $this->options['disable_accommodation_filtering'] ) {
-				$post['post_content'] = $data_post_content;
+				$content_value = $data_post_content;
 			} else {
-				$post['post_content'] = wp_strip_all_tags( $data_post_content );
+				$content_value = wp_strip_all_tags( $data_post_content );
+			}
+			if ( '' !== trim( (string) $content_value ) || ! ( $existing_post && '' !== trim( (string) $existing_post->post_content ) ) ) {
+				if ( '' !== trim( (string) $content_value ) || ! $existing_post ) {
+					$post['post_content'] = $content_value;
+				}
 			}
 		}
 
@@ -558,13 +557,19 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				$data_post_excerpt = $data[0]['content']['general_description'];
 			}
 
-			$post['post_excerpt'] = $data_post_excerpt;
+			if ( '' !== trim( (string) $data_post_excerpt ) || ! ( $existing_post && '' !== trim( (string) $existing_post->post_excerpt ) ) ) {
+				if ( '' !== trim( (string) $data_post_excerpt ) || ! $existing_post ) {
+					$post['post_excerpt'] = $data_post_excerpt;
+				}
+			}
 		}
 
 		if ( false !== $id && '0' !== $id ) {
 			$post['ID'] = $id;
 
-			if ( isset( $data[0]['name'] ) && $this->should_import_title( $id, $wetu_id, $importable_content ) ) {
+			$custom_titles_enabled        = isset( $this->options ) && isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'];
+			$current_title_is_placeholder = ( (string) get_the_title( $id ) === (string) $wetu_id );
+			if ( ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) || $current_title_is_placeholder ) && ! empty( $data[0]['name'] ) ) {
 				$post['post_title'] = $data[0]['name'];
 				$post['post_name']  = wp_unique_post_slug( sanitize_title( $data[0]['name'] ), $id, 'draft', 'accommodation', 0 );
 			}
@@ -573,22 +578,28 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 			$id        = wp_update_post( $post );
 			$prev_date = get_post_meta( $id, 'lsx_wetu_modified_date', true );
-			update_post_meta( $id, 'lsx_wetu_modified_date', strtotime( $data[0]['last_modified'] ), $prev_date );
+			if ( ! empty( $data[0]['last_modified'] ) ) {
+				update_post_meta( $id, 'lsx_wetu_modified_date', strtotime( $data[0]['last_modified'] ), $prev_date );
+			}
 		} else {
 			// Set the name.
-			if ( isset( $data[0]['name'] ) ) {
+			if ( ! empty( $data[0]['name'] ) ) {
 				$post_name = wp_unique_post_slug( sanitize_title( $data[0]['name'] ), $id, 'draft', 'accommodation', 0 );
 			}
 
 			$post['post_name']   = $post_name;
-			$post['post_title']  = $data[0]['name'];
+			if ( ! empty( $data[0]['name'] ) ) {
+				$post['post_title'] = $data[0]['name'];
+			}
 			$post['post_status'] = 'publish';
 			$id                  = wp_insert_post( $post );
 
 			// Save the WETU ID and the Last date it was modified.
 			if ( false !== $id ) {
 				add_post_meta( $id, 'lsx_wetu_id', $wetu_id );
-				add_post_meta( $id, 'lsx_wetu_modified_date', strtotime( $data[0]['last_modified'] ) );
+				if ( ! empty( $data[0]['last_modified'] ) ) {
+					add_post_meta( $id, 'lsx_wetu_modified_date', strtotime( $data[0]['last_modified'] ) );
+				}
 			}
 		}
 
@@ -717,14 +728,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 */
 	public function set_room_data( $data, $id ) {
 		if ( ! empty( $data[0]['rooms'] ) && is_array( $data[0]['rooms'] ) ) {
-			// Another import of this accommodation is saving its rooms. Leave them for the next sync, so
-			// neither import deletes a room image the other has selected but not yet saved.
-			if ( ! $this->lock_room_sync( $id ) ) {
-				return;
-			}
+			$rooms = array();
 
-			$rooms        = array();
-			$used_indices = array();
 			// Set when a room image can't be attached, so the previous images are kept for this sync.
 			$image_failed = false;
 
@@ -736,7 +741,8 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				$previous_room_images = $this->get_room_image_ids( $previous_units );
 			}
 
-			$room_names = array_column( $data[0]['rooms'], 'name' );
+			$room_names   = array_column( $data[0]['rooms'], 'name' );
+			$used_indices = array();
 
 			foreach ( array_values( $data[0]['rooms'] ) as $room_index => $room ) {
 				$temp_room         = array();
@@ -764,10 +770,9 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 							continue;
 						}
 
-						// Reuse the image from the last sync, rather than downloading another copy each time.
-						$attach_id  = $this->attach_image( $image, $id, false, false, true );
-						$temp_image = wp_get_attachment_image_src( $attach_id, 'full' );
-						if ( ! empty( $attach_id ) && ! is_wp_error( $attach_id ) && false !== $temp_image && is_array( $temp_image ) ) {
+						$attach_id  = $this->attach_image( $image, $id );
+						$temp_image = ( ! empty( $attach_id ) && ! is_wp_error( $attach_id ) ) ? wp_get_attachment_image_src( $attach_id, 'full' ) : false;
+						if ( false !== $temp_image && is_array( $temp_image ) ) {
 							$temp_room['gallery'][ $attach_id ] = $temp_image[0];
 						} else {
 							$image_failed      = true;
@@ -796,15 +801,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				delete_post_meta( $id, 'units' );
 			}
 
-			$units_meta_id = add_post_meta( $id, 'units', $rooms, true );
-
-			// Only clean up when every room image was attached and the new rooms were saved.
-			// If the save failed, the old "units" row may still be there and still use the previous images.
-			if ( ! empty( $previous_room_images ) && ! $image_failed && false !== $units_meta_id ) {
-				$this->remove_replaced_room_images( $previous_room_images, $this->get_room_image_ids( array( $rooms ) ), $id );
-			}
-
-			$this->unlock_room_sync( $id );
+			add_post_meta( $id, 'units', $rooms, true );
 
 			if ( isset( $data[0]['features'] ) && isset( $data[0]['features']['rooms'] ) ) {
 				$room_count = $data[0]['features']['rooms'];
@@ -818,42 +815,12 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 			} else {
 				add_post_meta( $id, 'number_of_rooms', $room_count, true );
 			}
+
+			// Only remove replaced images when every room image downloaded successfully.
+			if ( false === $image_failed ) {
+				$this->remove_replaced_room_images( $previous_room_images, $this->get_room_image_ids( array( $rooms ) ), $id );
+			}
 		}
-	}
-
-	/**
-	 * Claims the room sync for one accommodation, so two imports don't save its rooms at the same time.
-	 *
-	 * Uses add_option(), which fails when the option already exists, so only one import gets the lock.
-	 * A lock older than ROOM_SYNC_LOCK_TIMEOUT seconds is treated as abandoned and taken over.
-	 *
-	 * @param int $post_id Accommodation post ID.
-	 * @return bool True when this import holds the lock.
-	 */
-	public function lock_room_sync( $post_id ) {
-		$option = 'lsx_wetu_room_sync_lock_' . (int) $post_id;
-
-		if ( add_option( $option, time(), '', false ) ) {
-			return true;
-		}
-
-		$locked_at = (int) get_option( $option, 0 );
-		if ( 0 < $locked_at && ( time() - $locked_at ) < self::ROOM_SYNC_LOCK_TIMEOUT ) {
-			return false;
-		}
-
-		// The lock is stale. Remove it and try once more, so only one import can take it over.
-		delete_option( $option );
-		return add_option( $option, time(), '', false );
-	}
-
-	/**
-	 * Releases the room sync lock for one accommodation.
-	 *
-	 * @param int $post_id Accommodation post ID.
-	 */
-	public function unlock_room_sync( $post_id ) {
-		delete_option( 'lsx_wetu_room_sync_lock_' . (int) $post_id );
 	}
 
 	/**
