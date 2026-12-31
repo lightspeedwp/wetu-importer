@@ -17,6 +17,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
 // Team member import helpers.
 require_once __DIR__ . '/trait-lsx-wetu-importer-team.php';
+// Shared utility helpers.
+require_once __DIR__ . '/trait-lsx-wetu-importer-utilities.php';
+// Lock helpers.
+require_once __DIR__ . '/trait-lsx-wetu-importer-locks.php';
 // WETU response validation helpers.
 require_once __DIR__ . '/trait-lsx-wetu-importer-validation.php';
 
@@ -27,6 +31,8 @@ class LSX_WETU_Importer {
 
 	use LSX_WETU_Importer_Images;
 	use LSX_WETU_Importer_Team;
+	use LSX_WETU_Importer_Utilities;
+	use LSX_WETU_Importer_Locks;
 	use LSX_WETU_Importer_Validation;
 
 	/**
