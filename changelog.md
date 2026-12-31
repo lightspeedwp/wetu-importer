@@ -1,5 +1,11 @@
 # Change log
 #
+## [[1.5.6]]() - unreleased
+
+### Fixed
+- WETU API error responses, non-200 responses, invalid JSON and records missing expected fields are treated as failures during automated syncs, manual imports, destination and country lookups, image requests and search requests. No content is written, the stored modified date is kept, and the reason is logged and shown to the administrator, including when the API key has no access to the requested content.
+- Import updates never replace non-empty content, excerpt, title or meta with an empty value, and failed items do not have their post status changed.
+
 ## [[1.5.5]]() - 2026-12-30
 
 ### Fixed

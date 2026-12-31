@@ -17,6 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/trait-lsx-wetu-importer-images.php';
 // Team member import helpers.
 require_once __DIR__ . '/trait-lsx-wetu-importer-team.php';
+// WETU response validation helpers.
+require_once __DIR__ . '/trait-lsx-wetu-importer-validation.php';
 
 /**
  * The Main plugin class.
@@ -25,6 +27,7 @@ class LSX_WETU_Importer {
 
 	use LSX_WETU_Importer_Images;
 	use LSX_WETU_Importer_Team;
+	use LSX_WETU_Importer_Validation;
 
 	/**
 	 * Holds class instance
@@ -1144,11 +1147,18 @@ class LSX_WETU_Importer {
 
 		$image = wp_remote_get( $url, array( 'timeout' => 30 ) );
 		if ( ! is_wp_error( $image ) && ! empty( $image ) && isset( $image['response'] ) && isset( $image['response']['code'] ) && 200 === (int) $image['response']['code'] ) {
+			$body = wp_remote_retrieve_body( $image );
+			$decoded = json_decode( $body, true );
+			$error_message = $this->get_wetu_error_message( $decoded );
+			if ( '' !== $error_message ) {
+				$this->report_wetu_error( $error_message );
+				return false;
+			}
 			$tmp = wp_tempnam( 'wetu-image' );
 			if ( ! $tmp ) {
 				return false;
 			}
-			$wp_filesystem->put_contents( $tmp, wp_remote_retrieve_body( $image ) );
+			$wp_filesystem->put_contents( $tmp, $body );
 			$wp_filesystem->chmod( $tmp, FS_CHMOD_FILE );
 
 			preg_match( '/[^\?]+\.(tif|TIFF|jpg|JPG|jpe|JPE|jpeg|JPEG|gif|GIF|png|PNG|pdf|PDF|bmp|BMP)/', $url, $matches );    // fix file filename for query strings
@@ -1394,8 +1404,9 @@ class LSX_WETU_Importer {
 				if ( ! is_wp_error( $destination_json ) && ! empty( $destination_json ) && isset( $destination_json['response'] ) && isset( $destination_json['response']['code'] ) && 200 === $destination_json['response']['code'] ) {
 
 					$destination_data = json_decode( $destination_json['body'], true );
+					$error_message    = $this->get_wetu_error_message( $destination_data );
 
-					if ( ! empty( $destination_data ) && ! isset( $destination_data['error'] ) ) {
+					if ( ! empty( $destination_data ) && '' === $error_message && false !== $this->normalize_wetu_pin_record( $destination_data ) ) {
 						$destination_title = $day['destination_content_entity_id'];
 
 						if ( isset( $destination_data[0]['name'] ) ) {
@@ -1429,7 +1440,14 @@ class LSX_WETU_Importer {
 						}
 
 						$this->save_custom_field( $day['destination_content_entity_id'], 'lsx_wetu_id', $dest_id );
+					} else {
+						$this->report_wetu_error( $error_message );
 					}
+				} elseif ( is_wp_error( $destination_json ) ) {
+					$this->report_wetu_error( $destination_json->get_error_message() );
+				} else {
+					/* translators: %d: HTTP response status code. */
+					$this->report_wetu_error( sprintf( esc_html__( 'WETU API request failed with HTTP %d.', 'lsx-wetu-importer' ), (int) wp_remote_retrieve_response_code( $destination_json ) ) );
 				}
 			}
 		}
@@ -1481,33 +1499,45 @@ class LSX_WETU_Importer {
 			$country_json = wp_remote_get( 'https://wetu.com/API/Pins/' . rawurlencode( $this->api_key ) . '/Get?ids=' . rawurlencode( $country_wetu_id ), array( 'timeout' => 20 ) );
 
 			if ( ! is_wp_error( $country_json ) && ! empty( $country_json ) && isset( $country_json['response'] ) && isset( $country_json['response']['code'] ) && 200 === $country_json['response']['code'] ) {
-				$country_data = json_decode( $country_json['body'], true );
+				$country_data  = json_decode( $country_json['body'], true );
+				$error_message = $this->get_wetu_error_message( $country_data );
+				$record        = $this->normalize_wetu_pin_record( $country_data );
+				if ( false === $record ) {
+					$this->report_wetu_error( $error_message );
+				} else {
+					$country_data = array( $record );
 
-				// Format the title of the destination if its available,  otherwise default to the WETU ID.
-				$country_title = $country_wetu_id;
+					// Format the title of the destination if its available,  otherwise default to the WETU ID.
+					$country_title = $country_wetu_id;
 
-				if ( isset( $country_data[0]['name'] ) ) {
-					$country_title = $country_data[0]['name'];
+					if ( ! empty( $country_data[0]['name'] ) ) {
+						$country_title = $country_data[0]['name'];
+					}
+
+					$country_id = wp_insert_post(
+						array(
+							'post_type'   => 'destination',
+							'post_status' => 'draft',
+							'post_title'  => $country_title,
+						)
+					);
+
+					// add the country to the current destination stack
+					$this->current_destinations[ $country_wetu_id ] = $country_id;
+
+					// Check if there are images and save fore use later.
+					if ( isset( $country_data[0]['content']['images'] ) && ! empty( $country_data[0]['content']['images'] ) ) {
+						$this->destination_images[ $id ][] = array( $country_id, $country_wetu_id );
+					}
+
+					// Save the wetu field
+					$this->save_custom_field( $country_wetu_id, 'lsx_wetu_id', $country_id );
 				}
-
-				$country_id = wp_insert_post(
-					array(
-						'post_type'   => 'destination',
-						'post_status' => 'draft',
-						'post_title'  => $country_title,
-					)
-				);
-
-				// add the country to the current destination stack
-				$this->current_destinations[ $country_wetu_id ] = $country_id;
-
-				// Check if there are images and save fore use later.
-				if ( isset( $country_data[0]['content']['images'] ) && ! empty( $country_data[0]['content']['images'] ) ) {
-					$this->destination_images[ $id ][] = array( $country_id, $country_wetu_id );
-				}
-
-				// Save the wetu field
-				$this->save_custom_field( $country_wetu_id, 'lsx_wetu_id', $country_id );
+			} elseif ( is_wp_error( $country_json ) ) {
+				$this->report_wetu_error( $country_json->get_error_message() );
+			} else {
+				/* translators: %d: HTTP response status code. */
+				$this->report_wetu_error( sprintf( esc_html__( 'WETU API request failed with HTTP %d.', 'lsx-wetu-importer' ), (int) wp_remote_retrieve_response_code( $country_json ) ) );
 			}
 		}
 

@@ -38,8 +38,48 @@ if ( ! function_exists( 'attachment_url_to_postid' ) ) {
 }
 
 require_once __DIR__ . '/support/fake-wordpress.php';
+
+if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
+	define( 'MINUTE_IN_SECONDS', 60 );
+}
+
+if ( ! function_exists( 'set_transient' ) ) {
+	function set_transient( $transient, $value, $expiration = 0 ) {
+		$GLOBALS['wetu_test_store']['transients'][ $transient ] = $value;
+		return true;
+	}
+}
+
+if ( ! function_exists( 'get_transient' ) ) {
+	function get_transient( $transient ) {
+		return isset( $GLOBALS['wetu_test_store']['transients'][ $transient ] ) ? $GLOBALS['wetu_test_store']['transients'][ $transient ] : false;
+	}
+}
+
+if ( ! function_exists( 'delete_transient' ) ) {
+	function delete_transient( $transient ) {
+		unset( $GLOBALS['wetu_test_store']['transients'][ $transient ] );
+		return true;
+	}
+}
+
+if ( ! function_exists( 'wp_json_encode' ) ) {
+	/**
+	 * Encodes a value as JSON (test stub).
+	 *
+	 * @param mixed $data    Data to encode.
+	 * @param int   $options Optional. JSON encode options. Default 0.
+	 * @param int   $depth   Optional. Maximum depth. Default 512.
+	 * @return string|false
+	 */
+	function wp_json_encode( $data, $options = 0, $depth = 512 ) {
+		return json_encode( $data, $options, $depth );
+	}
+}
+
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-team.php';
+require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-validation.php';
 
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 	#[\AllowDynamicProperties]
@@ -47,6 +87,7 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 		use LSX_WETU_Importer_Images;
 		public $api_key = false;
 		use LSX_WETU_Importer_Team;
+		use LSX_WETU_Importer_Validation;
 
 		/** @var array|false */
 		public $options = false;

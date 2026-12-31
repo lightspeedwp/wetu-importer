@@ -260,11 +260,18 @@ class LSX_WETU_Importer_Banner_Integration extends LSX_WETU_Importer {
 		$image = wp_remote_get( $url, array( 'timeout' => 30 ) );
 
 		if ( ! is_wp_error( $image ) && ! empty( $image ) && isset( $image['response'] ) && isset( $image['response']['code'] ) && 200 === (int) $image['response']['code'] ) {
+			$body          = wp_remote_retrieve_body( $image );
+			$decoded       = json_decode( $body, true );
+			$error_message = $this->get_wetu_error_message( $decoded );
+			if ( '' !== $error_message ) {
+				$this->report_wetu_error( $error_message );
+				return false;
+			}
 			$tmp = wp_tempnam( 'wetu-banner' );
 			if ( ! $tmp ) {
 				return false;
 			}
-			$wp_filesystem->put_contents( $tmp, wp_remote_retrieve_body( $image ) );
+			$wp_filesystem->put_contents( $tmp, $body );
 			$wp_filesystem->chmod( $tmp, FS_CHMOD_FILE );
 
 			preg_match( '/[^\?]+\.(tif|TIFF|jpg|JPG|jpe|JPE|jpeg|JPEG|gif|GIF|png|PNG|pdf|PDF|bmp|BMP)/', $url, $matches );
