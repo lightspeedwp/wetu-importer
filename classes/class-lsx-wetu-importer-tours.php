@@ -771,7 +771,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 					$mobile_destination = $current_destination;
 					if ( 'Mobile' === $leg['type'] && in_array( 'destination', $ticked, true ) ) {
 						$mobile_destination = $this->get_mobile_destination( $day, $leg, $id );
-						if ( false !== $mobile_destination && '' !== $mobile_destination ) {
+						if ( ! empty( $mobile_destination ) ) {
 							$destination_replaced = true;
 						}
 					}
@@ -860,7 +860,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				if ( 'Mobile' === $leg['type'] && in_array( 'destination', $ticked, true ) ) {
 					$mobile_day         = array( 'period_start_day' => $day_counter );
 					$mobile_destination = $this->get_mobile_destination( $mobile_day, $leg, $id );
-					if ( false !== $mobile_destination && '' !== $mobile_destination ) {
+					if ( ! empty( $mobile_destination ) ) {
 						$destination_replaced = true;
 					}
 				}
