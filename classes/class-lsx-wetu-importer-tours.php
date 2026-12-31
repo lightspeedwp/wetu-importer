@@ -691,6 +691,11 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 
 		delete_post_meta( $id, 'itinerary' );
 
+		$old_destination_links   = ( false !== $importable_content && in_array( 'destination', $importable_content ) ) ? get_post_meta( $id, 'destination_to_tour', false ) : array();
+		$old_accommodation_links = ( false !== $importable_content && in_array( 'accommodation', $importable_content ) ) ? get_post_meta( $id, 'accommodation_to_tour', false ) : array();
+		$destination_replaced        = false;
+		$accommodation_replaced      = false;
+
 		if ( false !== $importable_content && in_array( 'destination', $importable_content ) ) {
 			delete_post_meta( $id, 'destination_to_tour' );
 		}
@@ -707,11 +712,17 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 
 			if ( false !== $importable_content && in_array( 'accommodation', $importable_content ) ) {
 				$current_accommodation = $this->set_accommodation( $leg, $id );
+				if ( false !== $current_accommodation && '' !== $current_accommodation ) {
+					$accommodation_replaced = true;
+				}
 			}
 
 			if ( 'Mobile' !== $leg['type'] ) {
 				if ( false !== $importable_content && in_array( 'destination', $importable_content ) ) {
 					$current_destination = $this->set_destination( $leg, $id, $leg_counter );
+					if ( false !== $current_destination && '' !== $current_destination ) {
+						$destination_replaced = true;
+					}
 				}
 			}
 
@@ -894,6 +905,20 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 
 		}
 
+		// Restore previous relationships when lookups failed and nothing was replaced.
+		if ( in_array( 'destination', $ticked, true ) && ! $destination_replaced && ! empty( $old_destination_links ) ) {
+			delete_post_meta( $id, 'destination_to_tour' );
+			foreach ( $old_destination_links as $link ) {
+				add_post_meta( $id, 'destination_to_tour', $link, false );
+			}
+		}
+		if ( in_array( 'accommodation', $ticked, true ) && ! $accommodation_replaced && ! empty( $old_accommodation_links ) ) {
+			delete_post_meta( $id, 'accommodation_to_tour' );
+			foreach ( $old_accommodation_links as $link ) {
+				add_post_meta( $id, 'accommodation_to_tour', $link, false );
+			}
+		}
+
 		apply_filters( 'lsx_wetu_itinerary_complete', $id );
 	}
 
@@ -1011,8 +1036,6 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 	 * @return void
 	 */
 	public function set_start_end_point( $data, $id ) {
-		delete_post_meta( $id, 'departs_from' );
-		delete_post_meta( $id, 'ends_in' );
 		$departs_from = false;
 		$ends_in      = false;
 
@@ -1039,9 +1062,10 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 			}
 
 			if ( false !== $departs_from ) {
-				$departs_from = apply_filters( 'lsx_wetu_departs_from_id', $departs_from, $data, $this );
+				$departs_from             = apply_filters( 'lsx_wetu_departs_from_id', $departs_from, $data, $this );
 				$departs_from_destination = $this->set_country( $departs_from, $id );
 				if ( false !== $departs_from_destination ) {
+					delete_post_meta( $id, 'departs_from' );
 					add_post_meta( $id, 'departs_from', $departs_from_destination, true );
 				}
 			}
@@ -1050,6 +1074,7 @@ class LSX_WETU_Importer_Tours extends LSX_WETU_Importer {
 				$ends_in             = apply_filters( 'lsx_wetu_ends_in_id', $ends_in, $data, $this );
 				$ends_in_destination = $this->set_country( $ends_in, $id );
 				if ( false !== $ends_in_destination ) {
+					delete_post_meta( $id, 'ends_in' );
 					add_post_meta( $id, 'ends_in', $ends_in_destination, true );
 				}
 			}
