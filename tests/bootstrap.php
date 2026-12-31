@@ -63,6 +63,12 @@ if ( ! function_exists( 'delete_transient' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_json_encode' ) ) {
+	function wp_json_encode( $data, $options = 0, $depth = 512 ) {
+		return json_encode( $data, $options, $depth );
+	}
+}
+
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-team.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-validation.php';

@@ -173,7 +173,7 @@ class Test_Wetu_Error_Response extends PHPUnit\Framework\TestCase {
 
 		$GLOBALS['wetu_test_store']['remote_get_response'] = array(
 			'response' => array( 'code' => 200 ),
-			'body'     => json_encode( $this->error_payload() ),
+			'body'     => wp_json_encode( $this->error_payload() ),
 		);
 
 		$result = $automation->pins_sync_action( $id );
@@ -202,7 +202,7 @@ class Test_Wetu_Error_Response extends PHPUnit\Framework\TestCase {
 
 		$GLOBALS['wetu_test_store']['remote_get_response'] = array(
 			'response' => array( 'code' => 200 ),
-			'body'     => json_encode( $this->error_payload() ),
+			'body'     => wp_json_encode( $this->error_payload() ),
 		);
 
 		$result = $automation->pins_sync_action( $id );
@@ -228,7 +228,7 @@ class Test_Wetu_Error_Response extends PHPUnit\Framework\TestCase {
 
 		$GLOBALS['wetu_test_store']['remote_get_response'] = array(
 			'response' => array( 'code' => 200 ),
-			'body'     => json_encode( $this->error_payload() ),
+			'body'     => wp_json_encode( $this->error_payload() ),
 		);
 
 		$result = $automation->tour_sync_action( $id );
