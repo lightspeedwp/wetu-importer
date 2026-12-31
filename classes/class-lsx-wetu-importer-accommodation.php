@@ -310,6 +310,11 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				if ( ! is_wp_error( $search_data ) && ! empty( $search_data ) && isset( $search_data['response'] ) && isset( $search_data['response']['code'] ) && 200 === $search_data['response']['code'] ) {
 
 					$search_data = json_decode( $search_data['body'], true );
+					$error_message = $this->get_wetu_error_message( $search_data );
+					if ( '' !== $error_message ) {
+						$this->format_error( $this->report_wetu_error( $error_message ) );
+						wp_die();
+					}
 					if ( ! is_array( $search_data ) ) {
 						$search_data = array();
 					}
@@ -466,16 +471,27 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 			if ( ! is_wp_error( $jdata ) && ! empty( $jdata ) && isset( $jdata['response'] ) && isset( $jdata['response']['code'] ) && 200 === $jdata['response']['code'] ) {
 				$adata = json_decode( $jdata['body'], true );
-				if ( ! is_array( $adata ) || empty( $adata ) ) {
-					$this->format_error( esc_html__( 'There was a problem importing your accommodation, please try refreshing the page.', 'lsx-wetu-importer' ) );
+				$error_message = $this->get_wetu_error_message( $adata );
+				if ( ! is_array( $adata ) || empty( $adata ) || '' !== $error_message || false === $this->normalize_wetu_pin_record( $adata ) ) {
+					$this->format_error( $this->report_wetu_error( $error_message ) );
 				} else {
 					$return = $this->import_row( $adata, $wetu_id, $post_id, $team_members, $content, $safari_brands );
-					$this->format_completed_row( $return );
-					$this->remove_from_queue( $return );
-					$this->cleanup_posts();
+					if ( false !== $return && 0 !== (int) $return ) {
+						$this->format_completed_row( $return );
+						$this->remove_from_queue( $return );
+						$this->cleanup_posts();
+					} else {
+						$this->format_error( $this->report_wetu_error( $error_message ) );
+					}
 				}
 			} else {
-				$this->format_error( esc_html__( 'There was a problem importing your accommodation, please try refreshing the page.', 'lsx-wetu-importer' ) );
+				$message = esc_html__( 'There was a problem importing your accommodation, please try refreshing the page.', 'lsx-wetu-importer' );
+				if ( is_wp_error( $jdata ) ) {
+					$message = $jdata->get_error_message();
+				} elseif ( ! empty( $jdata ) && isset( $jdata['response']['code'] ) ) {
+					$message = sprintf( esc_html__( 'WETU API request failed with HTTP %d.', 'lsx-wetu-importer' ), (int) $jdata['response']['code'] );
+				}
+				$this->format_error( $this->report_wetu_error( $message ) );
 			}
 		}
 	}
@@ -484,9 +500,17 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	 * Connect to wetu
 	 */
 	public function import_row( $data, $wetu_id, $id = 0, $team_members = false, $importable_content = array(), $safari_brands = false ) {
+		$record = $this->normalize_wetu_pin_record( $data );
+		if ( false === $record ) {
+			$this->report_wetu_error( $this->get_wetu_error_message( $data ) );
+			return false;
+		}
+		$data = array( $record );
+
 		$post_name         = '';
 		$data_post_content = '';
 		$data_post_excerpt = '';
+		$existing_post     = ( false !== $id && 0 !== (int) $id ) ? get_post( (int) $id ) : false;
 
 		$post                             = array(
 			'post_type' => 'accommodation',
@@ -505,9 +529,14 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 			}
 
 			if ( isset( $this->options['disable_accommodation_filtering'] ) && 'on' === $this->options['disable_accommodation_filtering'] ) {
-				$post['post_content'] = $data_post_content;
+				$content_value = $data_post_content;
 			} else {
-				$post['post_content'] = wp_strip_all_tags( $data_post_content );
+				$content_value = wp_strip_all_tags( $data_post_content );
+			}
+			if ( '' !== trim( (string) $content_value ) || ! ( $existing_post && '' !== trim( (string) $existing_post->post_content ) ) ) {
+				if ( '' !== trim( (string) $content_value ) || ! $existing_post ) {
+					$post['post_content'] = $content_value;
+				}
 			}
 		}
 
@@ -519,7 +548,11 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 				$data_post_excerpt = $data[0]['content']['general_description'];
 			}
 
-			$post['post_excerpt'] = $data_post_excerpt;
+			if ( '' !== trim( (string) $data_post_excerpt ) || ! ( $existing_post && '' !== trim( (string) $existing_post->post_excerpt ) ) ) {
+				if ( '' !== trim( (string) $data_post_excerpt ) || ! $existing_post ) {
+					$post['post_excerpt'] = $data_post_excerpt;
+				}
+			}
 		}
 
 		if ( false !== $id && '0' !== $id ) {
@@ -527,7 +560,7 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 			$custom_titles_enabled        = isset( $this->options ) && isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'];
 			$current_title_is_placeholder = ( (string) get_the_title( $id ) === (string) $wetu_id );
-			if ( ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) || $current_title_is_placeholder ) && isset( $data[0]['name'] ) ) {
+			if ( ( ! $custom_titles_enabled || ( ! empty( $importable_content ) && in_array( 'title', $importable_content ) ) || $current_title_is_placeholder ) && ! empty( $data[0]['name'] ) ) {
 				$post['post_title'] = $data[0]['name'];
 				$post['post_name']  = wp_unique_post_slug( sanitize_title( $data[0]['name'] ), $id, 'draft', 'accommodation', 0 );
 			}
@@ -536,22 +569,28 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 
 			$id        = wp_update_post( $post );
 			$prev_date = get_post_meta( $id, 'lsx_wetu_modified_date', true );
-			update_post_meta( $id, 'lsx_wetu_modified_date', strtotime( $data[0]['last_modified'] ), $prev_date );
+			if ( ! empty( $data[0]['last_modified'] ) ) {
+				update_post_meta( $id, 'lsx_wetu_modified_date', strtotime( $data[0]['last_modified'] ), $prev_date );
+			}
 		} else {
 			// Set the name.
-			if ( isset( $data[0]['name'] ) ) {
+			if ( ! empty( $data[0]['name'] ) ) {
 				$post_name = wp_unique_post_slug( sanitize_title( $data[0]['name'] ), $id, 'draft', 'accommodation', 0 );
 			}
 
 			$post['post_name']   = $post_name;
-			$post['post_title']  = $data[0]['name'];
+			if ( ! empty( $data[0]['name'] ) ) {
+				$post['post_title'] = $data[0]['name'];
+			}
 			$post['post_status'] = 'publish';
 			$id                  = wp_insert_post( $post );
 
 			// Save the WETU ID and the Last date it was modified.
 			if ( false !== $id ) {
 				add_post_meta( $id, 'lsx_wetu_id', $wetu_id );
-				add_post_meta( $id, 'lsx_wetu_modified_date', strtotime( $data[0]['last_modified'] ) );
+				if ( ! empty( $data[0]['last_modified'] ) ) {
+					add_post_meta( $id, 'lsx_wetu_modified_date', strtotime( $data[0]['last_modified'] ) );
+				}
 			}
 		}
 

@@ -268,6 +268,26 @@ class WETU_Automation {
 		return $items;
 	}
 
+	private function get_wetu_error_message( $data ) {
+		if ( is_array( $data ) ) {
+			if ( isset( $data['error'] ) && '' !== trim( (string) $data['error'] ) ) {
+				return (string) $data['error'];
+			}
+			if ( isset( $data[0] ) && is_array( $data[0] ) && isset( $data[0]['error'] ) && '' !== trim( (string) $data[0]['error'] ) ) {
+				return (string) $data[0]['error'];
+			}
+		}
+		return '';
+	}
+
+	private function log_error( $message ) {
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		error_log( 'Wetu Content Importer: ' . preg_replace( '#https?://[^\s"\']+#i', '[url removed]', $message ) );
+		if ( function_exists( 'set_transient' ) ) {
+			set_transient( 'lsx_wetu_importer_last_error', $message, 5 * MINUTE_IN_SECONDS );
+		}
+	}
+
 	public function get_wetu_tours() {
 		$tours = array();
 
@@ -327,33 +347,44 @@ class WETU_Automation {
 		$importable = apply_filters( 'wetu_automation_tour_flags', $flags );
 
 		if ( false !== $wetu_id && '' !== $wetu_id ) {
+			$response          = false;
+			$lsx_wetu_importer = null;
+			$jdata = wp_remote_get( 'https://wetu.com/API/Itinerary/V8/Get?id=' . rawurlencode( $wetu_id ), array( 'timeout' => 20 ) );
 
-			// First lets check the modified dat.
-			$tour_date = get_post_meta( $tour_id, 'lsx_wetu_modified_date', true );
-			$date_data = wp_remote_get( 'https://wetu.com/API/Itinerary/V8/Get?id=' . $wetu_id );
-			if ( false !== $tour_date && '' !== $tour_date ) {
-				$tour_mod = strtotime( $tour_date );
-				$wetu_mod = strtotime( $jdata['last_modified'] );
-
-				if ( $wetu_mod <= $tour_mod ) {
+			if ( ! is_wp_error( $jdata ) && ! empty( $jdata ) && isset( $jdata['response'] ) && isset( $jdata['response']['code'] ) && 200 === (int) $jdata['response']['code'] ) {
+				$body = json_decode( wp_remote_retrieve_body( $jdata ), true );
+				if ( ! is_array( $body ) ) {
+					$this->log_error( 'WETU tour request returned invalid JSON.' );
+					return false;
 				}
-			}
-
-			// Then lets import the info.
-			$jdata = wp_remote_get( 'https://wetu.com/API/Itinerary/V8/Get?id=' . $wetu_id );
-	
-			if ( ! is_wp_error( $jdata ) && ! empty( $jdata ) && isset( $jdata['response'] ) && isset( $jdata['response']['code'] ) && 200 === $jdata['response']['code'] ) {
-				$jdata             = json_decode( $jdata['body'], true );
+				$error_message = $this->get_wetu_error_message( $body );
+				if ( '' !== $error_message ) {
+					$this->log_error( 'WETU tour request failed: ' . $error_message . '. The API key may not have access to this content.' );
+					return false;
+				}
+				$record = $body;
+				if ( isset( $body[0] ) && is_array( $body[0] ) && ! isset( $body['name'] ) && ! isset( $body['identifier'] ) ) {
+					$record = $body[0];
+				}
+				if ( ! is_array( $record ) || ( ! isset( $record['name'] ) && ! isset( $record['identifier'] ) && ! isset( $record['legs'] ) ) ) {
+					$this->log_error( 'WETU tour request returned an unexpected response.' );
+					return false;
+				}
 				$lsx_wetu_importer = new \LSX_WETU_Importer_Tours();
-				$response          = $lsx_wetu_importer->import_row( $jdata, $wetu_id, $tour_id, array(), $importable );
-				$lsx_wetu_importer->attach_destination_images( $importable );
-				$lsx_wetu_importer->cleanup_posts();
+				$response          = $lsx_wetu_importer->import_row( $record, $wetu_id, $tour_id, array(), $importable );
+				if ( false !== $response && 0 !== (int) $response ) {
+					$lsx_wetu_importer->attach_destination_images( $importable );
+					$lsx_wetu_importer->cleanup_posts();
+				}
+			} elseif ( is_wp_error( $jdata ) ) {
+				$this->log_error( 'WETU tour request failed: ' . $jdata->get_error_message() );
+			} else {
+				$this->log_error( 'WETU tour request failed with HTTP ' . (int) wp_remote_retrieve_response_code( $jdata ) );
 			}
 
-			if ( null !== $response ) {
+			if ( false !== $response && 0 !== (int) $response && null !== $lsx_wetu_importer ) {
 				$return = true;
 				$lsx_wetu_importer->save_queue();
-				delete_post_meta( $tour_id, 'lsx_wetu_modified_date' );
 				update_post_meta( $tour_id, 'lsx_wetu_sync_date', strtotime( 'now' ) );
 			}
 		}
@@ -393,31 +424,51 @@ class WETU_Automation {
 				$jdata = wp_remote_get( 'https://wetu.com/API/Pins/' . $this->api_key . '/Get?ids=' . $wetu_id );
 
 				if ( ! is_wp_error( $jdata ) && ! empty( $jdata ) && isset( $jdata['response'] ) && isset( $jdata['response']['code'] ) && 200 === $jdata['response']['code'] ) {
-					$jata  = json_decode( $jdata['body'], true );
+					$jata = json_decode( $jdata['body'], true );
+					if ( ! is_array( $jata ) ) {
+						$this->log_error( 'WETU pins request returned invalid JSON.' );
+						return false;
+					}
+					$error_message = $this->get_wetu_error_message( $jata );
+					if ( '' !== $error_message ) {
+						$this->log_error( 'WETU pins request failed: ' . $error_message . '. The API key may not have access to this content.' );
+						return false;
+					}
+					$pin_data = $jata;
+					if ( isset( $jata[0] ) && is_array( $jata[0] ) && ! isset( $jata['last_modified'] ) ) {
+						$pin_data = $jata[0];
+					}
+					if ( ! is_array( $pin_data ) || ( ! isset( $pin_data['name'] ) && ! isset( $pin_data['id'] ) && ! isset( $pin_data['content'] ) && ! isset( $pin_data['type'] ) ) ) {
+						$this->log_error( 'WETU pins request returned an unexpected response.' );
+						return false;
+					}
 					$return = true;
 
 					// Next lets make sure the tour has been updated on the WETU side.
 					$tour_date = get_post_meta( $item_id, 'lsx_wetu_modified_date', true );
+					$last_modified = isset( $pin_data['last_modified'] ) ? $pin_data['last_modified'] : '';
 
-					if ( false !== $tour_date && '' !== $tour_date ) {
+					if ( false !== $tour_date && '' !== $tour_date && '' !== $last_modified ) {
 						$tour_mod = strtotime( $tour_date );
-						$wetu_mod = strtotime( $jata['last_modified'] );
+						$wetu_mod = strtotime( $last_modified );
 
 						if ( $wetu_mod <= $tour_mod ) {
 
 							if ( class_exists( 'ActionScheduler_Logger' ) ) {
 								\ActionScheduler_Logger::instance()->log(
 									'wetu_skipped',
-									'WETU Date - ' . $jata['last_modified'],
+									'WETU Date - ' . $last_modified,
 								);
 							}
 							$skip_import = true;
 							delete_post_meta( $item_id, 'lsx_wetu_modified_date' );
-							update_post_meta( $item_id, 'lsx_wetu_modified_date', $jata['last_modified'] );
+							update_post_meta( $item_id, 'lsx_wetu_modified_date', $last_modified );
 						}
 					} else {
-						delete_post_meta( $item_id, 'lsx_wetu_modified_date' );
-						update_post_meta( $item_id, 'lsx_wetu_modified_date', $jata['last_modified'] );
+						if ( '' !== $last_modified ) {
+							delete_post_meta( $item_id, 'lsx_wetu_modified_date' );
+							update_post_meta( $item_id, 'lsx_wetu_modified_date', $last_modified );
+						}
 					}
 
 					if ( false === $skip_import ) {
