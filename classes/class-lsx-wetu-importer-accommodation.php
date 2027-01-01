@@ -506,6 +506,22 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	}
 
 	/**
+	 * Whether the title should be imported for an accommodation.
+	 *
+	 * @param int    $id      Post ID.
+	 * @param string $wetu_id WETU ID.
+	 * @return bool
+	 */
+	public function should_import_title( $id, $wetu_id ) {
+		$custom_titles_enabled = isset( $this->options ) && isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'];
+		if ( ! $custom_titles_enabled ) {
+			return true;
+		}
+		$current_title = (string) get_the_title( $id );
+		return \lsx\wetu_importer\classes\WETU_Placeholder_Titles::is_placeholder( $current_title, $wetu_id );
+	}
+
+	/**
 	 * Connect to wetu
 	 */
 	public function import_row( $data, $wetu_id, $id = 0, $team_members = false, $importable_content = array(), $safari_brands = false ) {

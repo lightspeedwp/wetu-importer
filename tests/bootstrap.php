@@ -61,6 +61,10 @@ if ( ! function_exists( 'get_transient' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_get_schedule' ) ) {
+	function wp_get_schedule( $hook, $args = array() ) { return false; }
+}
+
 if ( ! function_exists( 'delete_transient' ) ) {
 	function delete_transient( $transient ) {
 		unset( $GLOBALS['wetu_test_store']['transients'][ $transient ] );
@@ -244,3 +248,4 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 }
 
 require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-accommodation.php';
+require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-welcome.php';
