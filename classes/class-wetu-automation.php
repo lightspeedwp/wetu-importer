@@ -322,6 +322,38 @@ class WETU_Automation {
 	}
 
 	/**
+	 * Gets the tours currently on the site, with their WETU IDs.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function get_site_tours() {
+		$tours = array();
+		$args  = array(
+			'post_type'      => 'tour',
+			'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+			'posts_per_page' => -1,
+			'meta_key'       => 'lsx_wetu_id',
+			'meta_compare'   => 'EXISTS',
+			'fields'         => 'ids',
+		);
+		$query = new \WP_Query( $args );
+		if ( $query->have_posts() ) {
+			foreach ( $query->posts as $tour_id ) {
+				$wetu_id = get_post_meta( $tour_id, 'lsx_wetu_id', true );
+				if ( '' === $wetu_id ) {
+					continue;
+				}
+				$tours[] = array(
+					'wetu_id'     => $wetu_id,
+					'post_status' => get_post_status( $tour_id ),
+					'id'          => $tour_id,
+				);
+			}
+		}
+		return $tours;
+	}
+
+	/**
 	 * Gets the accommodation and destinations.
 	 *
 	 * @return array
