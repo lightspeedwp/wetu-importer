@@ -649,5 +649,8 @@ class LSX_WETU_Importer_Settings {
 			$data_to_save[ $key ] = $value;
 		}
 		update_option( 'lsx_wetu_importer_settings', $data_to_save, false );
+		if ( class_exists( '\lsx\wetu_importer\classes\WETU_Automation' ) ) {
+			\lsx\wetu_importer\classes\WETU_Automation::get_instance()->schedule_main_action();
+		}
 	}
 }

@@ -41,6 +41,8 @@ if ( ! function_exists( 'attachment_url_to_postid' ) ) {
 }
 
 require_once __DIR__ . '/support/fake-wordpress.php';
+require_once dirname( __DIR__ ) . '/includes/helpers.php';
+require_once __DIR__ . '/support/baselines.php';
 
 if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
 	define( 'MINUTE_IN_SECONDS', 60 );
@@ -83,6 +85,12 @@ if ( ! function_exists( 'wp_json_encode' ) ) {
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-images.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-team.php';
 require_once dirname( __DIR__ ) . '/classes/trait-lsx-wetu-importer-validation.php';
+if ( ! class_exists( 'lsx\wetu_importer\classes\WETU_Placeholder_Titles' ) ) {
+	require_once dirname( __DIR__ ) . '/classes/class-wetu-placeholder-titles.php';
+}
+if ( ! class_exists( 'LSX_WETU_Importer_Settings' ) ) {
+	require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-settings.php';
+}
 
 if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 	#[\AllowDynamicProperties]

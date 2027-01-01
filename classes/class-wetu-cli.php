@@ -251,6 +251,14 @@ class WETU_CLI {
 
 		$tagged = $automation->get_wetu_tours( $tags );
 
+		if ( null === $tagged ) {
+			if ( ! $force ) {
+				\WP_CLI::error( 'The tagged tours could not be checked: WETU tour list unavailable or API key missing. Pass --force to sync anyway.' );
+			}
+			\WP_CLI::warning( 'The tagged tours could not be checked: WETU tour list unavailable or API key missing.' );
+			return null;
+		}
+
 		if ( is_wp_error( $tagged ) ) {
 			if ( ! $force ) {
 				\WP_CLI::error( 'The tagged tours could not be checked: ' . $tagged->get_error_message() . ' Pass --force to sync anyway.' );

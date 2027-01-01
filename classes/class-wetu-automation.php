@@ -349,7 +349,7 @@ class WETU_Automation {
 	 *
 	 * @return array|null Null when the API key is missing or the request fails.
 	 */
-	public function get_wetu_tours() {
+	public function get_wetu_tours( $tags = array() ) {
 		$tours   = array();
 		$api_key = $this->get_api_key();
 
@@ -372,10 +372,25 @@ class WETU_Automation {
 		$jdata = json_decode( wp_remote_retrieve_body( $data ), true );
 
 		if ( isset( $jdata['itineraries'] ) && ! empty( $jdata['itineraries'] ) ) {
+			$filter_tags = is_array( $tags ) ? array_filter( array_map( 'trim', $tags ) ) : array();
 			foreach ( $jdata['itineraries'] as $jata ) {
-				if ( isset( $jata['identifier'] ) ) {
-					$tours[ $jata['identifier'] ] = $jata;
+				if ( ! isset( $jata['identifier'] ) ) {
+					continue;
 				}
+				if ( ! empty( $filter_tags ) ) {
+					$item_tags = isset( $jata['tags'] ) && is_array( $jata['tags'] ) ? $jata['tags'] : array();
+					$matched   = false;
+					foreach ( $filter_tags as $tag ) {
+						if ( in_array( $tag, $item_tags, true ) ) {
+							$matched = true;
+							break;
+						}
+					}
+					if ( ! $matched ) {
+						continue;
+					}
+				}
+				$tours[ $jata['identifier'] ] = $jata;
 			}
 		}
 
