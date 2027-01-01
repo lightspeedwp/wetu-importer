@@ -9,6 +9,9 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', __DIR__ . '/' );
 }
+if ( ! defined( 'LSX_WETU_IMPORTER_PATH' ) ) {
+	define( 'LSX_WETU_IMPORTER_PATH', dirname( __DIR__ ) . '/' );
+}
 
 $GLOBALS['test_fake_attachments'] = array();
 

@@ -37,6 +37,14 @@ register_deactivation_hook( LSX_WETU_IMPORTER_CORE, 'lsx_wetu_importer_deactivat
  */
 function lsx_wetu_importer_deactivate() {
 	delete_option( 'lsx_wetu_sync_schedule' );
+	wp_clear_scheduled_hook( 'lsx_wetu_master_sync' );
+	if ( function_exists( 'as_unschedule_all_actions' ) ) {
+		// Cancel tour syncs and title work, which are re-queued by the next
+		// master sync, but keep pending pin syncs so queued accommodation/
+		// destination imports are not lost on deactivation.
+		as_unschedule_all_actions( 'lsx_wetu_sync_tour', array(), 'lsx_wetu_sync' );
+		as_unschedule_all_actions( null, null, 'lsx_wetu_titles' );
+	}
 }
 
 /* ======================= Below is the Plugin Class init ========================= */

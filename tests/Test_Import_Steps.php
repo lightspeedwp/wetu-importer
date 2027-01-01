@@ -7,6 +7,16 @@
  * @package LSX_WETU_Importer
  */
 
+if ( ! class_exists( 'LSX_WETU_Importer_Tours' ) ) {
+	require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-tours.php';
+}
+if ( ! class_exists( 'LSX_WETU_Importer_Accommodation' ) ) {
+	require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-accommodation.php';
+}
+if ( ! class_exists( 'LSX_WETU_Importer_Destination' ) ) {
+	require_once dirname( __DIR__ ) . '/classes/class-lsx-wetu-importer-destination.php';
+}
+
 /**
  * Replaces every import step with one that only records its call.
  */
