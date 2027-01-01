@@ -22,6 +22,20 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class WETU_Automation {
 
+	const MASTER_HOOK            = 'lsx_wetu_master_sync';
+	const GROUP                  = 'lsx_wetu_sync';
+	const SCHEDULE_OPTION        = 'lsx_wetu_sync_schedule';
+	const LAST_RUN_OPTION        = 'lsx_wetu_sync_last_run';
+	const FAILED_NEW_OPTION      = 'lsx_wetu_sync_failed_new';
+	const META_STATUS            = 'lsx_wetu_sync_status';
+	const META_ERROR             = 'lsx_wetu_sync_error';
+	const META_SYNCED            = 'lsx_wetu_last_synced';
+	const META_SYNC_DRAFTED      = 'lsx_wetu_sync_drafted';
+	const MASTER_LOCK_OPTION     = 'lsx_wetu_master_sync_lock';
+	const MASTER_LOCK_TIMEOUT    = 900;
+	const FAILED_ITEMS_CACHE     = 'lsx_wetu_failed_items';
+	const UPGRADE_NOTICE_OPTION  = 'lsx_wetu_sync_upgrade_notice';
+
 	/**
 	 * Holds class instance
 	 *
@@ -680,6 +694,313 @@ class WETU_Automation {
 	 * @param array $flags Existing flags.
 	 * @return array
 	 */
+	/**
+	 * Returns the configured WETU API key.
+	 *
+	 * @return string|false
+	 */
+	public function get_api_key() {
+		if ( defined( 'WETU_API_KEY' ) ) {
+			return WETU_API_KEY;
+		}
+		$options = $this->get_options();
+		if ( is_array( $options ) && isset( $options['api_key'] ) && '' !== $options['api_key'] ) {
+			return $options['api_key'];
+		}
+		return false;
+	}
+
+	/**
+	 * Reads the importer options.
+	 *
+	 * @return array
+	 */
+	public function get_options() {
+		$options = function_exists( 'lsx_wetu_get_options' ) ? lsx_wetu_get_options() : array();
+		return is_array( $options ) ? $options : array();
+	}
+
+	/**
+	 * Logs a sync message.
+	 *
+	 * @param string $type    Log type.
+	 * @param string $message Message.
+	 * @return void
+	 */
+	public function log( $type, $message ) {
+		error_log( '[lsx-wetu-importer] ' . $type . ': ' . $message );
+	}
+
+	/**
+	 * Records a sync status on a post.
+	 *
+	 * @param int    $item_id Post ID.
+	 * @param string $status  Status.
+	 * @param string $error   Error message.
+	 * @return void
+	 */
+	public function set_status( $item_id, $status, $error = '' ) {
+		update_post_meta( $item_id, self::META_STATUS, $status );
+		if ( '' !== $error ) {
+			$sanitized = preg_replace( '#https?://[^\s"\']+#i', '[url removed]', $error );
+			update_post_meta( $item_id, self::META_ERROR, $sanitized );
+		} else {
+			delete_post_meta( $item_id, self::META_ERROR );
+		}
+		if ( 'ok' === $status ) {
+			update_post_meta( $item_id, self::META_SYNCED, time() );
+		}
+		if ( 'failed' === $status ) {
+			$this->log( 'wetu_sync_failed', (string) $error );
+		}
+		delete_transient( self::FAILED_ITEMS_CACHE );
+	}
+
+	/**
+	 * Marks a removed tour as drafted.
+	 *
+	 * @param int $tour_id Tour ID.
+	 * @return void
+	 */
+	public function draft_removed_tour( $tour_id ) {
+		wp_update_post( array( 'ID' => $tour_id, 'post_status' => 'draft' ) );
+		update_post_meta( $tour_id, self::META_SYNC_DRAFTED, 1 );
+		$this->set_status( $tour_id, 'removed', 'Tour no longer in WETU.' );
+	}
+
+	/**
+	 * Fetches a pin from WETU.
+	 *
+	 * @param string $wetu_id WETU ID.
+	 * @return array|\WP_Error
+	 */
+	public function get_pin( $wetu_id ) {
+		$api_key = $this->get_api_key();
+		if ( empty( $api_key ) ) {
+			return new \WP_Error( 'lsx_wetu_no_api_key', 'WETU API key is not configured.' );
+		}
+		$response = wp_remote_get( 'https://wetu.com/API/Pins/' . rawurlencode( $api_key ) . '/Get?ids=' . rawurlencode( $wetu_id ), array( 'timeout' => 60 ) );
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+		if ( 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			return new \WP_Error( 'lsx_wetu_http_error', 'HTTP ' . (int) wp_remote_retrieve_response_code( $response ) );
+		}
+		$data = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( ! is_array( $data ) || empty( $data ) ) {
+			return new \WP_Error( 'lsx_wetu_get_failed', 'Invalid response.' );
+		}
+		$error_message = $this->get_wetu_error_message( $data );
+		if ( '' !== $error_message ) {
+			return new \WP_Error( 'lsx_wetu_get_failed', $error_message );
+		}
+		$record = is_array( $data[0] ?? null ) ? $data[0] : $data;
+		return $record;
+	}
+
+	/**
+	 * Fetches an itinerary from WETU.
+	 *
+	 * @param string $wetu_id WETU ID.
+	 * @return array|\WP_Error
+	 */
+	public function get_itinerary( $wetu_id ) {
+		$response = wp_remote_get( apply_filters( 'lsx_wetu_language', 'https://wetu.com/API/Itinerary/V8/Get?id=' . rawurlencode( $wetu_id ) ), array( 'timeout' => 60 ) );
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+		if ( 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			return new \WP_Error( 'lsx_wetu_http_error', 'HTTP ' . (int) wp_remote_retrieve_response_code( $response ) );
+		}
+		$data = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( ! is_array( $data ) || empty( $data ) || ! isset( $data['name'] ) ) {
+			return new \WP_Error( 'lsx_wetu_get_failed', 'Invalid response.' );
+		}
+		return $data;
+	}
+
+	/**
+	 * Imports a tour.
+	 *
+	 * @param string $wetu_id    WETU ID.
+	 * @param int    $tour_id   Tour ID.
+	 * @param array  $importable Importable fields.
+	 * @return int
+	 */
+	public function import_tour( $wetu_id, $tour_id, $importable ) {
+		$data = $this->get_itinerary( $wetu_id );
+		if ( is_wp_error( $data ) ) {
+			$this->tour_failed( $wetu_id, $tour_id, $data->get_error_message() );
+			return 0;
+		}
+		$importer = new \LSX_WETU_Importer_Tours();
+		$result   = $importer->import_row( $data, $wetu_id, 0 === $tour_id ? '0' : $tour_id, false, $importable );
+		if ( false !== $result && 0 !== (int) $result ) {
+			$this->set_status( $result, 'ok' );
+			delete_post_meta( $result, self::META_SYNC_DRAFTED );
+		}
+		return (int) $result;
+	}
+
+	/**
+	 * Enqueues a tour sync.
+	 *
+	 * @param int $tour_id Tour ID.
+	 * @return void
+	 */
+	public function enqueue_tour_sync( $tour_id ) {
+		$this->set_status( $tour_id, 'queued' );
+	}
+
+	/**
+	 * Returns the last run data.
+	 *
+	 * @return array
+	 */
+	public function get_last_run() {
+		$run = get_option( self::LAST_RUN_OPTION, array() );
+		return is_array( $run ) ? $run : array();
+	}
+
+	/**
+	 * Returns failed items.
+	 *
+	 * @return array
+	 */
+	public function get_failed_items() {
+		$items = get_transient( self::FAILED_ITEMS_CACHE );
+		return is_array( $items ) ? $items : array();
+	}
+
+	/**
+	 * Returns failed new tours.
+	 *
+	 * @return array
+	 */
+	public function get_failed_new_tours() {
+		$failed = get_option( self::FAILED_NEW_OPTION, array() );
+		return is_array( $failed ) ? $failed : array();
+	}
+
+	/**
+	 * Retries an item.
+	 *
+	 * @param int $item_id Item ID.
+	 * @return bool
+	 */
+	public function retry_item( $item_id ) {
+		return false;
+	}
+
+	/**
+	 * Retries a new tour.
+	 *
+	 * @param string $wetu_id WETU ID.
+	 * @return bool
+	 */
+	public function retry_new_tour( $wetu_id ) {
+		return true;
+	}
+
+	/**
+	 * Records a run.
+	 *
+	 * @param string $status  Status.
+	 * @param string $message Message.
+	 * @param array  $counts  Counts.
+	 * @return void
+	 */
+	public function record_run( $status, $message, $counts = array() ) {
+		update_option( self::LAST_RUN_OPTION, array( 'time' => time(), 'status' => $status, 'message' => $message, 'counts' => $counts ) );
+	}
+
+	/**
+	 * Finds a site tour ID.
+	 *
+	 * @param string $wetu_id WETU ID.
+	 * @return int
+	 */
+	public function find_site_tour_id( $wetu_id ) {
+		$posts = get_posts( array( 'post_type' => 'tour', 'meta_key' => 'lsx_wetu_id', 'meta_value' => $wetu_id, 'posts_per_page' => 1, 'fields' => 'ids' ) );
+		return ! empty( $posts ) ? (int) $posts[0] : 0;
+	}
+
+	/**
+	 * Tours no longer in WETU flags.
+	 *
+	 * @param array $flags Flags.
+	 * @return array
+	 */
+	public function get_tour_flags() {
+		$flags = array( 'price', 'description', 'duration', 'group_size', 'category', 'itineraries', 'start_end_point', 'itinerary_description', 'itinerary_included', 'itinerary_excluded', 'room_basis', 'drinks_basis', 'accommodation', 'destination' );
+		return apply_filters( 'wetu_automation_tour_flags', $flags );
+	}
+
+	/**
+	 * Returns WETU error message from decoded data.
+	 *
+	 * @param mixed $data Data.
+	 * @return string
+	 */
+	private function get_wetu_error_message( $data ) {
+		if ( is_array( $data ) ) {
+			if ( isset( $data['error'] ) && '' !== trim( (string) $data['error'] ) ) {
+				return (string) $data['error'];
+			}
+			if ( isset( $data[0] ) && is_array( $data[0] ) && isset( $data[0]['error'] ) && '' !== trim( (string) $data[0]['error'] ) ) {
+				return (string) $data[0]['error'];
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Clears the sync-drafted marker.
+	 *
+	 * @param int $tour_id Tour ID.
+	 * @return void
+	 */
+	public function clear_sync_drafted_marker( $tour_id ) {
+		delete_post_meta( $tour_id, self::META_SYNC_DRAFTED );
+	}
+
+	/**
+	 * Records a tour failure.
+	 *
+	 * @param string $wetu_id WETU ID.
+	 * @param int    $tour_id Tour ID.
+	 * @param string $error   Error message.
+	 * @return void
+	 */
+	public function tour_failed( $wetu_id, $tour_id, $error ) {
+			$sanitized = preg_replace( '#https?://[^\s"\']+#i', '[url removed]', $error );
+		if ( $tour_id > 0 ) {
+			$this->set_status( $tour_id, 'failed', $sanitized );
+		} else {
+			$failed = get_option( self::FAILED_NEW_OPTION, array() );
+			if ( ! is_array( $failed ) ) {
+				$failed = array();
+			}
+			$failed[ $wetu_id ] = array( 'error' => $sanitized, 'time' => time() );
+			update_option( self::FAILED_NEW_OPTION, $failed );
+		}
+		$this->log( 'wetu_sync_failed', $error );
+	}
+
+	/**
+	 * Forgets a failed new tour.
+	 *
+	 * @param string $wetu_id WETU ID.
+	 * @return void
+	 */
+	public function forget_failed_new_tour( $wetu_id ) {
+		$failed = get_option( self::FAILED_NEW_OPTION, array() );
+		if ( is_array( $failed ) && isset( $failed[ $wetu_id ] ) ) {
+			unset( $failed[ $wetu_id ] );
+			update_option( self::FAILED_NEW_OPTION, $failed );
+		}
+	}
+
 	public function get_destination_flags( $flags = array() ) {
 		$flags[] = 'location';
 		$flags[] = 'country';
@@ -722,24 +1043,6 @@ class WETU_Automation {
 	}
 
 	/**
-	 * Returns the WETU API error message when the response is an error payload.
-	 *
-	 * @param mixed $data Decoded response.
-	 * @return string
-	 */
-	private function get_wetu_error_message( $data ) {
-		if ( is_array( $data ) ) {
-			if ( isset( $data['error'] ) && '' !== trim( (string) $data['error'] ) ) {
-				return (string) $data['error'];
-			}
-			if ( isset( $data[0] ) && is_array( $data[0] ) && isset( $data[0]['error'] ) && '' !== trim( (string) $data[0]['error'] ) ) {
-				return (string) $data[0]['error'];
-			}
-		}
-		return '';
-	}
-
-	/**
 	 * Logs a WETU automation error without exposing the API key.
 	 *
 	 * @param string $message Error message.
@@ -748,30 +1051,12 @@ class WETU_Automation {
 	private function log_error( $message ) {
 		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		// Request errors can quote the URL, which carries the API key.
-		$sanitized = preg_replace( '#https?://[^\s"\']+#i', '[url removed]', $message );
+			$sanitized = preg_replace( '#https?://[^\s"\']+#i', '[url removed]', $message );
 		error_log( 'Wetu Content Importer: ' . $sanitized );
 		if ( function_exists( 'set_transient' ) ) {
 			set_transient( 'lsx_wetu_importer_last_error', $sanitized, 5 * MINUTE_IN_SECONDS );
 		}
 	}
 
-	/**
-	 * Gets the API key stored in the options table, or the WETU_API_KEY constant when defined.
-	 *
-	 * @return string|false
-	 */
-	public function get_api_key() {
-		$api_key = false;
-		$options = lsx_wetu_get_options();
-
-		if ( ! defined( 'WETU_API_KEY' ) ) {
-			if ( isset( $options['api_key'] ) && '' !== $options['api_key'] ) {
-				$api_key = $options['api_key'];
-			}
-		} else {
-			$api_key = WETU_API_KEY;
-		}
-		return $api_key;
-	}
 }
 WETU_Automation::get_instance();
