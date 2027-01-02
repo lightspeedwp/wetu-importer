@@ -425,7 +425,6 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 			$key = array_search( $id, $queued_imports );
 			if ( false !== $key ) {
 				unset( $queued_imports[ $key ] );
-				$queued_imports = array_values( $queued_imports );
 				update_option( 'lsx_wetu_importer_que', $queued_imports, false );
 				$this->queued_imports = $queued_imports;
 			}
@@ -508,13 +507,17 @@ class LSX_WETU_Importer_Accommodation extends LSX_WETU_Importer {
 	/**
 	 * Whether the title should be imported for an accommodation.
 	 *
-	 * @param int    $id      Post ID.
-	 * @param string $wetu_id WETU ID.
+	 * @param int    $id                 Post ID.
+	 * @param string $wetu_id            WETU ID.
+	 * @param array  $importable_content Selected importable content fields.
 	 * @return bool
 	 */
-	public function should_import_title( $id, $wetu_id ) {
+	public function should_import_title( $id, $wetu_id, $importable_content = array() ) {
 		$custom_titles_enabled = isset( $this->options ) && isset( $this->options['disable_accommodation_title'] ) && 'on' === $this->options['disable_accommodation_title'];
 		if ( ! $custom_titles_enabled ) {
+			return true;
+		}
+		if ( ! empty( $importable_content ) && in_array( 'title', $importable_content, true ) ) {
 			return true;
 		}
 		$current_title = (string) get_the_title( $id );
