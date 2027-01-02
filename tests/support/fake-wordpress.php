@@ -455,6 +455,19 @@ class WETU_Test_WPDB {
 			return $this->get_posts_by_status( $args[0], $args[1] );
 		}
 
+		// check_if_image_is_used(): post IDs that have this lsx_wetu_id meta value.
+		if ( false !== strpos( $query, 'lsx_wetu_id' ) && false !== strpos( $query, 'meta_value = %s' ) && false === strpos( $query, 'post_type' ) ) {
+			$meta_value = (string) ( $args[0] ?? '' );
+			$rows       = array();
+			foreach ( $store['postmeta'] as $row ) {
+				if ( 'lsx_wetu_id' !== $row['meta_key'] || (string) $row['meta_value'] !== $meta_value ) {
+					continue;
+				}
+				$rows[] = array( 'post_id' => (int) $row['post_id'] );
+			}
+			return $rows;
+		}
+
 		// find_current_accommodation()/find_current_tours(): posts with lsx_wetu_id.
 		if ( false !== strpos( $query, 'lsx_wetu_id' ) && false !== strpos( $query, 'post_type' ) ) {
 			$post_type = ! empty( $args ) ? (string) $args[0] : '';

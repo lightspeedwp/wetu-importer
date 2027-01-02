@@ -675,8 +675,14 @@ class WETU_Automation {
 
 						if ( false !== $importer ) {
 							$importer->cleanup_posts();
-							if ( '' !== $last_modified && is_numeric( $response ) && (int) $response > 0 && ! is_wp_error( $response ) ) {
-								update_post_meta( $item_id, 'lsx_wetu_modified_date', $last_modified );
+							$success = is_numeric( $response ) && (int) $response > 0 && ! is_wp_error( $response );
+							if ( $success ) {
+								if ( '' !== $last_modified ) {
+									update_post_meta( $item_id, 'lsx_wetu_modified_date', $last_modified );
+								}
+								$this->set_status( $item_id, WETU_Sync_Rules::STATUS_OK );
+							} else {
+								$this->set_status( $item_id, WETU_Sync_Rules::STATUS_FAILED, __( 'WordPress could not save the post.', 'lsx-wetu-importer' ) );
 							}
 						}
 					}
@@ -794,8 +800,27 @@ class WETU_Automation {
 		if ( '' !== $error_message ) {
 			return new \WP_Error( 'lsx_wetu_get_failed', $error_message );
 		}
-		$record = is_array( $data[0] ?? null ) ? $data[0] : $data;
-		return $record;
+
+		$is_list = isset( $data[0] ) && is_array( $data[0] );
+		$items   = $is_list ? $data : array( $data );
+		$first   = $items[0];
+		if ( ! is_array( $first ) ) {
+			return new \WP_Error( 'lsx_wetu_get_failed', 'Invalid response.' );
+		}
+
+		$meaningful     = array( 'name', 'id', 'content', 'type', 'map_object_id', 'position', 'features', 'rooms', 'categories', 'images' );
+		$has_meaningful = false;
+		foreach ( $meaningful as $key ) {
+			if ( isset( $first[ $key ] ) ) {
+				$has_meaningful = true;
+				break;
+			}
+		}
+		if ( ! $has_meaningful ) {
+			return new \WP_Error( 'lsx_wetu_get_failed', 'Unrecognised pin response.' );
+		}
+
+		return $items;
 	}
 
 	/**
@@ -828,7 +853,8 @@ class WETU_Automation {
 	 * @return int
 	 */
 	public function import_tour( $wetu_id, $tour_id, $importable ) {
-		$data = $this->get_itinerary( $wetu_id );
+		$was_sync_drafted = (bool) get_post_meta( $tour_id, self::META_SYNC_DRAFTED, true );
+		$data             = $this->get_itinerary( $wetu_id );
 		if ( is_wp_error( $data ) ) {
 			$this->tour_failed( $wetu_id, $tour_id, $data->get_error_message() );
 			return 0;
@@ -836,8 +862,16 @@ class WETU_Automation {
 		$importer = new \LSX_WETU_Importer_Tours();
 		$result   = $importer->import_row( $data, $wetu_id, 0 === $tour_id ? '0' : $tour_id, false, $importable );
 		if ( false !== $result && 0 !== (int) $result ) {
-			$this->set_status( $result, 'ok' );
-			delete_post_meta( $result, self::META_SYNC_DRAFTED );
+			if ( $was_sync_drafted ) {
+				wp_update_post(
+					array(
+						'ID'          => (int) $result,
+						'post_status' => 'publish',
+					)
+				);
+			}
+			delete_post_meta( (int) $result, self::META_SYNC_DRAFTED );
+			$this->set_status( (int) $result, WETU_Sync_Rules::STATUS_OK );
 		}
 		return (int) $result;
 	}
@@ -849,7 +883,13 @@ class WETU_Automation {
 	 * @return void
 	 */
 	public function enqueue_tour_sync( $tour_id ) {
-		$this->set_status( $tour_id, 'queued' );
+		$post_status = get_post_status( $tour_id );
+		$sync_status = get_post_meta( $tour_id, self::META_STATUS, true );
+		$marked      = get_post_meta( $tour_id, self::META_SYNC_DRAFTED, true );
+		if ( 'draft' === $post_status && WETU_Sync_Rules::STATUS_REMOVED === $sync_status && empty( $marked ) ) {
+			update_post_meta( $tour_id, self::META_SYNC_DRAFTED, 1 );
+		}
+		$this->set_status( $tour_id, WETU_Sync_Rules::STATUS_QUEUED );
 	}
 
 	/**
@@ -957,10 +997,25 @@ class WETU_Automation {
 	/**
 	 * Clears the sync-drafted marker.
 	 *
-	 * @param int $tour_id Tour ID.
+	 * Accepts either a tour ID or the transition_post_status hook signature.
+	 *
+	 * @param mixed       $new_status New status or tour ID.
+	 * @param string      $old_status Old status.
+	 * @param object|null $post       Post object.
 	 * @return void
 	 */
-	public function clear_sync_drafted_marker( $tour_id ) {
+	public function clear_sync_drafted_marker( $new_status, $old_status = '', $post = null ) {
+		if ( is_object( $post ) && isset( $post->ID ) ) {
+			if ( $new_status === $old_status ) {
+				return;
+			}
+			$tour_id = (int) $post->ID;
+		} else {
+			$tour_id = (int) $new_status;
+		}
+		if ( $tour_id <= 0 ) {
+			return;
+		}
 		delete_post_meta( $tour_id, self::META_SYNC_DRAFTED );
 	}
 

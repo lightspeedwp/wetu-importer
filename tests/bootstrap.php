@@ -195,7 +195,11 @@ if ( ! class_exists( 'LSX_WETU_Importer' ) ) {
 				return 'publish';
 			}
 			$current_status = get_post_status( $id );
-			if ( in_array( $current_status, array( 'draft', 'pending', 'private', 'future' ), true ) && '' !== (string) get_post_meta( $id, 'lsx_wetu_modified_date', true ) ) {
+			// A private post is never made public by an import, imported before or not.
+			if ( 'private' === $current_status ) {
+				return $current_status;
+			}
+			if ( in_array( $current_status, array( 'draft', 'pending', 'future' ), true ) && '' !== (string) get_post_meta( $id, 'lsx_wetu_modified_date', true ) ) {
 				return $current_status;
 			}
 			return 'publish';
